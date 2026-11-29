@@ -22,7 +22,7 @@ import {
   EXPEDITION_EGG_CHANCE, CREATURE_BASE_XP, applyCreatureXp, TIER_STEPS,
   rollEggTier,
   levelRewardsFor, applyLevelRewards, type LevelReward,
-  spawnFoodNodes, makeFoodItem, POSTCARD_DELIVERY_MS,
+  spawnFoodNodes, makeFoodItem, collectReturnedFood, POSTCARD_DELIVERY_MS,
   spawnShrineNodes, solveShrineResult, SHRINE_DURATION_MS,
   TICKET_COST_COINS, buildWeeklyWalk, isWalkExpired,
 } from '@/lib/profile'
@@ -57,6 +57,7 @@ interface ProfileContextValue {
   startExpedition: (squadId: string, target: ExpeditionTarget, durationMs: number, from?: TripOrigin) => void
   startFoodExpedition: (nodeId: string, creatureIds: string[], durationMs: number, from?: TripOrigin) => void
   collectFoodNode: (nodeId: string) => FoodCollectResult | null
+  collectReturnedFoodNodes: () => FoodCollectResult[]
   busyCreatureIds: Set<string>
   collectExpedition: (squadId: string) => ExpeditionCollectResult | null
   recallSquad: (squadId: string) => void
@@ -610,28 +611,28 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   // Collect a returned food expedition: award the food, grant the dispatched
   // creatures XP, and remove the node from the map.
   function collectFoodNode(nodeId: string): FoodCollectResult | null {
-    const node = profile.foodNodes.find((n) => n.id === nodeId)
-    if (!node?.expedition || Date.now() < new Date(node.expedition.returnsAt).getTime()) return null
+    return collectFood(new Set([nodeId]))[0] ?? null
+  }
 
-    const def = getFoodDef(node.foodId)
-    if (!def) return null
+  // Collect every food expedition that is home. The creatures bring the food
+  // back by themselves, so the player needs no tap. Builds on the newest
+  // profile, like the food sync, so it cannot save an old snapshot over a
+  // check-in in the same moment.
+  function collectReturnedFoodNodes(): FoodCollectResult[] {
+    return collectFood()
+  }
 
-    const memberIds = new Set(node.expedition.creatureIds)
-    const levelUps: CreatureLevelUp[] = []
-    const hatchedCreatures = profile.hatchedCreatures.map((c) => {
-      if (!memberIds.has(c.id)) return c
-      const updated = applyCreatureXp(c, def.xp)
-      if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
-      return updated
+  function collectFood(onlyIds?: ReadonlySet<string>): FoodCollectResult[] {
+    const now = Date.now()
+    const { results } = collectReturnedFood(profile, now, onlyIds)
+    if (results.length === 0) return []
+    setProfile((prev) => {
+      const next = collectReturnedFood(prev, now, onlyIds)
+      if (next.results.length === 0) return prev
+      saveProfile(next.profile)
+      return next.profile
     })
-
-    const foodInventory = [...profile.foodInventory, makeFoodItem(node.foodId)]
-    const foodNodes = profile.foodNodes.filter((n) => n.id !== nodeId)
-    // The spot gives no second node today.
-    const today = dailyFor(profile, todayStr())
-    const daily = { ...today, foodSpots: [...today.foodSpots, node.poiId] }
-    persist({ ...profile, hatchedCreatures, foodInventory, foodNodes, daily })
-    return { food: { id: def.id, name: def.name, emoji: def.emoji }, levelUps }
+    return results
   }
 
   // Pick up a daily find. Returns false when the player already has it.
@@ -1060,7 +1061,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       profile, visitedPois, addVisit, applyTodaySteps, setDisplayName, updateAppearance, hatchReadyEgg, renameCreature, justReady, clearJustReady,
       pendingLevelUp, dismissLevelUp,
       assignToSlot, clearSlot, setActiveSquad, renameSquad,
-      syncFoodNodes, collectFind, startExpedition, startFoodExpedition, collectFoodNode, busyCreatureIds, collectExpedition, recallSquad, collectClaim,
+      syncFoodNodes, collectFind, startExpedition, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, busyCreatureIds, collectExpedition, recallSquad, collectClaim,
       releaseCreature, buyCreatureSlots, buyEggSlot, buyStreakFreeze, addCoins, feedCreature, addXp, addDevEgg, addDevStreakDays, openStreakChest, claimStepToken, addDevGoalMonths, toggleDevPremium, toggleNotificationPref, markNewsRead, subscribePremium, cancelPremium, 
       sendPostcard, openPostcard, seedMockPostcard,
       syncShrineNodes, startShrineExpedition, collectShrineNode,

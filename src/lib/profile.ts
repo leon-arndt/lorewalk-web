@@ -1,6 +1,6 @@
-import type { Achievement, Claim, CreatureLevelUp, DailyState, Egg, EggTier, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
+import type { Achievement, Claim, CreatureLevelUp, DailyState, Egg, EggTier, FoodCollectResult, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
 import type { FoodDef } from '@/data/foods'
-import { FOODS, randomFood } from '@/data/foods'
+import { FOODS, getFoodDef, randomFood } from '@/data/foods'
 import { haversineDistance } from '@/lib/mapUtils'
 import { hash, poiTier } from '@/lib/places'
 import { creatureDefBySpecies, drawCreature, rollEggTier } from '@/data/creatures'
@@ -534,6 +534,49 @@ export function spawnShrineNodes(pois: Poi[], existing: ShrineNode[]): ShrineNod
 
 export function makeFoodItem(foodId: string): FoodItem {
   return { id: `food_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, foodId, acquiredAt: new Date().toISOString() }
+}
+
+// Collects every food node whose creatures are home at `now`, or only the
+// nodes in `onlyIds`: the food goes to the pantry, each creature gets the
+// food's XP, and the node leaves the map. Pure, so the caller can run it on
+// the newest profile. A node whose food is unknown stays as it is.
+export function collectReturnedFood(
+  profile: PlayerProfile,
+  now: number,
+  onlyIds?: ReadonlySet<string>,
+): { profile: PlayerProfile; results: FoodCollectResult[] } {
+  const home = profile.foodNodes.filter((n) =>
+    n.expedition
+    && now >= new Date(n.expedition.returnsAt).getTime()
+    && getFoodDef(n.foodId)
+    && (!onlyIds || onlyIds.has(n.id)))
+  if (home.length === 0) return { profile, results: [] }
+
+  let hatchedCreatures = profile.hatchedCreatures
+  const foodInventory = [...profile.foodInventory]
+  const results: FoodCollectResult[] = []
+  for (const node of home) {
+    const def = getFoodDef(node.foodId)!
+    const members = new Set(node.expedition!.creatureIds)
+    const levelUps: CreatureLevelUp[] = []
+    hatchedCreatures = hatchedCreatures.map((c) => {
+      if (!members.has(c.id)) return c
+      const updated = applyCreatureXp(c, def.xp)
+      if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
+      return updated
+    })
+    foodInventory.push(makeFoodItem(node.foodId))
+    results.push({ food: { id: def.id, name: def.name, emoji: def.emoji }, levelUps })
+  }
+
+  const collected = new Set(home.map((n) => n.id))
+  // A spot gives no second node today.
+  const today = dailyFor(profile, todayStr())
+  const daily = { ...today, foodSpots: [...today.foodSpots, ...home.map((n) => n.poiId)] }
+  return {
+    profile: { ...profile, hatchedCreatures, foodInventory, foodNodes: profile.foodNodes.filter((n) => !collected.has(n.id)), daily },
+    results,
+  }
 }
 
 // ─── Player level-up rewards ─────────────────────────────────────────────────

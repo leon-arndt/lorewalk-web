@@ -29,7 +29,7 @@ import { dailyFinds, FIND_PICKUP_RADIUS_M, poiTier, poisInView } from '@/lib/pla
 import { getAmbience, onAmbienceChange } from '@/lib/ambience'
 import { getFoodDef } from '@/data/foods'
 import { creatureDefBySpecies } from '@/data/creatures'
-import type { DailyFind, FindKind, HatchedCreature, Poi, RewardItem } from '@/types'
+import type { DailyFind, FindKind, FoodCollectResult, HatchedCreature, Poi, RewardItem } from '@/types'
 import { accent, categoryColors, indigo, paperLight, stamp, inkHint } from '@/lib/theme'
 import { motion } from 'motion/react'
 import { popSpring } from '@/lib/motion'
@@ -83,8 +83,8 @@ export function MapPage() {
   const { position, gpsError, gpsLoading, steps, distanceM } = usePlayerLocation()
   const { pois, places } = usePois()
   const { posts: newsPosts } = useNews()
-  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, syncShrineNodes, startShrineExpedition, collectShrineNode } = useProfile()
-  const { showReward, showToast } = useReward()
+  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, syncShrineNodes, startShrineExpedition, collectShrineNode } = useProfile()
+  const { showReward, showToast, pendingReward } = useReward()
   const { mode } = useConnectionMode()
   const navigate = useNavigate()
   // The map stays mounted under every tab so it shows through their frosted
@@ -508,24 +508,40 @@ export function MapPage() {
     }, 300)
   }, [])
 
+  // One reward screen for every food that came home together.
+  const showFoodReward = useCallback((results: FoodCollectResult[]) => {
+    if (results.length === 0) return
+    const items: RewardItem[] = []
+    for (const r of results) items.push({ type: 'food', label: r.food.name, emoji: r.food.emoji, spriteId: `food_${r.food.id}` })
+    for (const r of results) {
+      r.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species, creatureId: lu.creatureId, fromLevel: lu.fromLevel }))
+    }
+    const first = results[0].food
+    showReward({
+      emoji: first.emoji,
+      spriteId: `food_${first.id}`,
+      title: t('food_expedition_complete_title'),
+      subtitle: t('food_expedition_complete_subtitle', { food: results.map((r) => r.food.name).join(', ') }),
+      items,
+    })
+  }, [showReward, t])
+
   const handleCollectFood = useCallback(() => {
     if (!selectedFoodNodeId) return
     const result = collectFoodNode(selectedFoodNodeId)
-    if (result) {
-      const items: RewardItem[] = [
-        { type: 'food', label: result.food.name, emoji: result.food.emoji, spriteId: `food_${result.food.id}` },
-      ]
-      result.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species, creatureId: lu.creatureId, fromLevel: lu.fromLevel }))
-      showReward({
-        emoji: result.food.emoji,
-        spriteId: `food_${result.food.id}`,
-        title: t('food_expedition_complete_title'),
-        subtitle: t('food_expedition_complete_subtitle', { food: result.food.name }),
-        items,
-      })
-    }
+    if (result) showFoodReward([result])
     handleFoodPanelClose()
-  }, [selectedFoodNodeId, collectFoodNode, handleFoodPanelClose, showReward, t])
+  }, [selectedFoodNodeId, collectFoodNode, handleFoodPanelClose, showFoodReward])
+
+  // The creatures bring the food home by themselves: once a food trip is
+  // back, the food goes to the pantry without a tap on the map. This runs when
+  // a trip returns (`returned`) and when the app opens with trips that came
+  // home while it was closed. It waits while another reward screen shows, so
+  // it never replaces one.
+  useEffect(() => {
+    if (pendingReward) return
+    showFoodReward(collectReturnedFoodNodes())
+  }, [returned, profile.foodNodes, pendingReward]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <MapView
