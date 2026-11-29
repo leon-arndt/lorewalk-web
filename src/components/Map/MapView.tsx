@@ -115,18 +115,11 @@ function buildFoodNodeElement(node: FoodNodeMarker, onClick: () => void) {
   const { shell, button: outer } = markerShell(onClick)
   outer.setAttribute('aria-label', node.name)
   outer.dataset.foodNode = node.id
+  // The 3D table in the pins layer draws the food. This tag is only the tap
+  // area and the state badges, lifted to cover the table above its foot.
   const inner = document.createElement('div')
-  // A paper tag with the same corner as every other button. Green ink means ready.
-  const borderColor = state === 'ready' ? '#2F6B4F' : '#33281E'
-  inner.style.cssText = `
-    width:40px;height:40px;border-radius:10px;box-sizing:border-box;
-    background:#FBF6E9;border:${state === 'ready' ? 2.5 : 1.5}px solid ${borderColor};
-    display:flex;align-items:center;justify-content:center;
-    font-size:24px;line-height:1;
-    box-shadow:1px 2px 0 rgba(51,40,30,0.3);
-    opacity:${state === 'busy' ? '0.6' : '1'};
-  `
-  inner.appendChild(spriteEl(node.emoji, 22, `food_${node.foodId}`))
+  inner.style.cssText = 'width:44px;height:50px;'
+  outer.style.top = '-18px'
   if (state === 'ready') {
     const badge = document.createElement('div')
     badge.appendChild(spriteEl('🎁', 16, 'item_chest'))
@@ -406,6 +399,7 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
   })
 
   const claimsRef = useRef<ClaimMarker[]>(claimMarkers)
+  const foodsRef = useRef<FoodNodeMarker[]>(foodNodeMarkers)
   const visitedPoisRef = useRef<Set<string>>(visitedPois)
   visitedPoisRef.current = visitedPois
   const onPoiClickRef = useRef(onPoiClick)
@@ -576,6 +570,7 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
       if (cancelled) { handle.remove(); return }
       poiPinsRef.current = handle
       handle.updateClaims(claimsRef.current)
+      handle.updateFoods(foodsRef.current)
       // POIs that arrived while the layer was loading had no handle to update.
       if (poisRef.current !== initial) handle.updatePins(specs())
     }
@@ -758,6 +753,8 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
   }, [claimMarkers])
 
   useEffect(() => {
+    foodsRef.current = foodNodeMarkers
+    poiPinsRef.current?.updateFoods(foodNodeMarkers)
     if (mapRef.current) syncMarkers(mapRef.current, foodNodeMarkersRef.current, foodNodeMarkers, (n) => buildFoodNodeElement(n, () => clicksRef.current.onFoodNodeClick?.(n.id)))
   }, [foodNodeMarkers])
 

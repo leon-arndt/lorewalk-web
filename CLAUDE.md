@@ -266,6 +266,7 @@ The 117 curated landmarks live in `src/data/singapore-pois.ts`. Every other plac
 - **Parchment**: `mapAmbience.ts` moves each colour of the Liberty style onto a sepia ramp (`parchment()`), then applies the day, night, and weather tint. Labels are ink on paper by day.
 - **POI colours**: gold `#f59e0b` marks a permanent POI, purple `#a855f7` marks a temporary one. The Unity uGUI markers follow the same convention.
 - **Claim flags**: a claimed place shows a 3D flag on a closed ring in the color of its category. `mapPoiPins.ts` draws it in the pin layer, and `claimFlagTapDistance()` lets the tap test in `MapView.tsx` find the flag pole before a POI.
+- **Food tables**: a food node shows its 3D dish on a small round table. `mapPoiPins.ts` draws it in the pin layer, and the dish is wider than the table, so the food reads first. A busy table is partly transparent, and a ready table gets a closed green ring. The DOM marker of a food node draws nothing: it holds only the tap area and the state badge.
 - **DOM markers**: the squad, food, shrine, and find markers are DOM elements. MapLibre places a marker with a transform on its element, and the press squish of `ripple.ts` scales the pressed button. A scale on the marker element moves the marker away from the finger, and the tap then lands on the map. Build each marker with `markerShell()` in `MapView.tsx`: the marker element is a shell, and the button is its child. `syncMarkers()` keeps a marker that did not change, so a profile change does not replace a marker under the finger.
 
 ## Sound
