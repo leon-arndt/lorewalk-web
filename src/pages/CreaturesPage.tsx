@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useProfile } from '@/contexts/ProfileContext'
 import { useLocale } from '@/contexts/LocaleContext'
+import { useReward } from '@/contexts/RewardContext'
 import { creatureCap, creatureName, isEggReady } from '@/lib/profile'
 import { getFoodDef } from '@/data/foods'
 import { EggPreview } from '@/components/UI/EggPreview'
@@ -216,7 +217,14 @@ export function CreaturesPage() {
     setSelectedCreature(null)
   }
 
+  const { showToast } = useReward()
+
+  // A full collection refuses the hatch. Say so, or the button seems broken.
   function handleHatch(eggId: string) {
+    if (full) {
+      showToast(t('creatures_storage_full'))
+      return
+    }
     const creature = hatchReadyEgg(eggId)
     if (creature) setRewardCreature(creature)
   }

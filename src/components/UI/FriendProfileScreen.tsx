@@ -61,7 +61,7 @@ export function FriendProfileScreen({ friend, onClose }: Props) {
                 width: 72, height: 72, borderRadius: 2, background: paperShade,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
-                <PlayerFaceIcon appearance={deterministicAppearance(friend.playerId)} size={60} />
+                <PlayerFaceIcon appearance={friend.appearance ?? deterministicAppearance(friend.playerId)} size={60} />
               </div>
             </div>
 

@@ -26,6 +26,7 @@ export function FriendsSection() {
     profile.level,
     sumTotalSteps(profile.dailySteps),
     profile.achievements.filter((a) => a.unlockedAt).map((a) => a.id),
+    profile.appearance,
   )
 
   const [qrUrl, setQrUrl] = useState<string | null>(null)
@@ -210,7 +211,7 @@ export function FriendsSection() {
                   position: 'absolute', inset: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
-                  <PlayerFaceIcon appearance={deterministicAppearance(f.playerId)} size={30} />
+                  <PlayerFaceIcon appearance={f.appearance ?? deterministicAppearance(f.playerId)} size={30} />
                 </div>
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>

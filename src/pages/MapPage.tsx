@@ -24,7 +24,7 @@ import { useProfile } from '@/contexts/ProfileContext'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { hudTag } from '@/lib/paper'
 import { haversineDistance } from '@/lib/mapUtils'
-import { dailyFor, isPoiLocked, isWeeklyWalkLocked, todayStr, WEEKLY_WALK_UNLOCK_LEVEL } from '@/lib/profile'
+import { dailyFor, isPoiLocked, isWeeklyWalkLocked, SQUAD_SLOTS, todayStr, WEEKLY_WALK_UNLOCK_LEVEL } from '@/lib/profile'
 import { dailyFinds, FIND_PICKUP_RADIUS_M, poiTier, poisInView } from '@/lib/places'
 import { getAmbience, onAmbienceChange } from '@/lib/ambience'
 import { getFoodDef } from '@/data/foods'
@@ -57,7 +57,6 @@ function categoryColor(category?: string): number {
   return (category && categoryColors[category]) || 0x94a3b8
 }
 
-const AMBIENT_SPECIES = ['Kampung Chicken', 'Asian Koel ♀', 'Cicada']
 
 // How a creature looks as a 3D character on the map.
 function characterSpec(id: string, c?: HatchedCreature): CharacterSpec {
@@ -179,22 +178,18 @@ export function MapPage() {
   // When the active squad is empty, show a few neutral "ambient" wanderers so the
   // map is never lifeless (they're replaced by real members once you assign any).
   const companions = useMemo(() => {
-    const active = profile.squads.find((s) => s.id === profile.activeSquadId)
-    if (active?.expedition) return []
+    // Always the player's own creatures: the active squad first. When it is away
+    // or busy, the next squad that is home, then any creatures at home. Nobody
+    // walks with you only when no creature is at home.
     const byId = new Map(profile.hatchedCreatures.map((c) => [c.id, c]))
     const onTrip = new Set(trips.flatMap((t) => t.creatures.map((c) => c.id)))
-    const members = (active?.slots ?? [])
-      .filter((id): id is string => !!id)
-      // A creature on a trip walks that trip, not with you.
-      .filter((id) => !onTrip.has(id))
-      .map((id) => characterSpec(id, byId.get(id)))
-    if (members.length > 0) return members
-    // The ambient wanderers are the neighbourhood regulars: a kampung chicken,
-    // a koel, and a cicada.
-    return AMBIENT_SPECIES.map((species, i) => {
-      const def = creatureDefBySpecies(species)!
-      return { id: `ambient-${i}`, color: def.color, color2: def.color2, body: def.body }
-    })
+    const away = new Set(profile.squads.filter((s) => s.expedition).flatMap((s) => s.slots))
+    const home = (id: string | null): id is string => !!id && byId.has(id) && !onTrip.has(id) && !away.has(id)
+    const active = profile.squads.find((s) => s.id === profile.activeSquadId)
+    const squads = active ? [active, ...profile.squads.filter((s) => s !== active)] : profile.squads
+    const fromSquad = squads.map((s) => s.slots.filter(home)).find((ids) => ids.length > 0)
+    const ids = fromSquad ?? [...profile.hatchedCreatures].reverse().map((c) => c.id).filter(home).slice(0, SQUAD_SLOTS)
+    return ids.map((id) => characterSpec(id, byId.get(id)))
   }, [profile.squads, profile.activeSquadId, profile.hatchedCreatures, trips])
 
   const foodNodeMarkers = useMemo(
