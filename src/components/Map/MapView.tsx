@@ -11,7 +11,7 @@ import { addMapAmbience } from '@/lib/mapAmbience'
 import { addMapWeather } from '@/lib/mapWeather'
 import { startWeatherUpdates } from '@/lib/weather'
 import { setAmbienceOverride } from '@/lib/ambience'
-import { haversineDistance, setMapPaused } from '@/lib/mapUtils'
+import { haversineDistance, isMapPaused, setMapPaused } from '@/lib/mapUtils'
 import { getSpritePreviewURL } from '@/lib/creaturePreview'
 import { playClickSfx } from '@/lib/sfx'
 import type { Poi, PlayerAppearance, PlayerPosition } from '@/types'
@@ -728,17 +728,20 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
     const lngLat: [number, number] = [position.longitude, position.latitude]
     playerAvatarRef.current?.setPosition(lngLat[0], lngLat[1])
 
+    // While a page covers the map, nobody sees the camera move, and an ease
+    // draws every display refresh for its duration. A jump draws one frame.
+    const covered = isMapPaused()
     // First fix drops the camera to street level, where the 3D buildings render
     // and the tilt reads as tilt. Later fixes only pan.
     if (!hasZoomedToPlayerRef.current) {
       hasZoomedToPlayerRef.current = true
       cameraTargetRef.current = lngLat
-      map.easeTo({ center: lngLat, zoom: PLAYER_ZOOM, duration: 1200 })
+      map.easeTo({ center: lngLat, zoom: PLAYER_ZOOM, duration: covered ? 0 : 1200 })
     } else if (followingRef.current) {
       const last = cameraTargetRef.current
       if (last && haversineDistance(last[1], last[0], lngLat[1], lngLat[0]) < CAMERA_DEADBAND_M) return
       cameraTargetRef.current = lngLat
-      map.easeTo({ center: lngLat, duration: 500 })
+      map.easeTo({ center: lngLat, duration: covered ? 0 : 500 })
     }
   }, [position, mode])
 

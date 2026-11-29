@@ -326,6 +326,15 @@ That page plays the effect with the game's own code on the game's map. See
 The map is light, so additive blending washes out there. Use normal blending
 for a color that must show in daylight.
 
+## Drawn previews
+
+`src/lib/creaturePreview.ts` draws the pictures of creatures, eggs, dishes, items, and the avatar with one offscreen three.js renderer.
+
+- **No `toDataURL()`**: it encodes the PNG on the main thread. One page of thumbnails froze a tab switch for about a second. Call `snapshot()` right after `render()`. It copies the pixels and encodes them later.
+- **Queue**: `enqueue()` runs one render for each frame. `holdPreviews()` stops the queue while a page slides in, and `AnimatedRoutes` in `App.tsx` calls it on each tab switch.
+- **Store**: a release build keeps each picture in the Cache API, in a store named after `__BUILD_ID__`. A new build draws the pictures again. A dev build always draws, so a model change shows at once.
+- **Warm-up**: `PreviewWarmup` in `App.tsx` draws the collection, the eggs, and the avatar 3 seconds after the start, while the app is idle.
+
 ## Day, night, and weather
 
 The map follows the Singapore clock and the real weather. `src/lib/ambience.ts` holds the state as four values from 0 to 1: `night`, `awake`, `cloud`, and `rain`.

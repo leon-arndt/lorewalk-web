@@ -1,4 +1,4 @@
-import { Component, useEffect, useState, type ReactNode } from 'react'
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { ConnectionModeProvider } from '@/contexts/ConnectionModeContext'
 import { ProfileProvider, useProfile } from '@/contexts/ProfileContext'
@@ -9,6 +9,7 @@ import { PlayerLocationProvider } from '@/contexts/PlayerLocationContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { playSfx } from '@/lib/sfx'
 import { installPressFeedback } from '@/lib/ripple'
+import { appearanceKey, holdPreviews, warmPreviews } from '@/lib/creaturePreview'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { BottomNav } from '@/components/UI/BottomNav'
 import { LevelUpScreen } from '@/components/UI/LevelUpScreen'
@@ -47,6 +48,7 @@ class MapErrorBoundary extends Component<{ children: ReactNode }, { crashed: boo
 // slides away and uncovers the map.
 const ROUTE_ORDER = ['/', '/creatures', '/squads', '/profile', '/settings', '/customize']
 const pageSpring = { type: 'spring', stiffness: 380, damping: 38 } as const
+const PAGE_SLIDE_MS = 450
 type PageDir = { dir: number; toMap: boolean }
 const pageVariants = {
   enter: ({ dir }: PageDir) => ({ x: `${dir * 100}%` }),
@@ -66,6 +68,8 @@ function AnimatedRoutes() {
     setPrev(pathname)
   }
   const custom: PageDir = { dir, toMap: pathname === '/' }
+  // A thumbnail render waits until the page has slid in.
+  useEffect(() => holdPreviews(PAGE_SLIDE_MS), [pathname])
   return (
     <AnimatePresence initial={false} custom={custom}>
       {ROUTE_ORDER.indexOf(pathname) > 0 && (
@@ -100,6 +104,34 @@ function LevelUpOverlay() {
   if (!pendingLevelUp || pendingReward) return null
   return <LevelUpScreen level={pendingLevelUp.level} rewards={pendingLevelUp.rewards} onDismiss={dismissLevelUp} />
 }
+
+// The tabs show a drawn picture of each creature, egg, and the avatar. Draw
+// them while the app is idle on the map, so the first visit to a tab is smooth.
+function PreviewWarmup() {
+  const { profile } = useProfile()
+  // Steps change the eggs on every fix, so the effect keys on what it draws.
+  const creatures = profile.hatchedCreatures.map((c) => `${c.species}|${c.isShiny ? 1 : 0}`).reverse().join(',')
+  const tiers = [...new Set(profile.eggs.map((e) => e.tier))].join(',')
+  const look = appearanceKey(profile.appearance)
+  const appearanceRef = useRef(profile.appearance)
+  useEffect(() => { appearanceRef.current = profile.appearance })
+  useEffect(() => {
+    const warm = () => warmPreviews(
+      creatures ? creatures.split(',').map((c) => ({ species: c.split('|')[0], isShiny: c.endsWith('|1') })) : [],
+      tiers ? tiers.split(',') : [],
+      appearanceRef.current,
+    )
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 0))
+    let handle: number | undefined
+    const timer = setTimeout(() => { handle = idle(warm) }, WARMUP_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      if (handle !== undefined) (window.cancelIdleCallback ?? clearTimeout)(handle)
+    }
+  }, [creatures, tiers, look])
+  return null
+}
+const WARMUP_DELAY_MS = 3000
 
 // Steps count on every tab, so the "egg ready" notice lives here, not on the map.
 function EggReadyToast() {
@@ -177,6 +209,7 @@ export default function App() {
             <RewardScreen />
             <Toast />
             <EggReadyToast />
+            <PreviewWarmup />
             <CoinsDeliveredToast />
             <CloudConflictDialog />
           </BrowserRouter>

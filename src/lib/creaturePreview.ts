@@ -34,14 +34,77 @@ async function initRenderer() {
   scene.add(sun)
 }
 
-const eggCache = new Map<string, string>()
-const eggPending = new Map<string, Promise<string>>()
+// toDataURL() encodes the PNG on the main thread, and a page full of creatures
+// froze its slide-in for over a second. toBlob() copies the pixels at the call,
+// so call it right after render(), and it encodes them later.
+function snapshot(): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    renderer!.domElement.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png')
+  })
+}
 
-export async function getEggPreviewURL(tier: string): Promise<string> {
-  if (eggCache.has(tier)) return eggCache.get(tier)!
-  if (eggPending.has(tier)) return eggPending.get(tier)!
+// One render at a time, one frame apart, and none while a page slides in.
+let queue: Promise<unknown> = Promise.resolve()
+let holdUntil = 0
 
-  const p = (async () => {
+export function holdPreviews(ms: number) {
+  holdUntil = Math.max(holdUntil, performance.now() + ms)
+}
+
+async function waitTurn() {
+  await new Promise((r) => requestAnimationFrame(r))
+  while (performance.now() < holdUntil) await new Promise((r) => setTimeout(r, holdUntil - performance.now()))
+}
+
+function enqueue<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(waitTurn).then(job)
+  queue = run.catch(() => {})
+  return run
+}
+
+// A release build keeps the pictures between starts, so a cold start does not
+// draw the whole collection again. Each build has its own store, because a new
+// build can change a model. A dev build always draws, so a model edit shows.
+declare const __BUILD_ID__: string
+const STORE_PREFIX = 'lorewalk-previews-'
+const STORE = import.meta.env.DEV ? null : STORE_PREFIX + __BUILD_ID__
+let storePromise: Promise<Cache | null> | null = null
+
+function openStore(): Promise<Cache | null> {
+  if (!STORE || typeof caches === 'undefined') return Promise.resolve(null)
+  storePromise ??= (async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith(STORE_PREFIX) && name !== STORE) void caches.delete(name)
+    }
+    return caches.open(STORE)
+  })().catch(() => null)
+  return storePromise
+}
+
+const pictures = new Map<string, Promise<string>>()
+
+// An object URL for the picture under this key: from the store, else drawn now.
+function picture(key: string, draw: () => Promise<Blob>): Promise<string> {
+  let p = pictures.get(key)
+  if (!p) {
+    p = (async () => {
+      const store = await openStore()
+      const url = `/__previews/${encodeURIComponent(key)}.png`
+      const hit = await store?.match(url).catch(() => undefined)
+      if (hit) return URL.createObjectURL(await hit.blob())
+      const blob = await enqueue(draw)
+      store?.put(url, new Response(blob, { headers: { 'Content-Type': 'image/png' } })).catch(() => {})
+      return URL.createObjectURL(blob)
+    })()
+    // A failed draw can succeed later, for example after a lost WebGL context.
+    p.catch(() => pictures.delete(key))
+    pictures.set(key, p)
+  }
+  return p
+}
+
+export function getEggPreviewURL(tier: string): Promise<string> {
+  return picture(`egg_${tier}`, async () => {
     await initRenderer()
     const THREE = await import('three')
 
@@ -72,18 +135,12 @@ export async function getEggPreviewURL(tier: string): Promise<string> {
     camera!.lookAt(0, 0.65, 0)
     scene!.add(mesh)
     renderer!.render(scene!, camera!)
-    const dataURL = renderer!.domElement.toDataURL('image/png')
+    const blob = snapshot()
     scene!.remove(mesh)
     geo.dispose()
     mat.dispose()
-
-    eggCache.set(tier, dataURL)
-    eggPending.delete(tier)
-    return dataURL
-  })()
-
-  eggPending.set(tier, p)
-  return p
+    return blob
+  })
 }
 
 type CatTemplate = { scene: import('three').Object3D; animations: import('three').AnimationClip[] }
@@ -101,9 +158,9 @@ function loadCatTemplate(): Promise<CatTemplate> {
 }
 
 // Renders the creature once per turntable angle (radians, about its own centre)
-// and returns one PNG data URL per angle. Angle 0 is the thumbnail pose. A
-// creature with a `body` is a critter model, every other one the tinted cat.
-async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: number[]): Promise<string[]> {
+// and returns one PNG per angle. Angle 0 is the thumbnail pose. A creature
+// with a `body` is a critter model, every other one the tinted cat.
+async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: number[]): Promise<Blob[]> {
   await initRenderer()
   const THREE = await import('three')
   if (def.body) return renderCritterFrames(THREE, def, isShiny, angles)
@@ -137,19 +194,19 @@ async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: 
   camera!.position.set(dist * 0.75, dist * 0.45, dist * 0.95)
   camera!.lookAt(0, 0, 0)
   scene!.add(pivot)
-  const urls = angles.map((angle) => {
+  const blobs = angles.map((angle) => {
     pivot.rotation.y = angle
     renderer!.render(scene!, camera!)
-    return renderer!.domElement.toDataURL('image/png')
+    return snapshot()
   })
   scene!.remove(pivot)
   for (const m of [...clonedMaterials, ...hatParts.materials]) m.dispose()
   for (const g of hatParts.geometries) g.dispose()
   mixer?.stopAllAction()
-  return urls
+  return Promise.all(blobs)
 }
 
-async function renderCritterFrames(THREE: typeof import('three'), def: CreatureDef, isShiny: boolean, angles: number[]): Promise<string[]> {
+async function renderCritterFrames(THREE: typeof import('three'), def: CreatureDef, isShiny: boolean, angles: number[]): Promise<Blob[]> {
   const { buildAnimal, animateAnimal } = await import('@/lib/animalModels')
   const { disposeModel } = await import('@/lib/foodModels')
   const root = buildAnimal(THREE, def.body!, def.color, def.color2, isShiny)
@@ -165,36 +222,20 @@ async function renderCritterFrames(THREE: typeof import('three'), def: CreatureD
   camera!.position.set(dist * 0.75, dist * 0.45, dist * 0.95)
   camera!.lookAt(0, 0, 0)
   scene!.add(pivot)
-  const urls = angles.map((angle) => {
+  const blobs = angles.map((angle) => {
     pivot.rotation.y = angle
     renderer!.render(scene!, camera!)
-    return renderer!.domElement.toDataURL('image/png')
+    return snapshot()
   })
   scene!.remove(pivot)
   disposeModel(root as import('three').Group)
-  return urls
+  return Promise.all(blobs)
 }
-
-const creatureCache = new Map<string, string>()
-const creaturePending = new Map<string, Promise<string | null>>()
 
 export async function getCreaturePreviewURL(species: string, isShiny = false): Promise<string | null> {
   const def = creatureDefBySpecies(species)
   if (!def) return null
-
-  const key = `${def.id}_${isShiny}`
-  if (creatureCache.has(key)) return creatureCache.get(key)!
-  if (creaturePending.has(key)) return creaturePending.get(key)!
-
-  const p = (async () => {
-    const [dataURL] = await renderCreatureFrames(def, isShiny, [0])
-    creatureCache.set(key, dataURL)
-    creaturePending.delete(key)
-    return dataURL
-  })()
-
-  creaturePending.set(key, p)
-  return p
+  return picture(`creature_${def.id}_${isShiny}`, async () => (await renderCreatureFrames(def, isShiny, [0]))[0])
 }
 
 const SPIN_FRAME_COUNT = 16
@@ -209,7 +250,9 @@ export function getCreatureSpinFrames(species: string, isShiny = false): Promise
   const key = `${def.id}_${isShiny}`
   if (!spinCache.has(key)) {
     const angles = Array.from({ length: SPIN_FRAME_COUNT }, (_, i) => (i / SPIN_FRAME_COUNT) * Math.PI * 2)
-    spinCache.set(key, renderCreatureFrames(def, isShiny, angles))
+    const p = enqueue(() => renderCreatureFrames(def, isShiny, angles)).then((blobs) => blobs.map((b) => URL.createObjectURL(b)))
+    p.catch(() => spinCache.delete(key))
+    spinCache.set(key, p)
   }
   return spinCache.get(key)!
 }
@@ -220,28 +263,22 @@ export function appearanceKey(a: PlayerAppearance): string {
   return [a.bodyId, a.skinToneId, a.hairColorId, a.eyeColorId, ...items].join('|')
 }
 
-const portraitCache = new Map<string, Promise<string | null>>()
-
 // Head-and-shoulders render of the player avatar, for friend and profile icons.
 export function getAvatarPortraitURL(appearance: PlayerAppearance): Promise<string | null> {
-  const key = appearanceKey(appearance)
-  if (!portraitCache.has(key)) {
-    portraitCache.set(key, (async () => {
-      await initRenderer()
-      const avatar = await createPlayerAvatar(appearance)
-      avatar.update(0.3)
-      // The avatar is 1.4 tall with its head in the top half, facing +z.
-      avatar.root.rotation.y = 0.3
-      camera!.position.set(0, 1.12, 1.65)
-      camera!.lookAt(0, 1.04, 0)
-      scene!.add(avatar.root)
-      renderer!.render(scene!, camera!)
-      const dataURL = renderer!.domElement.toDataURL('image/png')
-      avatar.dispose()
-      return dataURL
-    })().catch(() => null))
-  }
-  return portraitCache.get(key)!
+  return picture(`portrait_${appearanceKey(appearance)}`, async () => {
+    await initRenderer()
+    const avatar = await createPlayerAvatar(appearance)
+    avatar.update(0.3)
+    // The avatar is 1.4 tall with its head in the top half, facing +z.
+    avatar.root.rotation.y = 0.3
+    camera!.position.set(0, 1.12, 1.65)
+    camera!.lookAt(0, 1.04, 0)
+    scene!.add(avatar.root)
+    renderer!.render(scene!, camera!)
+    const blob = snapshot()
+    avatar.dispose()
+    return blob
+  }).catch(() => null)
 }
 
 // The part of the avatar that a close-up shows, in avatar units (1.4 tall):
@@ -263,8 +300,12 @@ export function getAvatarCropURL(appearance: PlayerAppearance, crop: AvatarCrop)
   const key = `${crop}|${appearanceKey(appearance)}`
   if (!cropCache.has(key)) {
     // Every change of the look makes new pictures, so the oldest ones go.
-    if (cropCache.size >= CROP_CACHE_MAX) cropCache.delete(cropCache.keys().next().value!)
-    cropCache.set(key, (async () => {
+    if (cropCache.size >= CROP_CACHE_MAX) {
+      const [oldKey, oldUrl] = cropCache.entries().next().value!
+      cropCache.delete(oldKey)
+      void oldUrl.then((url) => { if (url) URL.revokeObjectURL(url) })
+    }
+    cropCache.set(key, enqueue(async () => {
       await initRenderer()
       const THREE = await import('three')
       const avatar = await createPlayerAvatar(appearance)
@@ -276,42 +317,35 @@ export function getAvatarCropURL(appearance: PlayerAppearance, crop: AvatarCrop)
       camera!.lookAt(0, y, 0)
       scene!.add(avatar.root)
       renderer!.render(scene!, camera!)
-      const dataURL = renderer!.domElement.toDataURL('image/png')
+      const blob = snapshot()
       avatar.dispose()
-      return dataURL
-    })().catch(() => null))
+      return URL.createObjectURL(await blob)
+    }).catch(() => null))
   }
   return cropCache.get(key)!
 }
-
-const modelCache = new Map<string, Promise<string>>()
 
 // Renders a model built by foodModels.ts or itemModels.ts, framed to fit.
 // fit scales the camera distance: below 1 crops into the bounding sphere,
 // which suits a round plate but cuts off the ends of a wide icon.
 function getModelPreviewURL(key: string, build: (THREE: typeof import('three')) => Promise<import('three').Group>, fit = 0.82): Promise<string> {
-  let p = modelCache.get(key)
-  if (!p) {
-    p = (async () => {
-      await initRenderer()
-      const THREE = await import('three')
-      const { disposeModel } = await import('@/lib/foodModels')
-      const model = await build(THREE)
-      const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere())
-      const dist = fit * sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera!.fov / 2))
-      const dir = new THREE.Vector3(0.25, 0.85, 1).normalize()
-      camera!.position.copy(sphere.center).addScaledVector(dir, dist)
-      camera!.lookAt(sphere.center)
-      scene!.add(model)
-      renderer!.render(scene!, camera!)
-      const dataURL = renderer!.domElement.toDataURL('image/png')
-      scene!.remove(model)
-      disposeModel(model)
-      return dataURL
-    })()
-    modelCache.set(key, p)
-  }
-  return p
+  return picture(key, async () => {
+    await initRenderer()
+    const THREE = await import('three')
+    const { disposeModel } = await import('@/lib/foodModels')
+    const model = await build(THREE)
+    const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere())
+    const dist = fit * sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera!.fov / 2))
+    const dir = new THREE.Vector3(0.25, 0.85, 1).normalize()
+    camera!.position.copy(sphere.center).addScaledVector(dir, dist)
+    camera!.lookAt(sphere.center)
+    scene!.add(model)
+    renderer!.render(scene!, camera!)
+    const blob = snapshot()
+    scene!.remove(model)
+    disposeModel(model)
+    return blob
+  })
 }
 
 export function getFoodPreviewURL(foodId: string): Promise<string> {
@@ -339,4 +373,12 @@ export async function getSpritePreviewURL(key: string): Promise<string | null> {
   if (!hasItemModel(type)) return null
   // A coin pack is a loose group of small parts, so it takes a closer camera.
   return getModelPreviewURL(key, async (THREE) => buildItemModel(THREE, type), type.startsWith('coins_') ? 0.74 : 0.95)
+}
+
+// Draws what the tabs show while the player is on the map, so a tab opens with
+// its pictures ready. The quick ones go first: the queue runs in order.
+export function warmPreviews(creatures: { species: string; isShiny?: boolean }[], eggTiers: string[], appearance: PlayerAppearance) {
+  void getAvatarPortraitURL(appearance)
+  for (const tier of new Set(eggTiers)) void getEggPreviewURL(tier).catch(() => {})
+  for (const c of creatures) void getCreaturePreviewURL(c.species, c.isShiny).catch(() => {})
 }
