@@ -63,6 +63,10 @@ export const CREATURES: CreatureDef[] = [
   { id: 'asian_koel_female', species: 'Asian Koel ♀',    emoji: '🐦',   color: 0x7c5a3a, color2: 0xf5f0e1, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'koel' },
   { id: 'red_junglefowl',   species: 'Red Junglefowl',   emoji: '🐓',   color: 0xd9631e, color2: 0x14532d, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'chicken' },
   { id: 'asian_koel_male',  species: 'Asian Koel ♂',     emoji: '🐦',   color: 0x1f2937, color2: 0x1f2937, type: 'critter',   rarity: 'rare',      poiCategory: 'landmark',  body: 'koel' },
+  // The gecko: the cicak chirps on every HDB wall and ceiling. The tokay is
+  // the big blue-grey one with orange spots, heard more than seen.
+  { id: 'cicak',            species: 'Cicak',            emoji: '🦎',   color: 0xd9c4a6, color2: 0xd9c4a6, type: 'critter',   rarity: 'common',    poiCategory: 'heritage',  body: 'gecko' },
+  { id: 'tokay_gecko',      species: 'Tokay Gecko',      emoji: '🦎',   color: 0x7f93ad, color2: 0xf28c38, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'gecko' },
   { id: 'emperor_cicada',   species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
   // The rarer finds of each type, so that every type can hatch every tier.

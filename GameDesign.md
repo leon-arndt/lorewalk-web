@@ -169,6 +169,8 @@ Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` hold
 | Red Junglefowl | chicken | Nature | Rare |
 | Asian Koel ♂ (black, with a red eye) | koel | Landmark | Rare |
 | Emperor Cicada | cicada | Nature | Epic |
+| Cicak, the house gecko on every HDB wall | gecko | Heritage | Common |
+| Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
 | Javan Myna (black, with white wing patches) | myna | Food | Common |
 | Common Myna (brown, with white wing patches) | myna | Food | Rare |
 | Smooth-coated Otter, as at Marina Bay | otter | Landmark | Epic |

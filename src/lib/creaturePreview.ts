@@ -206,6 +206,8 @@ async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: 
   return Promise.all(blobs)
 }
 
+const CRITTER_FRAMING: Partial<Record<string, number>> = { gecko: 0.95 }
+
 async function renderCritterFrames(THREE: typeof import('three'), def: CreatureDef, isShiny: boolean, angles: number[]): Promise<Blob[]> {
   const { buildAnimal, animateAnimal } = await import('@/lib/animalModels')
   const { disposeModel } = await import('@/lib/foodModels')
@@ -218,7 +220,9 @@ async function renderCritterFrames(THREE: typeof import('three'), def: CreatureD
   root.position.sub(center)
   const pivot = new THREE.Group()
   pivot.add(root)
-  const dist = Math.max(size.x, size.y, size.z) * 1.35
+  // A long, flat body such as the gecko fills little of a frame that fits its
+  // length, so the camera comes closer.
+  const dist = Math.max(size.x, size.y, size.z) * (CRITTER_FRAMING[def.body!] ?? 1.35)
   camera!.position.set(dist * 0.75, dist * 0.45, dist * 0.95)
   camera!.lookAt(0, 0, 0)
   scene!.add(pivot)
