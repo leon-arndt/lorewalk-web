@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import type { Claim, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
+import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { supabase, ensureSession } from '@/lib/supabase'
 import { useAccount, type Account } from '@/hooks/useAccount'
@@ -617,11 +617,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (!def) return null
 
     const memberIds = new Set(node.expedition.creatureIds)
-    const levelUps: Array<{ species: string; newLevel: number }> = []
+    const levelUps: CreatureLevelUp[] = []
     const hatchedCreatures = profile.hatchedCreatures.map((c) => {
       if (!memberIds.has(c.id)) return c
       const updated = applyCreatureXp(c, def.xp)
-      if (updated.level > c.level) levelUps.push({ species: c.species, newLevel: updated.level })
+      if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
       return updated
     })
 
@@ -676,11 +676,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     const creatureXp = Math.round(CREATURE_BASE_XP * mult)
     const squadMemberIds = new Set(squad.slots.filter(Boolean) as string[])
-    const levelUps: Array<{ species: string; newLevel: number }> = []
+    const levelUps: CreatureLevelUp[] = []
     const hatchedCreatures = profile.hatchedCreatures.map((c) => {
       if (!squadMemberIds.has(c.id)) return c
       const updated = applyCreatureXp(c, creatureXp)
-      if (updated.level > c.level) levelUps.push({ species: c.species, newLevel: updated.level })
+      if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
       return updated
     })
 

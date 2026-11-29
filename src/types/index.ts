@@ -279,7 +279,7 @@ export interface ExpeditionCollectResult {
   coins: number
   egg: boolean
   food: { id: string; name: string; emoji: string } | null
-  levelUps: Array<{ species: string; newLevel: number }>
+  levelUps: CreatureLevelUp[]
 }
 
 // Creatures dispatched to a food node (Pikmin-style ad-hoc selection, not a squad).
@@ -307,7 +307,7 @@ export interface FoodNode {
 
 export interface FoodCollectResult {
   food: { id: string; name: string; emoji: string }
-  levelUps: Array<{ species: string; newLevel: number }>
+  levelUps: CreatureLevelUp[]
 }
 
 export interface ShrineExpedition {
@@ -337,7 +337,7 @@ export interface ShrineCollectResult {
   coins: number
   egg: boolean
   xp: number
-  levelUps: Array<{ species: string; newLevel: number }>
+  levelUps: CreatureLevelUp[]
 }
 
 // ─── Weekly party walk ───────────────────────────────────────────────────────
@@ -365,10 +365,20 @@ export interface WeeklyPartyWalk {
 
 export type RewardItemType = 'xp' | 'coins' | 'egg' | 'level_up' | 'badge' | 'food'
 
+// A creature that levelled up while it was away. The reward screen shows its render.
+export interface CreatureLevelUp {
+  creatureId: string
+  species: string
+  fromLevel: number
+  newLevel: number
+}
+
 export interface RewardItem {
   type: RewardItemType
   amount?: number
   label?: string            // for level_up: creature name; for badge/food: item name
+  creatureId?: string       // for level_up: the creature, for its render and nickname
+  fromLevel?: number        // for level_up: the level before
   emoji?: string            // overrides the type's default icon (e.g. the specific food)
   spriteId?: string         // key for the 3D icon, e.g. food_<id>. Defaults to the emoji
 }

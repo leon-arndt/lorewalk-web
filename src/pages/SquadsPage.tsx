@@ -75,7 +75,7 @@ function SquadCard({ squad, now, from }: { squad: Squad; now: number; from: LatL
     ]
     if (r.food) items.push({ type: 'food', label: r.food.name, emoji: r.food.emoji, spriteId: `food_${r.food.id}` })
     if (r.egg) items.push({ type: 'egg' })
-    r.levelUps.forEach(({ species, newLevel }) => items.push({ type: 'level_up', amount: newLevel, label: species }))
+    r.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species, creatureId: lu.creatureId, fromLevel: lu.fromLevel }))
     showReward({
       emoji: '🧭',
       title: t('squads_expedition_reward_title'),

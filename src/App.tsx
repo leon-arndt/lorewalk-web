@@ -93,9 +93,11 @@ function AnimatedRoutes() {
   )
 }
 
+// The level-up waits for the reward screen to close, so its stamp and fanfare are not hidden below it.
 function LevelUpOverlay() {
   const { pendingLevelUp, dismissLevelUp } = useProfile()
-  if (!pendingLevelUp) return null
+  const { pendingReward } = useReward()
+  if (!pendingLevelUp || pendingReward) return null
   return <LevelUpScreen level={pendingLevelUp.level} rewards={pendingLevelUp.rewards} onDismiss={dismissLevelUp} />
 }
 

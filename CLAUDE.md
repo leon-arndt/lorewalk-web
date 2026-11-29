@@ -292,6 +292,14 @@ A sound pack is a directory below `public/sounds/packs/`. It holds every sample,
 the music included, and a `pack.json` with the name, the author, and the license. Only CC0 assets go
 in, as with the models.
 
+`tools/sfx-synth/make_chimes.py` makes the two level-up chimes from sine tones.
+It needs only Python and ffmpeg. To change a chime, change the script and run it
+again from the repo root. Do not edit the mp3 files.
+
+A reward that vibrates calls `vibrate()` from `src/lib/haptics.ts`, which obeys
+the vibration switch in Settings. The APK needs the `VIBRATE` permission in the
+manifest, or Android ignores each call.
+
 Edit the bank with the VSCode extension in `tools/vscode-soundbank/`. Press F5
 and run "Lorewalk: Open Soundbank Editor". Do not hand-edit an event value if the
 editor can set it. See `tools/vscode-soundbank/README.md`.

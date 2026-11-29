@@ -1,7 +1,7 @@
 {
   "id": "default",
   "name": "Lorewalk Default",
-  "author": "Breviceps (freesound.org)",
+  "author": "Breviceps (freesound.org), Lorewalk",
   "license": "CC0",
   "attribution": "See CREDITS.md. CC0, no attribution required, credited anyway.",
   "samples": [
@@ -16,6 +16,14 @@
     {
       "file": "town-theme.mp3",
       "label": "Town theme (background music)"
+    },
+    {
+      "file": "creature-level-up.mp3",
+      "label": "Creature level up chime"
+    },
+    {
+      "file": "level-up.mp3",
+      "label": "Player level up fanfare"
     }
   ]
 }

@@ -482,7 +482,7 @@ export function MapPage() {
         { type: 'coins', amount: result.coins },
       ]
       if (result.egg) items.push({ type: 'egg' })
-      result.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species }))
+      result.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species, creatureId: lu.creatureId, fromLevel: lu.fromLevel }))
       showReward(result.won
         ? { emoji: '⛩️', spriteId: 'item_shrine', title: t('shrine_claimed_title'), subtitle: t('shrine_claimed_subtitle'), items }
         : { emoji: '⛩️', spriteId: 'item_shrine', title: t('shrine_defeated_title'), subtitle: t('shrine_defeated_subtitle'), items })
@@ -515,7 +515,7 @@ export function MapPage() {
       const items: RewardItem[] = [
         { type: 'food', label: result.food.name, emoji: result.food.emoji, spriteId: `food_${result.food.id}` },
       ]
-      result.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species }))
+      result.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species, creatureId: lu.creatureId, fromLevel: lu.fromLevel }))
       showReward({
         emoji: result.food.emoji,
         spriteId: `food_${result.food.id}`,

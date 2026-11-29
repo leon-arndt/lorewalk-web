@@ -1,4 +1,4 @@
-import type { Achievement, Claim, DailyState, Egg, EggTier, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
+import type { Achievement, Claim, CreatureLevelUp, DailyState, Egg, EggTier, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
 import type { FoodDef } from '@/data/foods'
 import { FOODS, randomFood } from '@/data/foods'
 import { haversineDistance } from '@/lib/mapUtils'
@@ -480,17 +480,17 @@ export function solveShrineResult(
   power: number,
   difficulty: number,
   creatures: HatchedCreature[],
-): { won: boolean; coins: number; xp: number; egg: boolean; levelUps: Array<{ species: string; newLevel: number }> } {
+): { won: boolean; coins: number; xp: number; egg: boolean; levelUps: CreatureLevelUp[] } {
   const won = power >= difficulty
   const coins = won ? Math.round(40 + Math.random() * 40) : 5
   const xp = won ? 50 : 10
   const egg = won && Math.random() < 0.6
   // Creature XP for participants
-  const levelUps: Array<{ species: string; newLevel: number }> = []
+  const levelUps: CreatureLevelUp[] = []
   for (const c of creatures) {
     const gained = won ? 20 : 5
     const updated = applyCreatureXp(c, gained)
-    if (updated.level > c.level) levelUps.push({ species: c.species, newLevel: updated.level })
+    if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
   }
   return { won, coins, xp, egg, levelUps }
 }
