@@ -68,9 +68,13 @@ test('the next token waits a month', async ({ page }) => {
   await section.getByRole('button', { name: 'Collect the 1-month token' }).click()
   await expect(page.getByText('Token ready for pickup!')).toBeVisible()
 
-  // The reward screen ignores a tap in its first 600 ms.
-  await page.waitForTimeout(700)
-  await page.getByText('Token ready for pickup!').click()
+  // The reward screen ignores a tap in its first 600 ms, and a tap during
+  // its reveal only skips to the end. Tap until it closes.
+  const title = page.getByText('Token ready for pickup!')
+  await expect(async () => {
+    if (await title.isVisible()) await title.click({ timeout: 1_000 })
+    await expect(title).toBeHidden({ timeout: 500 })
+  }).toPass({ timeout: 10_000 })
   await expect(section).toContainText('You collect one token each month')
   await expect(section.getByRole('button', { name: /Collect the/ })).toHaveCount(0)
 
