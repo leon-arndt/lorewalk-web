@@ -216,10 +216,10 @@ export const ja: Translations = {
   news_category_community: 'コミュニティ',
 
   category_heritage: '史跡',
-  category_arts: 'アート',
+  category_arts: '博物館・アート',
   category_religious: '宗教',
   category_nature: '自然',
-  category_museum: '博物館',
+  category_food: 'グルメ',
 
   levelup_title: 'レベルアップ！',
   levelup_subtitle: 'レベル{level}のエクスプローラーになりました',

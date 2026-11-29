@@ -216,10 +216,10 @@ export const ms: Translations = {
   news_category_community: 'Komuniti',
 
   category_heritage: 'Warisan',
-  category_arts: 'Seni',
+  category_arts: 'Muzium & Seni',
   category_religious: 'Keagamaan',
   category_nature: 'Alam Semula Jadi',
-  category_museum: 'Muzium',
+  category_food: 'Makanan',
 
   levelup_title: 'Naik Tahap!',
   levelup_subtitle: 'Anda kini Penjelajah Tahap {level}',

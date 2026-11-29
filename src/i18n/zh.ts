@@ -216,10 +216,10 @@ export const zh: Translations = {
   news_category_community: '社区',
 
   category_heritage: '文化遗产',
-  category_arts: '艺术',
+  category_arts: '博物馆与艺术',
   category_religious: '宗教',
   category_nature: '自然',
-  category_museum: '博物馆',
+  category_food: '美食',
 
   levelup_title: '升级！',
   levelup_subtitle: '你现在是 {level} 级探险家',

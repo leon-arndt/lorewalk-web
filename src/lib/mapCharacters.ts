@@ -237,35 +237,6 @@ export async function addCharacterLayer(
     return g
   }
 
-  // Museum - Hooter: egg body, large torus eye-rings, ear tufts (owl)
-  function buildMuseum(color: number): T3.Object3D {
-    const g = new THREE.Group()
-    const m = pm(color)
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), m)
-    body.scale.y = 1.4
-    body.position.y = 0.6
-    const whiteM = pm(0xffffff)
-    const eyeL = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.036, 8, 18), whiteM)
-    eyeL.name = 'Eye'
-    eyeL.position.set(-0.13, 0.92, 0.28)
-    const eyeR = eyeL.clone()
-    eyeR.position.set(0.13, 0.92, 0.28)
-    const pupilM = pm(0x1e293b)
-    const pL = new THREE.Mesh(new THREE.CircleGeometry(0.055, 10), pupilM)
-    pL.name = 'Eye'
-    pL.position.set(-0.13, 0.92, 0.317)
-    const pR = pL.clone()
-    pR.position.set(0.13, 0.92, 0.317)
-    const tuftL = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.18, 5), m)
-    tuftL.position.set(-0.14, 1.09, 0.1)
-    tuftL.rotation.z = 0.4
-    const tuftR = tuftL.clone()
-    tuftR.position.set(0.14, 1.09, 0.1)
-    tuftR.rotation.z = -0.4
-    g.add(body, eyeL, eyeR, pL, pR, tuftL, tuftR)
-    return g
-  }
-
   // Landmark - Warden: stocky body, square-ish head, two horns, glowing eyes
   function buildLandmark(color: number): T3.Object3D {
     const g = new THREE.Group()
@@ -318,7 +289,6 @@ export async function addCharacterLayer(
       case 'heritage': return buildHeritage(color)
       case 'arts':     return buildArts(color)
       case 'religious':return buildReligious(color)
-      case 'museum':   return buildMuseum(color)
       case 'landmark': return buildLandmark(color)
       default:         return buildDefault(color)
     }

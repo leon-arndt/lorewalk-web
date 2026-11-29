@@ -216,10 +216,10 @@ export const ta: Translations = {
   news_category_community: 'சமூகம்',
 
   category_heritage: 'பாரம்பரியம்',
-  category_arts: 'கலை',
+  category_arts: 'அருங்காட்சியகம் & கலை',
   category_religious: 'மத',
   category_nature: 'இயற்கை',
-  category_museum: 'அருங்காட்சியகம்',
+  category_food: 'உணவு',
 
   levelup_title: 'நிலை உயர்வு!',
   levelup_subtitle: 'நீங்கள் இப்போது நிலை {level} ஆய்வாளர்',

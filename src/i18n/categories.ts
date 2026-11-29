@@ -7,6 +7,6 @@ export const CATEGORY_LABEL: Record<string, keyof Translations> = {
   landmark: 'poi_landmark',
   arts: 'category_arts',
   religious: 'category_religious',
-  museum: 'category_museum',
   nature: 'category_nature',
+  food: 'category_food',
 }

@@ -797,7 +797,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   function addDevEgg(isShiny = false) {
     if (profile.eggs.length >= profile.maxEggSlots) return
-    const categories = ['heritage', 'landmark', 'arts', 'religious', 'nature', 'museum']
+    const categories = ['heritage', 'landmark', 'arts', 'religious', 'nature', 'food']
     const category = categories[Math.floor(Math.random() * categories.length)]
     const tier = rollEggTier(category)
     const egg: Egg = {

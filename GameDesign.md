@@ -17,12 +17,12 @@ The goal: a player in any part of Singapore finds something to do within a 5-min
 | Tier | What it is | Count | XP | Egg chance | Pin |
 |---|---|---|---|---|---|
 | Landmark | A curated place with a written description | 117 | 5 to 10 | Always | Full size, always on the map |
-| Marker | A small heritage site: an NHB historic site, a national monument, a heritage tree, a memorial, a public artwork, or a place with a Wikipedia article | About 1,480 | 3 | 35% | 62% of full size |
-| Spot | A local place: a park, a garden, a place of worship, a library, or a community club | About 1,340 | 2 | 10% | 50% of full size |
+| Marker | A small heritage site: an NHB historic site, a national monument, a heritage tree, a memorial, a public artwork, a place with a Wikipedia article, or an NEA hawker centre | About 1,580 | 3 | 35% | 62% of full size |
+| Spot | A local place: a park, a garden, a place of worship, a library, a community club, a food court, or a kopitiam | About 1,850 | 2 | 10% | 50% of full size |
 
 - **Coverage**: with all three tiers, 70% of the bus stops have a POI within 300 m, and 80% within 400 m. The daily finds cover the rest. See "Daily Activities".
 - **Pins**: a marker or a spot shows only within 1.3 km of the middle of the screen, and only from zoom 14. The map draws the nearest 160 of them. `poisInView()` in `src/lib/places.ts` holds the rule.
-- **Squads**: a squad goes on an expedition to a landmark only. A player cannot claim a marker or a spot. Shrines stand at landmarks only.
+- **Squads**: a squad goes on an expedition to a landmark only. A player cannot claim a marker or a spot. Shrines stand at landmarks only, and only at a Heritage, Religious, or Museums & Arts landmark.
 - **Progress**: a check-in at any tier counts for the streak, the achievements, and the visit history.
 - **Credit**: the panel names the publisher of an imported place, such as "Source: National Heritage Board". A place with a Wikipedia article shows the first lines of the article.
 - **Why the egg chance is low**: a street can hold ten markers. With an egg for each check-in, the egg slots fill in one street.
@@ -32,9 +32,24 @@ The goal: a player in any part of Singapore finds something to do within a 5-min
 
 - **data.gov.sg**: NHB historic sites and national monuments, NParks heritage trees and parks, STB tourist attractions, URA conserved buildings, NLB libraries, PA community clubs, and NEA hawker centres.
 - **Wikidata**: each place in Singapore that has coordinates and an English Wikipedia article.
-- **OpenStreetMap**: historic sites, memorials, history and nature boards, public artworks, museums, places of worship, parks, bus stops, playgrounds, and food courts.
+- **OpenStreetMap**: historic sites, memorials, history and nature boards, public artworks, museums, places of worship, parks, bus stops, playgrounds, food courts, and kopitiams.
 
-The script drops an imported place that lies within 40 m of a place it already has. It also drops a place with the same name within 500 m. The curated landmarks go first, so no imported place sits on a landmark. The filters are heuristics. Read the file before a public launch, and remove what does not fit.
+The script drops an imported place that lies within 40 m of a place it already has. It also drops a place with the same name within 500 m. The curated landmarks go first, so no imported place sits on a landmark. The OpenStreetMap food courts and kopitiams go last, so a coffee shop never takes the ground of a temple or a monument. The filters are heuristics. Read the file before a public launch, and remove what does not fit.
+
+### Categories, changed 2026-11-29
+There are 6 categories: Heritage, Landmark, Museums & Arts, Religious, Nature, and Food.
+
+- **Museums & Arts**: Museum and Arts were two categories before. Museum held only 62 places, mostly in the city centre. Only 5% of bus stops had one within 400 m, so a Museum squad almost never got its affinity bonus. The merged category keeps the id `arts`, and its label names both. `normalizeProfile()` moves each egg, creature, visit, and node of an older save from `museum` to `arts`. The icon is a framed picture, and the map pin is an easel.
+- **Balance**: Nature holds about 28% of the places, Food 18%, Religious 16%, Landmark 14%, Heritage 13%, and Museums & Arts 11%. Nature is the largest because Singapore is a city of parks.
+
+### The Food category, added 2026-11-29
+Hawker food is a large part of daily life in Singapore, and a hawker centre or a kopitiam stands in almost every HDB estate.
+
+- **Places**: an NEA hawker centre is a marker. A food court or a kopitiam from OpenStreetMap is a spot. The Wikipedia hawker centres, such as Maxwell and Newton, are Food markers. They were Heritage before.
+- **Landmarks**: Lau Pa Sat and Tekka Centre are Food landmarks. They were Heritage before, so they no longer host a shrine.
+- **Food nodes stay**: a hawker centre still gives food for the pantry. A check-in and a food node are two separate rewards at one place.
+- **Creatures**: a Food egg hatches a hawker cat or a myna. See "Creatures by category".
+- **Shrines**: Food does not host a shrine.
 
 ### POI types
 - **Permanent POIs**: fixed places. The pin takes the colour of its category.
@@ -77,7 +92,7 @@ Geocaching inspires this mechanic. A player checks in at a POI to mark it as vis
 Each of these changes with the day, so a street that the player knows still holds something new. All of them use Singapore time, and all of them are the same for every player.
 
 ### Food at hawker centres
-- A food node shows at a hawker centre, a food court, or a kopitiam. The places file holds about 640 of these food spots.
+- A food node shows at a hawker centre, a food court, or a kopitiam. The places file holds about 710 of these food spots. Each food spot is also a Food place where the player can check in. See "The Food category".
 - Up to 5 idle food nodes show near the player. The game takes the 10 nearest food spots within 1.5 km, and the date selects which of them hold food. The date also selects the dish.
 - A food spot gives one node in a day. After the player collects it, the spot stays empty until the next day.
 - A node with creatures on the way stays on the map, wherever the player goes.
@@ -135,11 +150,13 @@ Each of these changes with the day, so a street that the player knows still hold
 - When all 3 slots hold an egg, a check-in awards nothing. Walking still advances the eggs already held.
 
 ### Egg tiers and step requirements
-| Tier | Steps to hatch | Categories |
-|---|---|---|
-| Common | 100 | Heritage, Landmark, Arts |
-| Rare | 1,000 | Religious, Nature |
-| Epic | 5,000 | Museum |
+| Tier | Steps to hatch |
+|---|---|
+| Common | 100 |
+| Rare | 1,000 |
+| Epic | 5,000 |
+
+Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` holds the odds. Nature gives the most epic eggs (12%).
 
 ### Creatures by category
 `src/data/creatures.ts` holds the roster. Most species are cats: strays (common), community cats (rare), and wild cats (epic), each tied to a POI category. The **Singapore critters** are the animals that every Singaporean hears in the neighbourhood:
@@ -152,6 +169,14 @@ Each of these changes with the day, so a street that the player knows still hold
 | Red Junglefowl | chicken | Nature | Rare |
 | Asian Koel ♂ (black, with a red eye) | koel | Landmark | Rare |
 | Emperor Cicada | cicada | Nature | Epic |
+| Javan Myna (black, with white wing patches) | myna | Food | Common |
+| Common Myna (brown, with white wing patches) | myna | Food | Rare |
+| Smooth-coated Otter, as at Marina Bay | otter | Landmark | Epic |
+| Temple Tortoise, as in the temple ponds | tortoise | Religious | Epic |
+
+The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas pick at the trays. A myna hops with both feet together.
+
+**Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category.
 
 A critter has its own procedural model in `src/lib/animalModels.ts`. The cats share the rigged cat model. The first critter build named the male koel "Asian Koel" and the female "Speckled Koel". `normalizeProfile()` renames both.
 
@@ -189,7 +214,7 @@ Pikmin Bloom grows seedlings from pedometer steps. Lorewalk splits the progress 
 - **Tracing paper over the map**: `hudTag` and `vellum()` in `paper.ts` are the one place that uses a blur. The controls that float over the map and the tab bar are about 72 percent solid, with a light blur of the map behind them. Tune `HUD_ALPHA` and `HUD_BLUR` there. Cards, panels, and pages stay solid.
 - **Building blocks live in `src/components/UI/Journal.tsx`**: `PageHeader`, `SectionTitle`, `NoteCard`, `Stamp`, `Postmark`, `InkButton`, `Mono`, `Chip`, `BackButton`, and `CloseButton`. Use them before you write a new inline style.
 - **One close button and one back button**, decided 2026-11-27. Both are a 36 px white paper tag in a 44 px touch area. `CloseButton` shows a cross and puts a sheet, a panel, or an overlay away. `BackButton` shows an arrow to the left and goes from a page to its parent page. The app had six different drawings of these two buttons before.
-- **Line icons live in `src/components/UI/Icons.tsx`.** A control or a label uses a line icon in the pen of the tab bar. A reward or an item keeps its 3D render. Each creature type has its own icon: a temple front for Heritage, a map pin for Landmark, a theatre mask for Arts, a dome for Religious, a framed picture for Museum, and a leaf for Nature. `CategoryBadge` shows the icon as a round sticker on a wash of the type colour.
+- **Line icons live in `src/components/UI/Icons.tsx`.** A control or a label uses a line icon in the pen of the tab bar. A reward or an item keeps its 3D render. Each creature type has its own icon: a temple front for Heritage, a map pin for Landmark, a framed picture for Museums & Arts, a dome for Religious, a leaf for Nature, and a bowl with chopsticks for Food. The Food pin on the map is a noodle bowl. `CategoryBadge` shows the icon as a round sticker on a wash of the type colour.
 - **Chips**: a `Chip` is a small paper tag with an icon and a short typed word. It shows one fact about a thing.
 - **No flavour text**, decided 2026-11-27. A page shows its title and no line above or below it that only sets a mood or says the title again. The "Field journal, Singapore" line above each title and the one-line subtitles of the shop, the news, and the journal are gone. A line that explains a rule stays, such as the squad explanation.
 - **Edit marks sit on the thing that they edit.** On the Profile tab, a pencil sticker on the corner of the avatar photo opens the character designer. The name is a button that renames the player, with a small pencil after it. No other icon stands next to the name.
@@ -336,7 +361,7 @@ A check-in unlocks an achievement as soon as its condition holds. The current se
 | nature_lover | Nature Lover | 5 nature sites |
 | heritage_hunter | Heritage Hunter | 10 heritage sites |
 | devout | Devout | 5 religious sites |
-| museum_goer | Museum Goer | 3 museums |
+| museum_goer | Museum Goer | 3 museum or arts places |
 | streak_3 | On a Roll | 3-day streak |
 | streak_7 | Week Warrior | 7-day streak |
 | level_5 | Rising Explorer | Reach level 5 |
@@ -367,7 +392,7 @@ Each check-in appends a `VisitRecord`: `poiId`, `poiName`, `category`, the `visi
 A player assembles **squads**, small teams built from creatures the player has already hatched, and stations them on the map. The value of a squad comes from **type affinity**. When the types of its members match the kind of place the player visits, the squad amplifies the rewards of that check-in. There is **no combat**. A squad never fights, and a player can never lose one. The system asks one question: which team fits where I explore today?
 
 ### Characters are creatures
-A squad slot holds one existing `HatchedCreature` of the player. The **type of a creature is its `poiCategory`**: Heritage, Landmark, Arts, Religious, Museum, or Nature. The design adds no separate character entity and no separate type table. The 6 categories that already drive eggs and creatures *are* the type system.
+A squad slot holds one existing `HatchedCreature` of the player. The **type of a creature is its `poiCategory`**: Heritage, Landmark, Museums & Arts, Religious, Nature, or Food. The design adds no separate character entity and no separate type table. The 6 categories that already drive eggs and creatures *are* the type system.
 
 ### Structure
 - There are **3 squads**, each with **4 slots**, so 12 slots in total.

@@ -237,7 +237,7 @@ The step count has two sources. `PlayerLocationContext.tsx` takes the higher one
 
 ## Places
 
-The 117 curated landmarks live in `src/data/singapore-pois.ts`. Every other place comes from `public/pois/sg-places.json`: about 1,480 heritage markers, 1,340 local spots, 640 food spots, and 6,400 anchors for the daily finds. GameDesign.md's "POI tiers" and "Daily Activities" sections hold the game rules.
+The 117 curated landmarks live in `src/data/singapore-pois.ts`. Every other place comes from `public/pois/sg-places.json`: about 1,580 markers, 1,850 local spots, 710 food spots, and 6,400 anchors for the daily finds. GameDesign.md's "POI tiers" and "Daily Activities" sections hold the game rules.
 
 - **Landmark positions**: a landmark stands at a point that a player can reach, because a check-in needs 50 m. For a park or a reservoir, that is an entrance or a path, not the centroid. For the Istana, it is the main gate. `supabase/seed.sql` holds the same 117 rows, so change both files. Then build the places file again, because the import merges by position.
 - **Build**: run `python3 tools/poi-import/build_places.py` from the repo root. It needs only the Python standard library. It downloads from data.gov.sg, Wikidata, and the Overpass API of OpenStreetMap, and keeps the downloads in `tools/poi-import/cache/`. Add `--refresh` to download again. Do not hand-edit the JSON file: change a filter in the script instead.
@@ -363,7 +363,8 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 
 - `e2e/profile-seed.ts` seeds a known profile into localStorage, so every test starts from a fixed state. Its `ACHIEVEMENT_IDS` list mirrors `profile.ts` by hand. Update it whenever you add an achievement.
 - The suite covers the map render and nav routing, egg hatching, the pantry and feeding, dev cheats, squad management, expedition dispatch, and the shrine system.
-- `e2e/places.spec.ts` covers the imported places: food nodes at food spots, a daily find, rain finds, a check-in at a marker, and the trail of the week. It sets the sky with `_ambience()`, so it does not depend on the real weather.
+- `e2e/places.spec.ts` covers the imported places: food nodes at food spots, a daily find, rain finds, a check-in at a marker, a check-in at a hawker centre, and the trail of the week. It sets the sky with `_ambience()`, so it does not depend on the real weather.
+- `e2e/categories.spec.ts` covers the move of an older save from the Museum category to Museums & Arts.
 - `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. `e2e/steps-speed.spec.ts` covers the vehicle limit.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.
 - `e2e/music.spec.ts` covers the music stop in the background.

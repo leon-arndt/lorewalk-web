@@ -216,10 +216,10 @@ export const ko: Translations = {
   news_category_community: '커뮤니티',
 
   category_heritage: '유산',
-  category_arts: '예술',
+  category_arts: '박물관·예술',
   category_religious: '종교',
   category_nature: '자연',
-  category_museum: '박물관',
+  category_food: '음식',
 
   levelup_title: '레벨 업!',
   levelup_subtitle: '이제 레벨 {level} 탐험가입니다',

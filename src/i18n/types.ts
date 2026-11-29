@@ -217,7 +217,7 @@ export interface Translations {
   category_arts: string
   category_religious: string
   category_nature: string
-  category_museum: string
+  category_food: string
 
   levelup_title: string
   levelup_subtitle: string

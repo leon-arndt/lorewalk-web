@@ -216,10 +216,10 @@ export const id: Translations = {
   news_category_community: 'Komunitas',
 
   category_heritage: 'Warisan',
-  category_arts: 'Seni',
+  category_arts: 'Museum & Seni',
   category_religious: 'Keagamaan',
   category_nature: 'Alam',
-  category_museum: 'Museum',
+  category_food: 'Kuliner',
 
   levelup_title: 'Naik Level!',
   levelup_subtitle: 'Kamu sekarang Explorer Level {level}',

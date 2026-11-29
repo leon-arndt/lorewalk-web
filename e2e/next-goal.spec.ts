@@ -10,7 +10,7 @@ async function seed(page: Page, overrides: Record<string, unknown> = {}) {
 }
 
 const READY_EGG = {
-  id: 'egg-1', poiId: 'poi-1', poiName: 'Peranakan Museum', poiCategory: 'museum',
+  id: 'egg-1', poiId: 'poi-1', poiName: 'Peranakan Museum', poiCategory: 'arts',
   stepsRequired: 100, stepsProgress: 100, tier: 'common', obtainedAt: new Date().toISOString(),
 }
 

@@ -216,10 +216,10 @@ export const en: Translations = {
   news_category_community: 'Community',
 
   category_heritage: 'Heritage',
-  category_arts: 'Arts',
+  category_arts: 'Museums & Arts',
   category_religious: 'Religious',
   category_nature: 'Nature',
-  category_museum: 'Museum',
+  category_food: 'Food',
 
   levelup_title: 'Level Up!',
   levelup_subtitle: 'You are now a Level {level} Explorer',
