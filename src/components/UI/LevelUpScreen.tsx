@@ -7,6 +7,8 @@ import { motion } from 'motion/react'
 import { popIn, popSpring } from '@/lib/motion'
 import { Mono, NoteCard } from '@/components/UI/Journal'
 import { SCRIM_DEEP } from '@/lib/paper'
+import { playSfx } from '@/lib/sfx'
+import { vibrate } from '@/lib/haptics'
 import { forest, indigo, ink, inkHint, inkSoft, line, ochre, paperCard, stamp, pencil } from '@/lib/theme'
 
 const BURST_COLORS = [stamp, ochre, forest, ochre, indigo]
@@ -78,7 +80,10 @@ function AnimatedLevel({ level }: { level: number }) {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)))
-    return () => cancelAnimationFrame(id)
+    // The fanfare's chord and the buzz land with the stamp, about 0.4 s in.
+    playSfx('reward/level-up')
+    const buzz = setTimeout(() => vibrate([50, 60, 90]), 380)
+    return () => { cancelAnimationFrame(id); clearTimeout(buzz) }
   }, [])
 
   return (

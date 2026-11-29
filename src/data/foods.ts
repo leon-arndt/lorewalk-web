@@ -25,6 +25,9 @@ export const FOODS: FoodDef[] = [
   { id: 'ondeh_ondeh',     name: 'Ondeh Ondeh',       emoji: '🍡', xp: 20 },
   { id: 'tau_huay',        name: 'Tau Huay',          emoji: '🍮', xp: 20 },
   { id: 'mee_rebus',       name: 'Mee Rebus',         emoji: '🍜', xp: 35 },
+  { id: 'ayam_rendang',    name: 'Ayam Rendang',      emoji: '🍖', xp: 35 },
+  { id: 'beef_rendang',    name: 'Beef Rendang',      emoji: '🥩', xp: 35 },
+  { id: 'kueh_salat',      name: 'Kueh Salat',        emoji: '🍰', xp: 20 },
   { id: 'durian_pengat',   name: 'Durian Pengat',     emoji: '🍈', xp: 50 },
 ]
 

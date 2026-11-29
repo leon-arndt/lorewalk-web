@@ -71,24 +71,45 @@ test('rain brings rain finds, and they leave with the rain', async ({ page }) =>
   await expect(rainFinds).toHaveCount(0)
 })
 
-test('a tap on a marker checks in, and the visit records its tier', async ({ page }) => {
-  await open(page)
-  // The marker nearest to the player, so the test does not depend on one place.
-  const marker = await page.evaluate(async (here) => {
+interface PlaceRow { id: string; lat: number; lon: number; tier: string; category: string; kind?: string }
+
+// The place nearest to the player that passes the filter, so a test does not
+// depend on one place.
+function nearestPlace(page: Page, filter: { tier: string; kind?: string }) {
+  return page.evaluate(async ({ here, filter }) => {
     const file = await (await fetch('/pois/sg-places.json')).json()
-    const away = (p: { lat: number; lon: number }) => Math.hypot(p.lat - here.latitude, p.lon - here.longitude)
-    return file.places
-      .filter((p: { tier: string }) => p.tier === 'marker')
-      .reduce((best: { lat: number; lon: number }, p: { lat: number; lon: number }) => (away(p) < away(best) ? p : best))
-  }, HERE)
-  expect(marker).toBeTruthy()
-  // Look straight down at the marker, so its pin is in the middle of the screen.
-  await page.evaluate((m) => (window as unknown as TestWindow)._map.jumpTo({ center: [m.lon, m.lat], pitch: 0, zoom: 18 }), marker)
+    const away = (p: PlaceRow) => Math.hypot(p.lat - here.latitude, p.lon - here.longitude)
+    return (file.places as PlaceRow[])
+      .filter((p) => p.tier === filter.tier && (!filter.kind || p.kind === filter.kind))
+      .reduce((best, p) => (away(p) < away(best) ? p : best))
+  }, { here: HERE, filter })
+}
+
+async function tapPlace(page: Page, place: PlaceRow) {
+  // Look straight down at the place, so its pin is in the middle of the screen.
+  await page.evaluate((m) => (window as unknown as TestWindow)._map.jumpTo({ center: [m.lon, m.lat], pitch: 0, zoom: 18 }), place)
   await expect.poll(async () => {
-    const pt = await page.evaluate((m) => (window as unknown as TestWindow)._map.project([m.lon, m.lat]), marker)
+    const pt = await page.evaluate((m) => (window as unknown as TestWindow)._map.project([m.lon, m.lat]), place)
     await page.mouse.click(pt.x, pt.y)
     return (await profile(page)).visitHistory.length
   }, { timeout: 15_000 }).toBe(1)
+}
+
+test('a hawker centre is a Food place, and the visit records the category', async ({ page }) => {
+  await open(page)
+  const hawker = await nearestPlace(page, { tier: 'marker', kind: 'hawker' })
+  expect(hawker.category).toBe('food')
+  await tapPlace(page, hawker)
+  const visit = (await profile(page)).visitHistory[0]
+  expect(visit.poiId).toBe(hawker.id)
+  expect(visit.poiCategory).toBe('food')
+})
+
+test('a tap on a marker checks in, and the visit records its tier', async ({ page }) => {
+  await open(page)
+  const marker = await nearestPlace(page, { tier: 'marker' })
+  expect(marker).toBeTruthy()
+  await tapPlace(page, marker)
   const visit = (await profile(page)).visitHistory[0]
   expect(visit.poiId).toBe(marker.id)
   expect(visit.tier).toBe('marker')

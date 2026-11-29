@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import type { Claim, DailyFind, Egg, EarnedMedal, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
+import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { supabase, ensureSession } from '@/lib/supabase'
 import { useAccount, type Account } from '@/hooks/useAccount'
@@ -12,7 +12,6 @@ import { getFoodDef } from '@/data/foods'
 import { poiTier } from '@/lib/places'
 import {
   loadProfile, saveProfile, isPoiLocked, loadAppliedSteps, saveAppliedSteps, localDateKey, clearLocalPlayerData,
-  currentMonthKey, monthLabel, stepsThisMonth, MEDAL_EVENT_TARGET_STEPS,
   applyXp, updateStreak, checkAchievements, todayStr,
   streakChestMilestoneFor, rollStreakChestRewards, type StreakChestRewards,
   createEgg, createEggFor, eggChance, advanceEggs, hatchEgg, isEggReady,
@@ -27,7 +26,14 @@ import {
   spawnShrineNodes, solveShrineResult, SHRINE_DURATION_MS,
   TICKET_COST_COINS, buildWeeklyWalk, isWalkExpired,
 } from '@/lib/profile'
+import { currentMonthKey, openGoalMonths, withStepGoalMonths, pendingStepToken, collectedStepTokenThisMonth } from '@/lib/stepTokens'
 import type { DaySteps } from '@/lib/health'
+
+// Where a trip sets out: the place of the player at that moment.
+export interface TripOrigin { lat: number; lon: number }
+function originFields(from?: TripOrigin) {
+  return from ? { fromLat: from.lat, fromLon: from.lon } : {}
+}
 
 interface ProfileContextValue {
   profile: PlayerProfile
@@ -48,8 +54,8 @@ interface ProfileContextValue {
   renameSquad: (squadId: string, name: string) => void
   syncFoodNodes: (spots: FoodSpot[], focus: { lat: number; lon: number } | null) => void
   collectFind: (find: DailyFind) => boolean
-  startExpedition: (squadId: string, target: ExpeditionTarget, durationMs: number) => void
-  startFoodExpedition: (nodeId: string, creatureIds: string[], durationMs: number) => void
+  startExpedition: (squadId: string, target: ExpeditionTarget, durationMs: number, from?: TripOrigin) => void
+  startFoodExpedition: (nodeId: string, creatureIds: string[], durationMs: number, from?: TripOrigin) => void
   collectFoodNode: (nodeId: string) => FoodCollectResult | null
   busyCreatureIds: Set<string>
   collectExpedition: (squadId: string) => ExpeditionCollectResult | null
@@ -70,12 +76,13 @@ interface ProfileContextValue {
   markNewsRead: (publishedAt: string) => void
   subscribePremium: (interval: 'monthly' | 'yearly') => void
   cancelPremium: () => void
-  claimMedal: () => Promise<EarnedMedal | null>
+  claimStepToken: () => Promise<StepToken | null>
+  addDevGoalMonths: (n: number) => void
   sendPostcard: (toPlayerId: string, toName: string, poi: { id: string; name: string; category: string }) => void
   openPostcard: (postcardId: string) => void
   seedMockPostcard: () => void
   syncShrineNodes: (pois: Poi[]) => void
-  startShrineExpedition: (nodeId: string, creatureIds: string[]) => void
+  startShrineExpedition: (nodeId: string, creatureIds: string[], from?: TripOrigin) => void
   collectShrineNode: (nodeId: string) => ShrineCollectResult | null
   buyTicket: () => boolean
   joinWeeklyWalk: (startSteps: number) => boolean
@@ -239,7 +246,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         const interval = isActive ? ((data?.interval as PremiumInterval | null) ?? null) : null
         setProfile((prev) => {
           if (prev.isPremium === isActive && prev.premiumInterval === interval) return prev
-          const updated = { ...prev, isPremium: isActive, premiumInterval: interval }
+          const updated = withStepGoalMonths({ ...prev, isPremium: isActive, premiumInterval: interval })
           housekeeping.add(updated)
           saveProfile(updated)
           return updated
@@ -440,7 +447,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   // Apply today's step count, which only climbs within a day. The delta
   // advances the eggs, and the same write logs the day in dailySteps for the
-  // journal and the monthly medal. One write on purpose: two writes from the same snapshot would drop the first.
+  // journal and the Monthly Step Goal. One write on purpose: two writes from the same snapshot would drop the first.
   // A ready egg waits for the player to tap it in the Creatures tab.
   function applyTodaySteps(dateKey: string, stepsToday: number, pastDays: DaySteps[] = []) {
     // stepsToday counts this device only, but dailySteps can hold steps that
@@ -464,7 +471,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     const eggs = advanceEggs(profile.eggs, gained)
     const newlyReady = eggs.filter((egg, i) => isEggReady(egg) && !isEggReady(profile.eggs[i]))
-    persist({ ...profile, eggs, dailySteps })
+    persist(withStepGoalMonths({ ...profile, eggs, dailySteps }))
     if (delta > 0) saveAppliedSteps(dateKey, stepsToday)
     if (newlyReady.length > 0) setJustReady(newlyReady)
   }
@@ -579,7 +586,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }
 
   // Dispatch a set of creatures (not a squad) to a food node, Pikmin-style.
-  function startFoodExpedition(nodeId: string, creatureIds: string[], durationMs: number) {
+  function startFoodExpedition(nodeId: string, creatureIds: string[], durationMs: number, from?: TripOrigin) {
     if (creatureIds.length === 0) return
     const node = profile.foodNodes.find((n) => n.id === nodeId)
     if (!node || node.expedition) return
@@ -592,6 +599,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
               creatureIds,
               startedAt: new Date(now).toISOString(),
               returnsAt: new Date(now + durationMs).toISOString(),
+              ...originFields(from),
             },
           }
         : n,
@@ -609,11 +617,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (!def) return null
 
     const memberIds = new Set(node.expedition.creatureIds)
-    const levelUps: Array<{ species: string; newLevel: number }> = []
+    const levelUps: CreatureLevelUp[] = []
     const hatchedCreatures = profile.hatchedCreatures.map((c) => {
       if (!memberIds.has(c.id)) return c
       const updated = applyCreatureXp(c, def.xp)
-      if (updated.level > c.level) levelUps.push({ species: c.species, newLevel: updated.level })
+      if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
       return updated
     })
 
@@ -639,7 +647,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return true
   }
 
-  function startExpedition(squadId: string, target: ExpeditionTarget, durationMs: number) {
+  function startExpedition(squadId: string, target: ExpeditionTarget, durationMs: number, from?: TripOrigin) {
     const squad = profile.squads.find((sq) => sq.id === squadId)
     if (!squad || !squad.slots.some(Boolean)) return
     const now = Date.now()
@@ -647,6 +655,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       ...target,
       startedAt: new Date(now).toISOString(),
       returnsAt: new Date(now + durationMs).toISOString(),
+      ...originFields(from),
     }
     const squads = profile.squads.map((sq) =>
       sq.id === squadId ? { ...sq, expedition } : sq,
@@ -667,11 +676,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     const creatureXp = Math.round(CREATURE_BASE_XP * mult)
     const squadMemberIds = new Set(squad.slots.filter(Boolean) as string[])
-    const levelUps: Array<{ species: string; newLevel: number }> = []
+    const levelUps: CreatureLevelUp[] = []
     const hatchedCreatures = profile.hatchedCreatures.map((c) => {
       if (!squadMemberIds.has(c.id)) return c
       const updated = applyCreatureXp(c, creatureXp)
-      if (updated.level > c.level) levelUps.push({ species: c.species, newLevel: updated.level })
+      if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
       return updated
     })
 
@@ -788,7 +797,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   function addDevEgg(isShiny = false) {
     if (profile.eggs.length >= profile.maxEggSlots) return
-    const categories = ['heritage', 'landmark', 'arts', 'religious', 'nature', 'museum']
+    const categories = ['heritage', 'landmark', 'arts', 'religious', 'nature', 'food']
     const category = categories[Math.floor(Math.random() * categories.length)]
     const tier = rollEggTier(category)
     const egg: Egg = {
@@ -807,7 +816,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   function toggleDevPremium() {
     const isPremium = !profile.isPremium
-    persist({ ...profile, isPremium, premiumInterval: isPremium ? 'monthly' : null })
+    persist(withStepGoalMonths({ ...profile, isPremium, premiumInterval: isPremium ? 'monthly' : null }))
   }
 
   function toggleNotificationPref(key: NotificationPrefKey) {
@@ -823,56 +832,72 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   function subscribePremium(interval: 'monthly' | 'yearly') {
     if (profile.isPremium) return
-    persist({ ...profile, isPremium: true, premiumInterval: interval })
+    persist(withStepGoalMonths({ ...profile, isPremium: true, premiumInterval: interval }))
   }
 
-  // Only revokes eligibility going forward - medals already earned stay in
-  // profile.medals as history, same as parkrun keeps past results after a runner stops.
+  // Only revokes eligibility going forward - the goal months and the tokens stay in
+  // the profile, same as parkrun keeps past results after a runner stops.
   function cancelPremium() {
     if (!profile.isPremium) return
     persist({ ...profile, isPremium: false, premiumInterval: null })
   }
 
-  // The medal is a physical item, so the server issues the claim: the
-  // claim_medal RPC checks the verified entitlement, allows one claim per
-  // month, and returns the pickup code. Only a dev build may claim offline.
-  async function claimMedal(): Promise<EarnedMedal | null> {
-    if (!profile.isPremium) return null
-    const localMonth = currentMonthKey()
-    if (profile.medals.some((m) => m.monthKey === localMonth)) return null
-    if (stepsThisMonth(profile.dailySteps, localMonth) < MEDAL_EVENT_TARGET_STEPS) return null
+  // The server keeps its own list of goal months, because it cannot see steps
+  // but it can see the calendar and the entitlement. record_step_goal adds an
+  // open month for a player with Premium. A player who fakes steps therefore
+  // still needs as many paid months as a player who walks.
+  const recordedGoalMonths = useRef(new Set<string>())
+  const recordStepGoalMonths = useCallback(async (months: string[]) => {
+    const open = openGoalMonths().filter((m) => months.includes(m) && !recordedGoalMonths.current.has(m))
+    if (open.length === 0 || !(await ensureSession())) return
+    for (const month of open) {
+      const { error } = await supabase.rpc('record_step_goal', { p_month_key: month })
+      if (error) console.warn('record_step_goal failed', error.message)
+      else recordedGoalMonths.current.add(month)
+    }
+  }, [])
 
-    let medal: EarnedMedal
+  useEffect(() => {
+    if (mode !== 'online' || !profile.isPremium) return
+    void recordStepGoalMonths(profile.stepGoalMonths)
+  }, [mode, profile.isPremium, profile.stepGoalMonths, recordStepGoalMonths])
+
+  // A Step Token is a physical item, so the server issues the claim. The
+  // claim_step_token RPC checks the entitlement, the goal months that the
+  // server recorded, the order of the tokens, and the limit of one token each
+  // month. Only a dev build may claim offline.
+  async function claimStepToken(): Promise<StepToken | null> {
+    if (!profile.isPremium) return null
+    const milestone = pendingStepToken(profile.stepGoalMonths.length, profile.stepTokens)
+    if (milestone === null || collectedStepTokenThisMonth(profile.stepTokens)) return null
+
+    let token: StepToken
     if (import.meta.env.DEV && mode !== 'online') {
-      medal = {
-        id: `medal_${Date.now()}`,
-        monthKey: localMonth,
-        title: `${monthLabel(localMonth)} Medal`,
-        claimedAt: new Date().toISOString(),
-      }
+      token = { milestone, monthKey: currentMonthKey(), claimedAt: new Date().toISOString() }
     } else {
       if (mode !== 'online' || !(await ensureSession())) return null
-      const { data, error } = await supabase.rpc('claim_medal')
-      const row = (data as { month_key: string; claim_code: string; claimed_at: string }[] | null)?.[0]
+      await recordStepGoalMonths(profile.stepGoalMonths)
+      const { data, error } = await supabase.rpc('claim_step_token', { p_milestone: milestone })
+      const row = (data as { milestone: number; month_key: string; claim_code: string; claimed_at: string }[] | null)?.[0]
       if (error || !row) {
-        if (error) console.warn('claim_medal failed', error.message)
+        if (error) console.warn('claim_step_token failed', error.message)
         return null
       }
-      medal = {
-        id: `medal_${row.month_key}`,
-        monthKey: row.month_key,
-        title: `${monthLabel(row.month_key)} Medal`,
-        claimedAt: row.claimed_at,
-        claimCode: row.claim_code,
-      }
+      token = { milestone: row.milestone, monthKey: row.month_key, claimedAt: row.claimed_at, claimCode: row.claim_code }
     }
     setProfile((prev) => {
-      if (prev.medals.some((m) => m.monthKey === medal.monthKey)) return prev
-      const updated = { ...prev, medals: [...prev.medals, medal] }
+      if (prev.stepTokens.some((t) => t.milestone === token.milestone)) return prev
+      const updated = { ...prev, stepTokens: [...prev.stepTokens, token] }
       saveProfile(updated)
       return updated
     })
-    return medal
+    return token
+  }
+
+  function addDevGoalMonths(n: number) {
+    const stamp = Date.now()
+    const months = Array.from({ length: n }, (_, i) => `dev-${stamp}-${i}`)
+    persist({ ...profile, stepGoalMonths: [...profile.stepGoalMonths, ...months] })
   }
 
   function sendPostcard(toPlayerId: string, toName: string, poi: { id: string; name: string; category: string }) {
@@ -939,7 +964,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (changed) persistHousekeeping({ ...profile, shrineNodes: updated })
   }
 
-  function startShrineExpedition(nodeId: string, creatureIds: string[]) {
+  function startShrineExpedition(nodeId: string, creatureIds: string[], from?: TripOrigin) {
     const node = profile.shrineNodes.find((n) => n.id === nodeId)
     if (!node || node.expedition) return
     const now = Date.now()
@@ -951,6 +976,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }, 0),
       startedAt: new Date(now).toISOString(),
       returnsAt: new Date(now + SHRINE_DURATION_MS).toISOString(),
+      ...originFields(from),
     }
     const shrineNodes = profile.shrineNodes.map((n) =>
       n.id === nodeId ? { ...n, expedition } : n,
@@ -1035,7 +1061,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       pendingLevelUp, dismissLevelUp,
       assignToSlot, clearSlot, setActiveSquad, renameSquad,
       syncFoodNodes, collectFind, startExpedition, startFoodExpedition, collectFoodNode, busyCreatureIds, collectExpedition, recallSquad, collectClaim,
-      releaseCreature, buyCreatureSlots, buyEggSlot, buyStreakFreeze, addCoins, feedCreature, addXp, addDevEgg, addDevStreakDays, openStreakChest, toggleDevPremium, toggleNotificationPref, markNewsRead, subscribePremium, cancelPremium, claimMedal,
+      releaseCreature, buyCreatureSlots, buyEggSlot, buyStreakFreeze, addCoins, feedCreature, addXp, addDevEgg, addDevStreakDays, openStreakChest, claimStepToken, addDevGoalMonths, toggleDevPremium, toggleNotificationPref, markNewsRead, subscribePremium, cancelPremium, 
       sendPostcard, openPostcard, seedMockPostcard,
       syncShrineNodes, startShrineExpedition, collectShrineNode,
       buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale,

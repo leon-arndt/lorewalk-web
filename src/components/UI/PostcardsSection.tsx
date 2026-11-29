@@ -7,7 +7,7 @@ import { categoryCss, ink, inkSoft, line, paperLight, stamp } from '@/lib/theme'
 
 const CATEGORY_ICONS: Record<string, string> = {
   heritage: '🏛', nature: '🌿', religious: '🕌',
-  museum: '🎨', landmark: '📍', arts: '🎭',
+  landmark: '📍', arts: '🎨', food: '🍜',
 }
 
 function useNow(intervalMs = 1000) {

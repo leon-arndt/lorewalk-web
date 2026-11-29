@@ -32,7 +32,7 @@ export const CREATURES: CreatureDef[] = [
   { id: 'brown_cat',        species: 'Brown Cat',        emoji: '🐱',   color: 0x8a5a35, type: 'stray',     rarity: 'common',    poiCategory: 'heritage' },
   { id: 'cream_cat',        species: 'Cream Cat',        emoji: '🐱',   color: 0xf0dcb0, type: 'stray',     rarity: 'common',    poiCategory: 'arts' },
   { id: 'tabby_cat',        species: 'Tabby Cat',        emoji: '🐈',   color: 0xc98f4e, type: 'stray',     rarity: 'common',    poiCategory: 'landmark' },
-  { id: 'tuxedo_cat',       species: 'Tuxedo Cat',       emoji: '🐱',   color: 0x232323, type: 'stray',     rarity: 'common',    poiCategory: 'museum' },
+  { id: 'tuxedo_cat',       species: 'Tuxedo Cat',       emoji: '🐱',   color: 0x232323, type: 'stray',     rarity: 'common',    poiCategory: 'arts' },
   { id: 'calico_cat',       species: 'Calico Cat',       emoji: '🐈',   color: 0xe8b774, type: 'stray',     rarity: 'common',    poiCategory: 'religious' },
   { id: 'tortoiseshell_cat',species: 'Tortoiseshell Cat',emoji: '🐈',   color: 0x6b4a30, type: 'stray',     rarity: 'common',    poiCategory: 'nature' },
   { id: 'siamese_cat',      species: 'Siamese Cat',      emoji: '🐱',   color: 0xe9dcc3, type: 'stray',     rarity: 'common',    poiCategory: 'religious' },
@@ -41,7 +41,7 @@ export const CREATURES: CreatureDef[] = [
   // Community Cat - Rare
   { id: 'ear_tipped_cat',   species: 'Ear-tipped Cat',   emoji: '🐱',   color: 0x9aa0ab, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },
   { id: 'bobtail_cat',      species: 'Bobtail Cat',      emoji: '🐈',   color: 0xc9a26a, type: 'community', rarity: 'rare',      poiCategory: 'heritage' },
-  { id: 'polydactyl_cat',   species: 'Polydactyl Cat',   emoji: '🐾',   color: 0x8a5a35, type: 'community', rarity: 'rare',      poiCategory: 'museum' },
+  { id: 'polydactyl_cat',   species: 'Polydactyl Cat',   emoji: '🐾',   color: 0x8a5a35, type: 'community', rarity: 'rare',      poiCategory: 'arts' },
   { id: 'one_eyed_cat',     species: 'One-eyed Cat',     emoji: '🐱',   color: 0x707070, type: 'community', rarity: 'rare',      poiCategory: 'heritage' },
   { id: 'longhaired_cat',   species: 'Long-haired Cat',  emoji: '🐱',   color: 0xede0c8, type: 'community', rarity: 'rare',      poiCategory: 'arts' },
   { id: 'fat_cat',          species: 'Fat Cat',          emoji: '🐈',   color: 0xe0a95c, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },
@@ -63,7 +63,26 @@ export const CREATURES: CreatureDef[] = [
   { id: 'asian_koel_female', species: 'Asian Koel ♀',    emoji: '🐦',   color: 0x7c5a3a, color2: 0xf5f0e1, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'koel' },
   { id: 'red_junglefowl',   species: 'Red Junglefowl',   emoji: '🐓',   color: 0xd9631e, color2: 0x14532d, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'chicken' },
   { id: 'asian_koel_male',  species: 'Asian Koel ♂',     emoji: '🐦',   color: 0x1f2937, color2: 0x1f2937, type: 'critter',   rarity: 'rare',      poiCategory: 'landmark',  body: 'koel' },
+  // The gecko: the cicak chirps on every HDB wall and ceiling. The tokay is
+  // the big blue-grey one with orange spots, heard more than seen.
+  { id: 'cicak',            species: 'Cicak',            emoji: '🦎',   color: 0xd9c4a6, color2: 0xd9c4a6, type: 'critter',   rarity: 'common',    poiCategory: 'heritage',  body: 'gecko' },
+  { id: 'tokay_gecko',      species: 'Tokay Gecko',      emoji: '🦎',   color: 0x7f93ad, color2: 0xf28c38, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'gecko' },
   { id: 'emperor_cicada',   species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
+
+  // The rarer finds of each type, so that every type can hatch every tier.
+  { id: 'temple_cat',       species: 'Temple Cat',       emoji: '🐱',   color: 0xeadcc0, type: 'community', rarity: 'rare',      poiCategory: 'religious' },
+  { id: 'temple_tortoise',  species: 'Temple Tortoise',  emoji: '🐢',   color: 0x5f6b3a, color2: 0x9a9670, type: 'critter',   rarity: 'epic',      poiCategory: 'religious', body: 'tortoise' },
+  { id: 'shophouse_cat',    species: 'Shophouse Cat',    emoji: '🐈',   color: 0x9c6b4e, type: 'community', rarity: 'epic',      poiCategory: 'heritage' },
+  { id: 'museum_cat',       species: 'Museum Cat',       emoji: '🐈‍⬛', color: 0x6b7a8f, type: 'community', rarity: 'epic',      poiCategory: 'arts' },
+  { id: 'smooth_otter',     species: 'Smooth-coated Otter', emoji: '🦦', color: 0x6b4f3a, color2: 0xcdb89c, type: 'critter',  rarity: 'epic',      poiCategory: 'landmark',  body: 'otter' },
+
+  // Food: the hawker centre and the kopitiam. The cats wait for scraps under the
+  // tables, and the mynas pick at the trays.
+  { id: 'kopi_cat',         species: 'Kopi Cat',         emoji: '☕',   color: 0x6f4a2e, type: 'stray',     rarity: 'common',    poiCategory: 'food' },
+  { id: 'javan_myna',       species: 'Javan Myna',       emoji: '🐦',   color: 0x2a2a2e, color2: 0xf5f5f4, type: 'critter',   rarity: 'common',    poiCategory: 'food',      body: 'myna' },
+  { id: 'teh_tarik_cat',    species: 'Teh Tarik Cat',    emoji: '🐱',   color: 0xd6b08a, type: 'community', rarity: 'rare',      poiCategory: 'food' },
+  { id: 'common_myna',      species: 'Common Myna',      emoji: '🐦',   color: 0x6b4a2f, color2: 0xf5f5f4, type: 'critter',   rarity: 'rare',      poiCategory: 'food',      body: 'myna' },
+  { id: 'durian_cat',       species: 'Durian Cat',       emoji: '🐈',   color: 0xc9b04a, type: 'community', rarity: 'epic',      poiCategory: 'food' },
 ]
 
 const BY_SPECIES = new Map(CREATURES.map((c) => [c.species, c]))
@@ -76,10 +95,10 @@ export function creatureDefBySpecies(species: string): CreatureDef | undefined {
 const TIER_WEIGHTS: Record<string, [number, number, number]> = {
   heritage: [70, 25, 5],
   landmark: [65, 28, 7],
-  arts:     [70, 25, 5],
+  arts:     [65, 30, 5],
   religious:[70, 25, 5],
-  museum:   [65, 30, 5],
   nature:   [55, 33, 12],
+  food:     [70, 25, 5],
 }
 
 function weightedTier(category: string): 'common' | 'rare' | 'epic' {

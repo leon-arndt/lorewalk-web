@@ -19,7 +19,7 @@ The public servers limit requests. If a download fails, the script tries again. 
 |---|---|---|
 | data.gov.sg | NHB historic sites and national monuments, NParks heritage trees and parks, STB tourist attractions, URA conserved buildings, NLB libraries, PA community clubs, NEA hawker centres, URA subzone boundaries | Singapore Open Data Licence 1.0 |
 | Wikidata | Each item in Singapore with coordinates and an English Wikipedia article | CC0 |
-| OpenStreetMap, through the Overpass API | Historic sites, boards, artworks, museums, places of worship, parks, community places, food courts, bus stops, playgrounds, fitness corners | ODbL 1.0 |
+| OpenStreetMap, through the Overpass API | Historic sites, boards, artworks, museums, places of worship, parks, community places, food courts, kopitiams, bus stops, playgrounds, fitness corners | ODbL 1.0 |
 
 The output mixes OpenStreetMap data with the other sources, so the ODbL applies to the output file. The file states this in its `license` field. The game shows the publisher of each place in the POI panel. A place with a Wikipedia article shows text that the game fetches from Wikipedia, with the CC BY-SA credit.
 
@@ -29,8 +29,8 @@ The output mixes OpenStreetMap data with the other sources, so the ODbL applies 
 2. It reads each source in the order of trust: NHB, Wikidata, STB, NParks heritage trees, OpenStreetMap, URA, NParks parks, NLB, PA.
 3. It drops a place outside the subzone boundaries, because that place is not on land.
 4. It drops a place within 40 m of a place it already has, and a place with the same name within 500 m. It also drops a place with the exact name of a landmark, at any distance.
-5. It gives each place a tier (`marker` or `spot`), one of the 6 game categories, and its planning area.
-6. It writes the food spots: the NEA hawker centres, and the OpenStreetMap food courts and markets that have a name.
+5. It gives each place a tier (`marker` or `spot`), one of the 6 game categories, and its planning area. A hawker centre, a food court, or a kopitiam gets the `food` category. A museum gets the `arts` category. The OpenStreetMap food places go last in the merge, so a coffee shop never takes the place of a temple or a monument.
+6. It writes the food spots: the NEA hawker centres, and the OpenStreetMap food courts, markets, and kopitiams that have a name. A food spot gives food nodes. The same place is also a `food` place in `places`, where the merge kept it.
 7. It writes the anchors for the daily finds: bus stops, playgrounds, and fitness corners, at most one in each 120 m square.
 
 ## Output

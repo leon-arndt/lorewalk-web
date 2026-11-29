@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase, UUID_RE } from '@/lib/supabase'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import type { Translations } from '@/i18n/types'
+import type { PlayerAppearance } from '@/types'
+import { DEFAULT_APPEARANCE } from '@/data/cosmetics'
 
 export interface AddFriendResult {
   ok: boolean
@@ -16,6 +18,14 @@ export interface Friend {
   level: number
   totalSteps: number
   achievementIds: string[]
+  // The avatar look the friend published, or null for a friend on an older build.
+  appearance: PlayerAppearance | null
+}
+
+// Postgres "undefined column" and PostgREST "column not in the schema cache":
+// the server does not have the appearance column yet (migration 20261129).
+function isMissingColumn(error: { code?: string } | null): boolean {
+  return error?.code === '42703' || error?.code === 'PGRST204'
 }
 
 export interface FriendCode {
@@ -45,12 +55,14 @@ const OFFLINE_FRIENDS: Friend[] = [
     addedAt: new Date(Date.now() - 30 * 86_400_000).toISOString(),
     level: 8, totalSteps: 214_300,
     achievementIds: ['first_step', 'explorer', 'history_buff', 'nature_lover', 'streak_3', 'streak_7', 'level_5'],
+    appearance: null,
   },
   {
     playerId: 'stub-2', displayName: 'Marcus Chen',
     addedAt: new Date(Date.now() - 6 * 86_400_000).toISOString(),
     level: 3, totalSteps: 58_900,
     achievementIds: ['first_step', 'explorer', 'streak_3'],
+    appearance: null,
   },
 ]
 
@@ -60,6 +72,7 @@ export function useFriends(
   level: number,
   totalSteps: number,
   achievementIds: string[],
+  appearance: PlayerAppearance,
 ) {
   const { mode } = useConnectionMode()
   const offline = mode === 'offline'
@@ -94,21 +107,25 @@ export function useFriends(
   // Callers build achievementIds fresh each render, so depend on its contents:
   // the array identity alone would re-run this write on every render.
   const achievementKey = achievementIds.join(',')
+  const appearanceKey = JSON.stringify(appearance)
   useEffect(() => {
     if (!ready) return
     // Steps tick on every GPS fix; batch a walk's updates into one write.
-    const t = setTimeout(() => {
-      void supabase.from('player_public_stats').upsert({
+    const t = setTimeout(async () => {
+      const row = {
         player_id: playerId,
         display_name: displayName,
         level,
         total_steps: totalSteps,
         achievement_ids: achievementKey ? achievementKey.split(',') : [],
         updated_at: new Date().toISOString(),
-      })
+      }
+      const { error } = await supabase.from('player_public_stats').upsert({ ...row, appearance: JSON.parse(appearanceKey) })
+      // A server without the column refuses the whole row, so send the rest.
+      if (isMissingColumn(error)) await supabase.from('player_public_stats').upsert(row)
     }, 5_000)
     return () => clearTimeout(t)
-  }, [playerId, displayName, level, totalSteps, achievementKey, ready])
+  }, [playerId, displayName, level, totalSteps, achievementKey, appearanceKey, ready])
 
   async function loadAll() {
     setLoading(true)
@@ -176,10 +193,20 @@ export function useFriends(
 
     // Best-effort: a friend who hasn't opened the app since this table shipped
     // simply has no row yet, so fall back to zeroed stats rather than dropping them.
-    const { data: stats } = await supabase
+    const ids = base.map((f) => f.playerId)
+    type StatsRow = { player_id: string; level: number; total_steps: number; achievement_ids: string[]; appearance?: unknown }
+    const withLook = await supabase
       .from('player_public_stats')
-      .select('player_id, level, total_steps, achievement_ids')
-      .in('player_id', base.map((f) => f.playerId))
+      .select('player_id, level, total_steps, achievement_ids, appearance')
+      .in('player_id', ids)
+    let stats = withLook.data as StatsRow[] | null
+    if (isMissingColumn(withLook.error)) {
+      const { data } = await supabase
+        .from('player_public_stats')
+        .select('player_id, level, total_steps, achievement_ids')
+        .in('player_id', ids)
+      stats = data as StatsRow[] | null
+    }
     const statsById = new Map((stats ?? []).map((s) => [s.player_id, s]))
 
     setFriends(
@@ -190,6 +217,10 @@ export function useFriends(
           level: s?.level ?? 1,
           totalSteps: s?.total_steps ?? 0,
           achievementIds: s?.achievement_ids ?? [],
+          // A look from an older build lacks the newest fields, so fill them in.
+          appearance: s?.appearance && typeof s.appearance === 'object'
+            ? { ...DEFAULT_APPEARANCE, ...(s.appearance as Partial<PlayerAppearance>) }
+            : null,
         }
       }),
     )
@@ -226,7 +257,7 @@ export function useFriends(
           {
             playerId: `stub-${Date.now()}`, displayName: 'Test Friend',
             addedAt: new Date().toISOString(),
-            level: 1, totalSteps: 0, achievementIds: [],
+            level: 1, totalSteps: 0, achievementIds: [], appearance: null,
           },
         ])
         return { ok: true, key: 'friends_added_test' }

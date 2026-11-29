@@ -1,10 +1,11 @@
-import type { Achievement, Claim, DailyState, Egg, EggTier, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
+import type { Achievement, Claim, CreatureLevelUp, DailyState, Egg, EggTier, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
 import type { FoodDef } from '@/data/foods'
 import { FOODS, randomFood } from '@/data/foods'
 import { haversineDistance } from '@/lib/mapUtils'
 import { hash, poiTier } from '@/lib/places'
 import { creatureDefBySpecies, drawCreature, rollEggTier } from '@/data/creatures'
 import { DEFAULT_APPEARANCE } from '@/data/cosmetics'
+import { withStepGoalMonths } from '@/lib/stepTokens'
 export { rollEggTier }
 
 // XP needed to go from level N to level N+1
@@ -121,7 +122,7 @@ export const ACHIEVEMENT_DEFS: Omit<Achievement, 'unlockedAt'>[] = [
   { id: 'nature_lover',     name: 'Nature Lover',        icon: '🌿', description: 'Visit 5 nature sites' },
   { id: 'heritage_hunter',  name: 'Heritage Hunter',     icon: '🏛', description: 'Visit 10 heritage sites' },
   { id: 'devout',           name: 'Devout',              icon: '🕌', description: 'Visit 5 religious sites' },
-  { id: 'museum_goer',      name: 'Museum Goer',         icon: '🎨', description: 'Visit 3 museums' },
+  { id: 'museum_goer',      name: 'Museum Goer',         icon: '🎨', description: 'Visit 3 museum or arts places' },
   { id: 'streak_3',         name: 'On a Roll',           icon: '🔥', description: 'Check in 3 days in a row' },
   { id: 'streak_7',         name: 'Week Warrior',        icon: '⚡', description: 'Check in 7 days in a row' },
   { id: 'level_5',          name: 'Rising Explorer',     icon: '⭐', description: 'Reach level 5' },
@@ -162,7 +163,7 @@ export function checkAchievements(
     nature_lover:    byCategory('nature') >= 5,
     heritage_hunter: byCategory('heritage') >= 10,
     devout:          byCategory('religious') >= 5,
-    museum_goer:     byCategory('museum') >= 3,
+    museum_goer:     byCategory('arts') >= 3,
     streak_3:        streak >= 3,
     streak_7:        streak >= 7,
     level_5:         level >= 5,
@@ -465,7 +466,7 @@ export function spawnFoodNodes(
 const SHRINE_CATEGORIES: Record<string, number> = {
   heritage: 30,
   religious: 50,
-  museum: 20,
+  arts: 20,
 }
 export const MAX_SHRINE_NODES = 8
 export const MAX_SHRINE_CREATURES = 4
@@ -479,17 +480,17 @@ export function solveShrineResult(
   power: number,
   difficulty: number,
   creatures: HatchedCreature[],
-): { won: boolean; coins: number; xp: number; egg: boolean; levelUps: Array<{ species: string; newLevel: number }> } {
+): { won: boolean; coins: number; xp: number; egg: boolean; levelUps: CreatureLevelUp[] } {
   const won = power >= difficulty
   const coins = won ? Math.round(40 + Math.random() * 40) : 5
   const xp = won ? 50 : 10
   const egg = won && Math.random() < 0.6
   // Creature XP for participants
-  const levelUps: Array<{ species: string; newLevel: number }> = []
+  const levelUps: CreatureLevelUp[] = []
   for (const c of creatures) {
     const gained = won ? 20 : 5
     const updated = applyCreatureXp(c, gained)
-    if (updated.level > c.level) levelUps.push({ species: c.species, newLevel: updated.level })
+    if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
   }
   return { won, coins, xp, egg, levelUps }
 }
@@ -576,11 +577,11 @@ const STORAGE_KEY = 'lorewalk_profile'
 // its id, level, XP, nickname, and shine.
 const RETIRED_SPECIES_TO: Record<string, string> = {
   heritage: 'Kampung Chicken',
-  museum: 'Kampung Chicken',
   landmark: 'Asian Koel ♀',
   arts: 'Asian Koel ♀',
   religious: 'Asian Koel ♀',
   nature: 'Cicada',
+  food: 'Javan Myna',
 }
 
 // Species that only changed their name. The first critter build called the
@@ -596,8 +597,37 @@ function migrateRetiredSpecies(c: HatchedCreature): HatchedCreature {
   if (!def) return c
   return { ...c, species: def.species, emoji: def.emoji, creatureType: def.type }
 }
+
+// Museum and Arts became one category on 2026-11-29, under the id 'arts'. An
+// older save still holds 'museum' on its eggs, creatures, visits, and nodes.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mergeMuseumIntoArts(p: any): any {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const one = (x: any) => (x?.poiCategory === 'museum' ? { ...x, poiCategory: 'arts' } : x)
+  const all = (list: unknown) => (Array.isArray(list) ? list.map(one) : list)
+  return {
+    ...p,
+    eggs: all(p.eggs),
+    hatchedCreatures: all(p.hatchedCreatures),
+    visitHistory: all(p.visitHistory),
+    foodNodes: all(p.foodNodes),
+    shrineNodes: all(p.shrineNodes),
+    postcards: all(p.postcards),
+    claims: all(p.claims),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    squads: Array.isArray(p.squads) ? p.squads.map((s: any) => (s?.expedition ? { ...s, expedition: one(s.expedition) } : s)) : p.squads,
+  }
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function normalizeProfile(parsed: any): PlayerProfile {
+  // A goal month counts at the load too: the steps can come from a second device.
+  return withStepGoalMonths(normalizeFields(parsed))
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeFields(saved: any): PlayerProfile {
+  const parsed = mergeMuseumIntoArts(saved)
   const squads = parsed.squads ?? createEmptySquads()
   // Migrate bondLevel → level + xp for saves created before the level system.
   const hatchedCreatures = (parsed.hatchedCreatures ?? []).map((c: any) => {
@@ -644,7 +674,6 @@ export function normalizeProfile(parsed: any): PlayerProfile {
     dailySteps: parsed.dailySteps ?? {},
     isPremium: parsed.isPremium ?? false,
     premiumInterval: parsed.premiumInterval ?? null,
-    medals: parsed.medals ?? [],
     dailyMotivationNotifications: parsed.dailyMotivationNotifications ?? false,
     partyWalkNotifications: parsed.partyWalkNotifications ?? false,
     challengesNotifications: parsed.challengesNotifications ?? false,
@@ -657,6 +686,8 @@ export function normalizeProfile(parsed: any): PlayerProfile {
       foodSpots: parsed.daily?.foodSpots ?? [],
     },
     trailBonusWeek: parsed.trailBonusWeek ?? null,
+    stepGoalMonths: parsed.stepGoalMonths ?? [],
+    stepTokens: parsed.stepTokens ?? [],
     pendingStreakChest: parsed.pendingStreakChest ?? false,
     // Saves from before this feature existed start at their current milestone
     // rather than retroactively granting a chest for streak days already banked.
@@ -706,7 +737,6 @@ export function loadProfile(): PlayerProfile {
     dailySteps: {},
     isPremium: false,
     premiumInterval: null,
-    medals: [],
     dailyMotivationNotifications: false,
     partyWalkNotifications: false,
     challengesNotifications: false,
@@ -716,6 +746,8 @@ export function loadProfile(): PlayerProfile {
     appearance: DEFAULT_APPEARANCE,
     daily: { date: '', finds: [], foodSpots: [] },
     trailBonusWeek: null,
+    stepGoalMonths: [],
+    stepTokens: [],
   }
 }
 
@@ -883,42 +915,6 @@ export function isWalkComplete(walk: WeeklyPartyWalk, currentSteps: number, now 
 // Walk expires if the player is still on last week's walk.
 export function isWalkExpired(walk: WeeklyPartyWalk, now = Date.now()): boolean {
   return walk.weekStart !== weekStart(now)
-}
-
-// ─── Monthly medal event (Premium) ─────────────────────────────────────────────
-// Deliberately not a persisted "event" object with a join step, unlike the weekly
-// walk above: progress is derived live from dailySteps (already tracked for the
-// journal calendar), so there's nothing to expire and nothing to lose by
-// subscribing mid-month. claimMedal() in ProfileContext is the only write.
-
-export const MEDAL_EVENT_TARGET_STEPS = 100_000
-
-export function currentMonthKey(now = Date.now()): string {
-  const d = new Date(now)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
-export function monthLabel(monthKey: string): string {
-  const [y, m] = monthKey.split('-').map(Number)
-  return new Date(y, m - 1, 1).toLocaleDateString('en-SG', { month: 'long', year: 'numeric' })
-}
-
-// Oldest -> newest, ending at `from` (inclusive). Used for the recent-medals strip.
-export function recentMonthKeys(n: number, from = currentMonthKey()): string[] {
-  const [y, m] = from.split('-').map(Number)
-  const keys: string[] = []
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(y, m - 1 - i, 1)
-    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
-  }
-  return keys
-}
-
-export function stepsThisMonth(dailySteps: Record<string, number>, monthKey = currentMonthKey()): number {
-  return Object.entries(dailySteps).reduce(
-    (sum, [date, steps]) => (date.startsWith(monthKey) ? sum + steps : sum),
-    0,
-  )
 }
 
 // dailySteps accumulates one entry per day for as long as the profile exists

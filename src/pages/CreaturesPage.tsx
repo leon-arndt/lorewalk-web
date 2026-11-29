@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useProfile } from '@/contexts/ProfileContext'
 import { useLocale } from '@/contexts/LocaleContext'
+import { useReward } from '@/contexts/RewardContext'
 import { creatureCap, creatureName, isEggReady } from '@/lib/profile'
 import { getFoodDef } from '@/data/foods'
 import { EggPreview } from '@/components/UI/EggPreview'
@@ -149,14 +150,14 @@ function UnseenCard({ species, no, tilt }: { species: string; no: number; tilt: 
 // Cards sit a little crooked, like photos glued into a notebook.
 const TILTS = [-1.2, 0.8, -0.4, 1, -0.8, 0.6]
 
-const TYPE_ORDER = ['heritage', 'landmark', 'arts', 'religious', 'nature', 'museum']
+const TYPE_ORDER = ['heritage', 'landmark', 'arts', 'religious', 'nature', 'food']
 const TYPE_LABEL: Record<string, keyof Translations> = {
   heritage: 'category_heritage',
   landmark: 'poi_landmark',
   arts: 'category_arts',
   religious: 'category_religious',
   nature: 'category_nature',
-  museum: 'category_museum',
+  food: 'category_food',
 }
 
 function PantrySection() {
@@ -216,7 +217,14 @@ export function CreaturesPage() {
     setSelectedCreature(null)
   }
 
+  const { showToast } = useReward()
+
+  // A full collection refuses the hatch. Say so, or the button seems broken.
   function handleHatch(eggId: string) {
+    if (full) {
+      showToast(t('creatures_storage_full'))
+      return
+    }
     const creature = hatchReadyEgg(eggId)
     if (creature) setRewardCreature(creature)
   }
@@ -249,16 +257,16 @@ export function CreaturesPage() {
           <p style={{ margin: '12px 0 0', fontSize: 13, color: inkSoft }}>{t('creatures_egg_hint')}</p>
         )}
 
-        {/* Which landmark type gives which egg */}
+        {/* The steps that each egg tier needs. Every type can give every tier. */}
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {([
-            { tier: 'common', steps: 100, types: [t('category_heritage'), t('poi_landmark'), t('category_arts')] },
-            { tier: 'rare', steps: 1000, types: [t('category_religious'), t('category_nature')] },
-            { tier: 'epic', steps: 5000, types: [t('category_museum')] },
-          ] as const).map(({ tier, steps, types }) => (
+            { tier: 'common', steps: 100 },
+            { tier: 'rare', steps: 1000 },
+            { tier: 'epic', steps: 5000 },
+          ] as const).map(({ tier, steps }) => (
             <Mono key={tier}>
               <span style={{ fontWeight: 500, textTransform: 'uppercase', color: TIER_INK[tier] }}>{t(TIER_KEY[tier])}</span>
-              {' · '}{steps.toLocaleString()} {t('steps_unit')}{' · '}{types.join(', ')}
+              {' · '}{steps.toLocaleString()} {t('steps_unit')}
             </Mono>
           ))}
         </div>

@@ -1,7 +1,8 @@
 import * as maplibregl from 'maplibre-gl'
 import type * as T3 from 'three'
-import { isMapPaused } from '@/lib/mapUtils'
-import { categoryColors, ink, ochre, stamp } from '@/lib/theme'
+import { requestMapFrame } from '@/lib/mapUtils'
+import { categoryColors, forest, ink, inkSoft, ochre, stamp } from '@/lib/theme'
+import { buildFoodModel, disposeModel } from '@/lib/foodModels'
 import { lightScene } from '@/lib/ambience'
 
 // Renders Pokémon-GO–style 3D POI pins: a pulsing ground ring, a thin stem,
@@ -32,6 +33,16 @@ export interface PoiPinsHandle {
   remove: () => void
   updatePins: (specs: PoiPinSpec[]) => void
   updateClaims: (specs: ClaimFlagSpec[]) => void
+  updateFoods: (specs: FoodTableSpec[]) => void
+}
+
+// Food at a hawker centre: the dish on a round hawker table.
+export interface FoodTableSpec {
+  id: string
+  lat: number
+  lon: number
+  foodId: string
+  state?: 'idle' | 'busy' | 'ready'
 }
 
 const LAYER_ID = 'lorewalk-poi-pins'
@@ -78,34 +89,9 @@ const PIN_TINTED_MATERIALS = new Set(['leafsGreen', PIN_ACCENT])
 // A visited pin multiplies its other colours by this pale green.
 const VISITED_WASH = 0xbbf7d0
 
-// No CC0 download fits a museum, a multi-faith place of worship, or an easel
+// No CC0 download fits a multi-faith place of worship, an easel, or a bowl
 // that reads at pin size, so these are built from primitives in the same flat
 // low-poly style.
-function buildMuseum(THREE: typeof T3): T3.Object3D {
-  const stone = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 })
-  const accent = new THREE.MeshLambertMaterial({ name: PIN_ACCENT })
-  const g = new THREE.Group()
-  const box = (w: number, h: number, d: number, y: number, z: number, mat: T3.Material) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
-    m.position.set(0, y + h / 2, z)
-    g.add(m)
-  }
-  box(1.0, 0.07, 0.72, 0, 0, stone)
-  box(0.9, 0.07, 0.64, 0.07, 0, stone)
-  box(0.74, 0.4, 0.34, 0.14, -0.1, stone)
-  for (const x of [-0.33, -0.11, 0.11, 0.33]) {
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.4, 8), stone)
-    column.position.set(x, 0.34, 0.2)
-    g.add(column)
-  }
-  box(0.9, 0.07, 0.64, 0.54, 0, accent)
-  const gable = new THREE.Shape([new THREE.Vector2(-0.47, 0), new THREE.Vector2(0.47, 0), new THREE.Vector2(0, 0.2)])
-  const pediment = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 0.64, bevelEnabled: false }), accent)
-  pediment.position.set(0, 0.61, -0.32)
-  g.add(pediment)
-  return g
-}
-
 // Stacked tiers under flared roofs: reads as a pagoda and as a gopuram, which
 // covers most of Singapore's temples without picking one faith.
 function buildTemple(THREE: typeof T3): T3.Object3D {
@@ -156,6 +142,38 @@ function buildEasel(THREE: typeof T3): T3.Object3D {
   return g
 }
 
+// A hawker bowl of noodles with a pair of chopsticks. The rim band takes the
+// category colour.
+function buildBowl(THREE: typeof T3): T3.Object3D {
+  const china = new THREE.MeshLambertMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
+  const soup = new THREE.MeshLambertMaterial({ color: 0xf5c66b })
+  const wood = new THREE.MeshLambertMaterial({ color: 0xc2853f })
+  const accent = new THREE.MeshLambertMaterial({ name: PIN_ACCENT })
+  const g = new THREE.Group()
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.08, 20), china)
+  foot.position.y = 0.04
+  g.add(foot)
+  // The lower half of a sphere, open at the top.
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), china)
+  bowl.position.y = 0.52
+  g.add(bowl)
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.04, 8, 32), accent)
+  rim.rotation.x = Math.PI / 2
+  rim.position.y = 0.5
+  g.add(rim)
+  const broth = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24), soup)
+  broth.rotation.x = -Math.PI / 2
+  broth.position.y = 0.46
+  g.add(broth)
+  for (const x of [-0.06, 0.06]) {
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.95, 6), wood)
+    stick.position.set(0.12 + x, 0.78, -0.05)
+    stick.rotation.set(-0.25, 0, -0.5)
+    g.add(stick)
+  }
+  return g
+}
+
 // One model per category (see public/models/README.md for the sources). A
 // category whose file fails to load keeps its primitive below.
 type PinModelSource = { url: string } | { build: (THREE: typeof T3) => T3.Object3D }
@@ -164,8 +182,8 @@ const PIN_MODELS: Record<string, PinModelSource> = {
   heritage:  { url: '/models/pin-heritage.glb' },
   landmark:  { url: '/models/pin-landmark.glb' },
   arts:      { build: buildEasel },
-  museum:    { build: buildMuseum },
   religious: { build: buildTemple },
+  food:      { build: buildBowl },
 }
 
 // Placeholder primitive per category, used until the category has a model.
@@ -174,14 +192,14 @@ function buildPinGeometry(THREE: typeof T3, category: string): T3.BufferGeometry
     case 'landmark':  return new THREE.BoxGeometry(0.42, PIN_HEIGHT, 0.42)
     case 'arts':      return new THREE.OctahedronGeometry(PIN_HEIGHT / 2)
     case 'religious': return new THREE.ConeGeometry(0.4, PIN_HEIGHT, 4)
-    case 'museum':    return new THREE.SphereGeometry(PIN_HEIGHT / 2, 24, 16)
     case 'nature':    return new THREE.ConeGeometry(0.32, PIN_HEIGHT, 20)
     case 'heritage':  return new THREE.CylinderGeometry(0.22, 0.22, PIN_HEIGHT, 24)
+    case 'food':      return new THREE.CylinderGeometry(0.4, 0.2, PIN_HEIGHT / 2, 24)
     default:          return new THREE.CylinderGeometry(0.22, 0.22, PIN_HEIGHT, 24)
   }
 }
 
-// Fit the model into a PIN_HEIGHT cube by its largest side, so a wide museum
+// Fit the model into a PIN_HEIGHT cube by its largest side, so a wide bowl
 // does not outgrow a tall tree, and stand it centred on the pin.
 function normalizePinModel(THREE: typeof T3, obj: T3.Object3D): T3.Object3D {
   const model = new THREE.Group()
@@ -237,6 +255,7 @@ function buildModelBody(THREE: typeof T3, model: T3.Object3D, color: number, vis
       map: src.map ?? null,
       vertexColors: 'color' in mesh.geometry.attributes,
       flatShading: true,
+      side: src.side,
     })
   })
   return body
@@ -408,6 +427,81 @@ export function claimFlagTapDistance(map: maplibregl.Map, lat: number, lon: numb
   return (tap.x - base.x) ** 2 + (tap.y - y) ** 2
 }
 
+// ─── Food tables ─────────────────────────────────────────────────────────────
+
+// A round hawker-centre table, and the dish on top. The table is lower than
+// a pin, so a landmark still reads as the bigger place.
+const TABLE_HEIGHT = 0.32
+const TABLE_RADIUS = 0.38
+// The dish is wider than the table, so the food reads first and the table
+// only lifts it off the ground.
+const DISH_WIDTH = 1.0
+
+interface FoodObjects {
+  group: T3.Group
+  dish: T3.Group
+}
+
+function buildFoodTable(THREE: typeof T3, spec: FoodTableSpec): FoodObjects {
+  const group = new THREE.Group()
+  const { x, z } = toLocalXZ(spec.lat, spec.lon)
+  group.position.set(x, 0, z)
+  const busy = spec.state === 'busy'
+  const mat = (color: string | number) => new THREE.MeshLambertMaterial({
+    color: new THREE.Color(color), transparent: busy, opacity: busy ? 0.55 : 1,
+  })
+  const part = (geo: T3.BufferGeometry, material: T3.Material, px: number, py: number, pz: number) => {
+    const mesh = new THREE.Mesh(geo, material)
+    mesh.position.set(px, py, pz)
+    group.add(mesh)
+    return mesh
+  }
+
+  // A dark top, so the pale plates and bowls stand out against it.
+  const top = mat(inkSoft)
+  const metal = mat(ink)
+  part(new THREE.CylinderGeometry(TABLE_RADIUS, TABLE_RADIUS, 0.05, 32), top, 0, TABLE_HEIGHT, 0)
+  part(new THREE.CylinderGeometry(0.04, 0.05, TABLE_HEIGHT, 10), metal, 0, TABLE_HEIGHT / 2, 0)
+  part(new THREE.CylinderGeometry(0.15, 0.18, 0.04, 16), metal, 0, 0.02, 0)
+
+  // A ready dish waits for the player: a closed green ring, like a claim.
+  if (spec.state === 'ready') {
+    const ringGeo = new THREE.RingGeometry(DISH_WIDTH / 2 + 0.12, DISH_WIDTH / 2 + 0.24, 64)
+    ringGeo.rotateX(-Math.PI / 2)
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(forest), side: THREE.DoubleSide, depthWrite: false }))
+    ring.position.y = 0.03
+    group.add(ring)
+  }
+
+  // The dish model has its own units (a plate of radius 1). Fit it to DISH_WIDTH.
+  const dish = buildFoodModel(THREE, spec.foodId)
+  const box = new THREE.Box3().setFromObject(dish)
+  const size = box.getSize(new THREE.Vector3())
+  const center = box.getCenter(new THREE.Vector3())
+  const fit = DISH_WIDTH / Math.max(size.x, size.z)
+  dish.scale.setScalar(fit)
+  dish.position.set(-center.x * fit, TABLE_HEIGHT + 0.025 - box.min.y * fit, -center.z * fit)
+  if (busy) {
+    dish.traverse((o) => {
+      const m = (o as T3.Mesh).material as T3.Material | undefined
+      if (m) { m.transparent = true; m.opacity = 0.55 }
+    })
+  }
+  group.add(dish)
+
+  return { group, dish }
+}
+
+function disposeFoodTable(food: FoodObjects) {
+  disposeModel(food.dish)
+  food.group.traverse((o) => {
+    const mesh = o as T3.Mesh
+    if (!mesh.isMesh || food.dish.getObjectById(mesh.id)) return
+    mesh.geometry.dispose()
+    ;(mesh.material as T3.Material).dispose()
+  })
+}
+
 export async function addPoiPinsLayer(
   map: maplibregl.Map,
   initial: PoiPinSpec[],
@@ -424,6 +518,7 @@ export async function addPoiPinsLayer(
 
   const pinsMap = new Map<string, PinObjects>()
   const claimsMap = new Map<string, ClaimObjects>()
+  const foodsMap = new Map<string, FoodObjects>()
   const models = buildProceduralPinModels(THREE)
   let currentSpecs = initial
 
@@ -448,6 +543,19 @@ export async function addPoiPinsLayer(
     }
   }
 
+  function rebuildFoods(specs: FoodTableSpec[]) {
+    for (const food of foodsMap.values()) {
+      scene.remove(food.group)
+      disposeFoodTable(food)
+    }
+    foodsMap.clear()
+    for (const spec of specs) {
+      const food = buildFoodTable(THREE, spec)
+      scene.add(food.group)
+      foodsMap.set(spec.id, food)
+    }
+  }
+
   // Pins show their primitive at once, then swap to the downloaded model once it loads.
   rebuild(initial)
   void loadPinModels(THREE).then((loaded) => {
@@ -468,7 +576,7 @@ export async function addPoiPinsLayer(
       renderer.autoClear = false
     },
     render(_gl, options) {
-      if (!renderer || (pinsMap.size === 0 && claimsMap.size === 0)) return
+      if (!renderer || (pinsMap.size === 0 && claimsMap.size === 0 && foodsMap.size === 0)) return
 
       const t = performance.now() / 1000
       lightScene(ambient, dirLight, 1.0, 1.8)
@@ -487,6 +595,7 @@ export async function addPoiPinsLayer(
         claim.group.scale.setScalar(pinScale)
         waveCloth(claim, t)
       }
+      for (const { group } of foodsMap.values()) group.scale.setScalar(pinScale)
 
       const origin = maplibregl.MercatorCoordinate.fromLngLat([SG_CENTER.lng, SG_CENTER.lat], 0)
       const s = origin.meterInMercatorCoordinateUnits()
@@ -501,7 +610,7 @@ export async function addPoiPinsLayer(
 
       renderer.resetState()
       renderer.render(scene, camera)
-      if (!isMapPaused()) map.triggerRepaint()
+      requestMapFrame(map)
     },
     onRemove() {
       renderer?.dispose()
@@ -518,5 +627,6 @@ export async function addPoiPinsLayer(
     },
     updatePins(specs) { rebuild(specs); map.triggerRepaint() },
     updateClaims(specs) { rebuildClaims(specs); map.triggerRepaint() },
+    updateFoods(specs) { rebuildFoods(specs); map.triggerRepaint() },
   }
 }

@@ -16,7 +16,6 @@ const PATHS = {
       <circle cx="12" cy="10.5" r="2.3" />
     </>
   ),
-  arts: <path d="M5.5 4.5c4 1.3 9 1.3 13 0v7c0 4.4-3 8-6.5 8s-6.5-3.6-6.5-8zM8.2 9.7c.8-.9 2-.9 2.8 0M13 9.7c.8-.9 2-.9 2.8 0M8.8 13.5c1.6 2.3 4.8 2.3 6.4 0z" />,
   religious: <path d="M12 2.5v3M6 12a6 6 0 0 1 12 0M4.5 12h15M5.5 12v8.5h13V12M10.3 20.5V17a1.7 1.7 0 0 1 3.4 0v3.5" />,
   museum: (
     <>
@@ -26,6 +25,7 @@ const PATHS = {
     </>
   ),
   nature: <path d="M4.5 19.5C4.5 10 10 4.5 19.5 4.5c0 9.5-5.5 15-15 15zM4.5 19.5 13 11" />,
+  food: <path d="M3.5 12h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8zM12.5 12l7-8.5M15.5 12l5.5-6" />,
 
   // POI tiers.
   flag: <path d="M6 21V4M6 5h11.5l-2.5 3.5 2.5 3.5H6" />,
@@ -108,7 +108,8 @@ export function Icon({ name, size = 20, strokeWidth = 1.75, style }: { name: Ico
 }
 
 const CATEGORY_ICONS: Record<string, IconName> = {
-  heritage: 'heritage', landmark: 'landmark', arts: 'arts', religious: 'religious', museum: 'museum', nature: 'nature',
+  heritage: 'heritage', landmark: 'landmark', arts: 'museum', religious: 'religious', nature: 'nature',
+  food: 'food',
 }
 
 // A type as a round sticker: its icon in ink on a wash of its colour, with a

@@ -140,6 +140,23 @@ function makeKit(THREE: Three, root: Group, rng: () => number) {
 
 type Kit = ReturnType<typeof makeKit>
 
+// Nasi kerabu: rice tinted blue by the butterfly pea flower, with a few white grains.
+function blueRice(k: Kit, y: number) {
+  k.dome(0.48, 0x5a72c9, [-0.38, y, -0.05], [1, 0.75, 1])
+  k.sprinkle(14, 0xdbe4ff, -0.38, -0.05, 0.36, y + 0.3, 0.03)
+  k.cucumber([-0.55, y + 0.03, 0.55], 0)
+  k.cucumber([-0.3, y + 0.03, 0.62], 0)
+}
+
+// The dry rendang gravy: toasted coconut flakes, lime leaf strips, and a chilli.
+function rendangSauce(k: Kit, rng: () => number, y: number, cx: number, cz: number) {
+  k.sprinkle(30, 0x8a4a1c, cx, cz, 0.45, y + 0.03, 0.035)
+  for (let i = 0; i < 4; i++) {
+    k.box(0.12, 0.01, 0.025, 0x2f6b2a, [cx - 0.2 + rng() * 0.4, y + 0.2, cz - 0.3 + rng() * 0.5], [0, rng() * 3, 0])
+  }
+  k.sphere(0.05, 0xc81e1e, [cx + 0.25, y + 0.06, cz + 0.45], [2.2, 0.8, 0.8], [0, 0.6, 0])
+}
+
 const DISHES: Record<string, (k: Kit, rng: () => number, THREE: Three) => void> = {
   nasi_lemak(k, rng) {
     const y = k.leaf()
@@ -389,6 +406,43 @@ const DISHES: Record<string, (k: Kit, rng: () => number, THREE: Three) => void> 
     for (let i = 0; i < 5; i++) k.cyl(0.05, 0.05, 0.02, 0x16a34a, [-0.1 + rng() * 0.3, y + 0.05, -0.3 + rng() * 0.2], [0.2, 0, 0.2], 10)
     for (let i = 0; i < 2; i++) k.box(0.13, 0.11, 0.13, 0xe0b56a, [-0.35 + i * 0.12, y + 0.04, -0.2], [0, 0.4, 0])
     k.sprinkle(16, 0x7c2d12, 0, 0, 0.45, y + 0.06, 0.025)
+  },
+
+  ayam_rendang(k, rng) {
+    const y = k.plate()
+    blueRice(k, y)
+    // Drumsticks in a dry, dark rendang coat.
+    for (const [x, z, ry] of [[0.3, -0.25, 0.4], [0.45, 0.2, -0.3], [0.05, 0.45, 1.2]] as const) {
+      const dir: Vec3 = [Math.cos(ry), 0, -Math.sin(ry)]
+      k.sphere(0.2, 0x7a3410, [x, y + 0.14, z], [1.35, 0.85, 1], [0, ry, 0])
+      k.cyl(0.035, 0.035, 0.24, 0xf5ead6, [x + dir[0] * 0.33, y + 0.12, z + dir[2] * 0.33], [0, ry, Math.PI / 2], 8)
+      k.sphere(0.05, 0xf5ead6, [x + dir[0] * 0.45, y + 0.12, z + dir[2] * 0.45])
+    }
+    rendangSauce(k, rng, y, 0.3, 0.1)
+  },
+
+  beef_rendang(k, rng) {
+    const y = k.plate()
+    blueRice(k, y)
+    // Beef chunks, darker than the chicken, so the two plates read apart.
+    for (let i = 0; i < 9; i++) {
+      const a = -1.1 + i * 0.32 + rng() * 0.1
+      const d = 0.35 + rng() * 0.25
+      const s = 0.13 + rng() * 0.05
+      k.box(s, s * 0.8, s * 1.1, i % 3 ? 0x4a1f0a : 0x5c2a10, [0.25 + Math.cos(a) * d * 0.6, y + 0.07 + rng() * 0.04, Math.sin(a) * d], [rng() * 0.5, rng() * 3, rng() * 0.5])
+    }
+    rendangSauce(k, rng, y, 0.3, 0.05)
+  },
+
+  kueh_salat(k) {
+    // On a plate: the green would vanish on a banana leaf.
+    const y = k.plate()
+    // Glutinous rice below, pandan custard on top, cut in squares.
+    for (const [x, z, ry] of [[-0.3, -0.2, 0.2], [0.2, -0.3, -0.15], [0.05, 0.3, 0.45]] as const) {
+      k.box(0.42, 0.15, 0.42, 0xf7f3e8, [x, y + 0.075, z], [0, ry, 0])
+      k.box(0.42, 0.13, 0.42, 0x8cc63f, [x, y + 0.215, z], [0, ry, 0])
+      k.box(0.43, 0.012, 0.43, 0x6fa832, [x, y + 0.282, z], [0, ry, 0])
+    }
   },
 
   durian_pengat(k, rng, THREE) {

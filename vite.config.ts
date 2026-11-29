@@ -18,6 +18,8 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(appVersion),
     __GIT_COMMIT__: JSON.stringify(gitCommit),
     __BUILD_DATE__: JSON.stringify(buildDate),
+    // Names the store of drawn previews (lib/creaturePreview.ts): a new build draws them again.
+    __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
   },
   server: {
     port: 8849,

@@ -3,16 +3,16 @@ import type * as T3 from 'three'
 type Three = typeof T3
 
 // Singapore critters built from three.js shapes: the kampung chicken and the red
-// junglefowl, the Asian koel, and the cicada. A creature with a `body` in
+// junglefowl, the Asian koel, the myna, the cicada, the otter, the tortoise, and the gecko. A creature with a `body` in
 // data/creatures.ts uses one of these instead of the rigged cat. Each model faces
 // +z, stands on y = 0, and has named parts that animateAnimal() moves:
 // Legs (LegL, LegR, Leg*), wings (WingL, WingR), Head, Tail, and Body.
 
-export type AnimalBody = 'chicken' | 'cicada' | 'koel'
+export type AnimalBody = 'chicken' | 'cicada' | 'koel' | 'myna' | 'otter' | 'tortoise' | 'gecko'
 
 // Height of each animal next to the cat, which creaturePreview and the map fit
 // to MODEL_FIT_HEIGHT. A real cicada is tiny; this one is toy-sized to read.
-const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, cicada: 0.55 }
+const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26 }
 
 interface Palette { main: number; second: number; shiny: boolean }
 
@@ -152,6 +152,63 @@ function buildKoel(THREE: Three, p: Palette): T3.Group {
   return g
 }
 
+// The myna that picks at hawker-centre tables: a stocky bird with a white
+// patch on each wing, a short tail, and a yellow bill and legs.
+function buildMyna(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.5, emissive: p.shiny ? 0xfacc15 : undefined })
+  const patch = makeMat(THREE, p.second, { rough: 0.6 })
+  const yellow = makeMat(THREE, 0xf2b705, { rough: 0.45 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.25, 18, 14), main, [0, 0.5, 0])
+  torso.scale.set(0.88, 0.88, 1.15)
+  torso.rotation.x = -0.15
+  body.add(torso)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.5, -0.26)
+  const feathers = mesh(THREE, new THREE.BoxGeometry(0.16, 0.04, 0.24), main, [0, -0.03, -0.1])
+  feathers.rotation.x = 0.35
+  tail.add(feathers)
+  tail.add(mesh(THREE, new THREE.BoxGeometry(0.16, 0.042, 0.05), patch, [0, -0.07, -0.21]))
+  body.add(tail)
+
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group()
+    wing.name = side < 0 ? 'WingL' : 'WingR'
+    wing.position.set(side * 0.19, 0.53, -0.03)
+    const blade = mesh(THREE, new THREE.SphereGeometry(0.17, 12, 8), main, [0, 0, 0])
+    blade.scale.set(0.3, 0.65, 1.3)
+    wing.add(blade)
+    const spot = mesh(THREE, new THREE.SphereGeometry(0.06, 8, 6), patch, [side * 0.035, -0.02, -0.1])
+    spot.scale.set(0.5, 0.8, 1.2)
+    wing.add(spot)
+    body.add(wing)
+  }
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.76, 0.22)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.14, 16, 12), main, [0, 0, 0]))
+  // A small tuft of feathers on the forehead.
+  const tuft = mesh(THREE, new THREE.ConeGeometry(0.04, 0.09, 6), main, [0, 0.13, 0.09])
+  tuft.rotation.x = 0.6
+  head.add(tuft)
+  const beak = mesh(THREE, new THREE.ConeGeometry(0.04, 0.12, 6), yellow, [0, -0.02, 0.17])
+  beak.rotation.x = Math.PI / 2
+  head.add(beak)
+  eyes(THREE, head, 0xf59e0b, 0.03, 0.09, 0.095, 0.03)
+  body.add(head)
+
+  g.add(body)
+  g.add(leg(THREE, 'LegL', yellow, [-0.08, 0.3, 0.03], 0.28, 0.022))
+  g.add(leg(THREE, 'LegR', yellow, [0.08, 0.3, 0.03], 0.28, 0.022))
+  return g
+}
+
 function buildCicada(THREE: Three, p: Palette): T3.Group {
   const g = new THREE.Group()
   const main = makeMat(THREE, p.main, { rough: 0.45, emissive: p.shiny ? 0xfacc15 : undefined })
@@ -203,10 +260,184 @@ function buildCicada(THREE: Three, p: Palette): T3.Group {
   return g
 }
 
+// Four short legs, named Leg0 to Leg3: front left, front right, back left, back right.
+function fourLegs(THREE: Three, g: T3.Group, mat: T3.Material, x: number, front: number, back: number, hip: number, length: number, radius: number) {
+  const spots: Array<[number, number]> = [[-x, front], [x, front], [-x, back], [x, back]]
+  spots.forEach(([lx, lz], i) => g.add(leg(THREE, `Leg${i}`, mat, [lx, hip, lz], length, radius)))
+}
+
+// The smooth-coated otter, the family of otters that every Singaporean has seen
+// at Marina Bay: a long body, a pale throat, and a thick tail that tapers.
+function buildOtter(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.4, emissive: p.shiny ? 0xfacc15 : undefined })
+  const pale = makeMat(THREE, p.second, { rough: 0.6 })
+  const dark = makeMat(THREE, 0x1c1917, { rough: 0.3 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.CapsuleGeometry(0.17, 0.5, 6, 14), main, [0, 0.3, -0.02])
+  torso.rotation.x = Math.PI / 2
+  body.add(torso)
+  const belly = mesh(THREE, new THREE.CapsuleGeometry(0.12, 0.3, 4, 10), pale, [0, 0.24, 0.12])
+  belly.rotation.x = Math.PI / 2
+  body.add(belly)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.28, -0.42)
+  const taper = mesh(THREE, new THREE.ConeGeometry(0.1, 0.5, 10), main, [0, -0.04, -0.22])
+  taper.rotation.x = -Math.PI / 2 - 0.2
+  tail.add(taper)
+  body.add(tail)
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.42, 0.38)
+  const skull = mesh(THREE, new THREE.SphereGeometry(0.14, 16, 12), main, [0, 0, 0])
+  skull.scale.set(1.05, 0.9, 1.1)
+  head.add(skull)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.085, 12, 8), pale, [0, -0.04, 0.09]))
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.035, 8, 6), dark, [0, 0, 0.16], 'Nose'))
+  for (const side of [-1, 1]) {
+    head.add(mesh(THREE, new THREE.SphereGeometry(0.03, 6, 4), main, [side * 0.11, 0.08, -0.02]))
+  }
+  eyes(THREE, head, 0x111827, 0.04, 0.1, 0.07, 0.025)
+  body.add(head)
+
+  g.add(body)
+  fourLegs(THREE, g, main, 0.1, 0.2, -0.24, 0.16, 0.14, 0.04)
+  return g
+}
+
+// A temple tortoise, as in the tortoise ponds of Singapore's temples: a domed
+// shell over a pale body, a slow head, and four stubby legs.
+function buildTortoise(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const shell = makeMat(THREE, p.main, { rough: 0.5, emissive: p.shiny ? 0xfacc15 : undefined })
+  const skin = makeMat(THREE, p.second, { rough: 0.7 })
+  const rim = makeMat(THREE, 0x3f3a22, { rough: 0.6 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const dome = mesh(THREE, new THREE.SphereGeometry(0.34, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), shell, [0, 0.16, 0])
+  dome.scale.set(1, 0.75, 1.15)
+  body.add(dome)
+  const edge = mesh(THREE, new THREE.TorusGeometry(0.33, 0.03, 6, 24), rim, [0, 0.16, 0])
+  edge.rotation.x = Math.PI / 2
+  edge.scale.set(1, 1.15, 1)
+  body.add(edge)
+  // Raised plates on the dome.
+  for (const [x, z] of [[0, 0], [-0.14, 0.12], [0.14, 0.12], [-0.14, -0.12], [0.14, -0.12]] as const) {
+    const plate = mesh(THREE, new THREE.CylinderGeometry(0.07, 0.08, 0.03, 6), rim, [x, 0.4 - Math.hypot(x, z) * 0.5, z * 1.1])
+    plate.rotation.set(z * 1.6, 0, -x * 1.6)
+    body.add(plate)
+  }
+  body.add(mesh(THREE, new THREE.CylinderGeometry(0.3, 0.3, 0.06, 18), skin, [0, 0.14, 0]))
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.15, -0.38)
+  const point = mesh(THREE, new THREE.ConeGeometry(0.035, 0.1, 6), skin, [0, 0, -0.03])
+  point.rotation.x = -Math.PI / 2
+  tail.add(point)
+  body.add(tail)
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.2, 0.4)
+  head.add(mesh(THREE, new THREE.CylinderGeometry(0.06, 0.07, 0.14, 8), skin, [0, -0.02, -0.06]))
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.09, 14, 10), skin, [0, 0.03, 0.03]))
+  eyes(THREE, head, 0x111827, 0.06, 0.08, 0.06, 0.018)
+  body.add(head)
+
+  g.add(body)
+  fourLegs(THREE, g, skin, 0.22, 0.2, -0.2, 0.12, 0.1, 0.05)
+  return g
+}
+
+// The gecko: the cicak on every HDB wall, and the louder tokay. A flat body on
+// legs that splay to the sides, gold eyes with a slit, and a long tail in two
+// parts so that it can curl. A gecko has no eyelids, so the eyes carry no "Eye"
+// name and do not blink. Legs Leg0 to Leg3: front left, front right, back left,
+// back right.
+function buildGecko(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const skin = makeMat(THREE, p.main, { rough: 0.45, emissive: p.shiny ? 0xfacc15 : undefined })
+  const spot = makeMat(THREE, p.second, { rough: 0.5 })
+  const gold = makeMat(THREE, 0xd4a017, { rough: 0.2 })
+  const pupil = makeMat(THREE, 0x111827, { rough: 0.3 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.16, 18, 12), skin, [0, 0.12, 0])
+  torso.scale.set(1, 0.5, 2.1)
+  body.add(torso)
+  // The tokay is spotted. The cicak is plain.
+  if (p.second !== p.main) {
+    for (let i = 0; i < 9; i++) {
+      const dot = mesh(THREE, new THREE.SphereGeometry(0.032, 8, 6), spot, [((i % 3) - 1) * 0.06, 0.19, -0.24 + Math.floor(i / 3) * 0.2 + (i % 2) * 0.05])
+      dot.scale.y = 0.4
+      body.add(dot)
+    }
+  }
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.14, 0.38)
+  const skull = mesh(THREE, new THREE.SphereGeometry(0.12, 16, 12), skin, [0, 0, 0])
+  skull.scale.set(1.15, 0.65, 1.25)
+  head.add(skull)
+  for (const side of [-1, 1]) {
+    head.add(mesh(THREE, new THREE.SphereGeometry(0.045, 12, 10), gold, [side * 0.09, 0.04, 0.03]))
+    head.add(mesh(THREE, new THREE.BoxGeometry(0.008, 0.05, 0.01), pupil, [side * 0.134, 0.04, 0.03]))
+  }
+  body.add(head)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.11, -0.3)
+  const base = mesh(THREE, new THREE.CylinderGeometry(0.05, 0.08, 0.32, 10), skin, [0, 0, -0.16])
+  base.rotation.x = Math.PI / 2
+  tail.add(base)
+  const tip = new THREE.Group()
+  tip.name = 'TailTip'
+  tip.position.z = -0.32
+  const point = mesh(THREE, new THREE.ConeGeometry(0.05, 0.36, 10), skin, [0, 0, -0.18])
+  point.rotation.x = -Math.PI / 2
+  tip.add(point)
+  tail.add(tip)
+  body.add(tail)
+
+  const spots: Array<[number, number]> = [[-1, 0.18], [1, 0.18], [-1, -0.18], [1, -0.18]]
+  spots.forEach(([side, z], i) => {
+    const l = new THREE.Group()
+    l.name = `Leg${i}`
+    l.position.set(side * 0.12, 0.1, z)
+    const upper = mesh(THREE, new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), skin, [side * 0.08, 0, 0])
+    upper.rotation.z = Math.PI / 2
+    l.add(upper)
+    l.add(mesh(THREE, new THREE.CylinderGeometry(0.022, 0.022, 0.1, 6), skin, [side * 0.16, -0.05, 0]))
+    // The sticky toe pads, spread like a hand.
+    for (let k = 0; k < 4; k++) {
+      const a = (k - 1.5) * 0.5
+      l.add(mesh(THREE, new THREE.SphereGeometry(0.02, 8, 6), skin, [side * 0.16 + Math.sin(a) * side * 0.04, -0.1, Math.cos(a) * 0.04]))
+    }
+    body.add(l)
+  })
+
+  g.add(body)
+  return g
+}
+
 const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   chicken: buildChicken,
   koel: buildKoel,
+  myna: buildMyna,
+  otter: buildOtter,
+  tortoise: buildTortoise,
   cicada: buildCicada,
+  gecko: buildGecko,
 }
 
 // Returns a root whose child holds the model, scaled to its FIT height. The root
@@ -248,8 +479,68 @@ export function animateAnimal(root: T3.Object3D, walking: boolean, t: number) {
     return
   }
 
+  if (body === 'gecko') {
+    // Diagonal legs swing forward together, and the body and the tail sway
+    // against them. At rest the gecko looks around and curls its tail.
+    const s = walking ? Math.sin(t * 14) : 0
+    for (let i = 0; i < 4; i++) {
+      const l = part(`Leg${i}`)
+      if (l) l.rotation.y = (i === 0 || i === 3 ? s : -s) * 0.6
+    }
+    const b = part('Body')
+    const head = part('Head')
+    const tail = part('Tail')
+    const tip = part('TailTip')
+    if (b) b.rotation.y = s * 0.12
+    if (head) head.rotation.y = walking ? 0 : Math.sin(t * 0.6) * 0.35
+    if (tail) tail.rotation.y = walking ? -s * 0.3 : Math.sin(t * 1.2) * 0.15
+    if (tip) tip.rotation.y = walking ? -s * 0.4 : Math.sin(t * 1.2 + 1) * 0.3
+    return
+  }
+
+  if (body === 'otter' || body === 'tortoise') {
+    // Diagonal legs move together. The otter bounds and looks around. The
+    // tortoise plods and pushes its head out and back.
+    const slow = body === 'tortoise'
+    const step = walking ? Math.sin(t * (slow ? 4 : 12)) * (slow ? 0.35 : 0.7) : 0
+    for (let i = 0; i < 4; i++) {
+      const l = part(`Leg${i}`)
+      if (l) l.rotation.x = i === 0 || i === 3 ? step : -step
+    }
+    const b = part('Body')
+    const head = part('Head')
+    const tail = part('Tail')
+    if (slow) {
+      if (head) head.position.z = 0.4 + Math.sin(t * (walking ? 4 : 0.8)) * 0.04
+      if (tail) tail.rotation.y = Math.sin(t * 1.5) * 0.2
+    } else {
+      if (b) b.rotation.x = walking ? Math.sin(t * 12) * 0.08 : 0
+      if (head) head.rotation.y = walking ? 0 : Math.sin(t * 0.8) * 0.6
+      if (tail) tail.rotation.y = Math.sin(t * (walking ? 12 : 2)) * 0.25
+    }
+    return
+  }
+
   const legL = part('LegL')
   const legR = part('LegR')
+  if (body === 'myna') {
+    // A myna hops with both feet together, and pecks at crumbs when idle.
+    const hop = walking ? Math.abs(Math.sin(t * 9)) : 0
+    const b = part('Body')
+    if (b) b.position.y = hop * 0.12
+    if (legL) legL.rotation.x = hop * 0.4
+    if (legR) legR.rotation.x = hop * 0.4
+    const head = part('Head')
+    const peck = walking ? 0 : Math.max(0, Math.sin(t * 1.6) - 0.8) * 5
+    if (head) {
+      head.rotation.x = peck
+      head.rotation.y = walking ? 0 : Math.sin(t * 0.9) * 0.4
+    }
+    const tail = part('Tail')
+    if (tail) tail.rotation.x = Math.sin(t * (walking ? 9 : 2)) * 0.12
+    return
+  }
+
   if (legL) legL.rotation.x = swing
   if (legR) legR.rotation.x = -swing
 

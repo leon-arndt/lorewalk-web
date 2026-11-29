@@ -48,6 +48,40 @@
         }
       ],
       "gain": 0.5
+    },
+    "reward/creature-level-up": {
+      "label": "Creature level up",
+      "samples": [
+        {
+          "file": "creature-level-up.mp3",
+          "weight": 1
+        }
+      ],
+      "gain": 0.8,
+      "rate": [
+        1,
+        1
+      ],
+      "lowpassHz": 9000,
+      "cooldownMs": 0,
+      "maxVoices": 6
+    },
+    "reward/level-up": {
+      "label": "Player level up",
+      "samples": [
+        {
+          "file": "level-up.mp3",
+          "weight": 1
+        }
+      ],
+      "gain": 0.9,
+      "rate": [
+        1,
+        1
+      ],
+      "lowpassHz": 9000,
+      "cooldownMs": 500,
+      "maxVoices": 1
     }
   }
 }

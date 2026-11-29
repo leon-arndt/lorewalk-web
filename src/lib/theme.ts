@@ -32,8 +32,8 @@ export const categoryColors: Record<string, number> = {
   landmark: 0x5b6fb0,
   arts: 0x8e6bb8,
   religious: 0xe0be4a,
-  museum: 0xc97a8e,
   nature: 0x4e8f5c,
+  food: 0xc4613a,
 }
 export const categoryCss = (category: string) =>
   `#${(categoryColors[category] ?? 0x8c7a5c).toString(16).padStart(6, '0')}`

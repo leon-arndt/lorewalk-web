@@ -53,6 +53,11 @@ OVERPASS = {
             'way["leisure"~"^(playground|fitness_station)$"](area.sg);'
             ");out tags center;",
     "busstops": "[out:json][timeout:120];" + AREA + 'node["highway"="bus_stop"](area.sg);out skel;',
+    # Most kopitiams carry amenity=food_court, which the "pois" query holds. The
+    # rest carry cafe or restaurant, and only the name tells.
+    "kopitiams": "[out:json][timeout:120];" + AREA +
+                 'nwr["amenity"~"^(cafe|restaurant)$"]["name"~"kopitiam|coffee ?shop|eating house",i](area.sg);'
+                 "out tags center;",
 }
 
 WIKIDATA = (
@@ -305,12 +310,12 @@ WD_SKIP = re.compile(
     r"transport|system|network|line$|route|collision|derail|murder|protest|bombing|massacre|\bwar\b|"
     r"amusement|theme park|mall|plaza$", re.I)
 WD_CATEGORY = (
+    ("food", re.compile(r"hawker|food cent|food court|kopitiam|coffee ?shop|\bmarket\b", re.I)),
     ("religious", re.compile(r"mosque|church|temple|cathedral|synagogue|shrine|gurdwara|chapel|monastery|religious", re.I)),
-    ("museum", re.compile(r"museum", re.I)),
-    ("arts", re.compile(r"theat|cinema|movie|gallery|\bart|library|concert|sculpture|statue|performing", re.I)),
+    ("arts", re.compile(r"museum|theat|cinema|movie|gallery|\bart|library|concert|sculpture|statue|performing", re.I)),
     ("nature", re.compile(r"\bpark\b|garden|reservoir|\bhill\b|river|forest|nature|beach|wetland|\blake\b|canal|\btree|\bzoo\b|quarry", re.I)),
     ("heritage", re.compile(r"monument|memorial|fort|histor|bungalow|battery|cemetery|bridge|lighthouse|palace|"
-                            r"heritage|shophouse|house|ruins|bunker|tomb|prison|barracks|market|hawker", re.I)),
+                            r"heritage|shophouse|house|ruins|bunker|tomb|prison|barracks", re.I)),
 )
 
 
@@ -336,7 +341,7 @@ def wikidata_places(path):
     return out
 
 
-STB_CATEGORY = (("places-of-worship", "religious"), ("museum", "museum"), ("nature", "nature"),
+STB_CATEGORY = (("places-of-worship", "religious"), ("museum", "arts"), ("nature", "nature"),
                 ("culture-heritage", "heritage"), ("arts", "arts"))
 
 
@@ -425,6 +430,20 @@ def kml_places(path, prefix, src, category):
     return out
 
 
+def hawker_places(path):
+    out = []
+    for f in load_geojson(path):
+        p = f["properties"]
+        if p.get("STATUS") and "Existing" not in p["STATUS"]:
+            continue
+        lat, lon = centroid(f["geometry"])
+        stalls, year = p.get("NUMBER_OF_COOKED_FOOD_STALLS"), p.get("EST_ORIGINAL_COMPLETION_DATE")
+        desc = f"A hawker centre with {stalls} cooked food stalls" if stalls else "A hawker centre"
+        desc += f", open since {year}." if year and str(year).isdigit() else "."
+        out.append(place(f"nea-{slug(p['NAME'])}", p["NAME"], lat, lon, "marker", "food", "hawker", "nea", "", desc))
+    return out
+
+
 def osm_point(e):
     c = e if "lat" in e else e.get("center")
     return (c["lat"], c["lon"]) if c else None
@@ -445,7 +464,7 @@ def osm_classify(t):
             return "marker", "religious", "worship"
         return "marker", "heritage", "memorial" if t.get("historic") == "memorial" else "historic"
     if t.get("tourism") == "museum":
-        return "marker", "museum", "museum"
+        return "marker", "arts", "museum"
     if t.get("tourism") == "gallery":
         return "marker", "arts", "museum"
     if t.get("information") == "board":
@@ -468,15 +487,19 @@ def osm_classify(t):
         return "spot", "arts", "community"
     if t.get("amenity") == "community_centre":
         return "spot", "landmark", "community"
+    if t.get("amenity") in ("food_court", "marketplace", "cafe", "restaurant"):
+        return "spot", "food", "food"
     return None
 
 
 GENERIC_NAMES = {"library", "community centre", "community center", "playground", "garden", "temple", "church",
                  "mosque", "memorial", "viewpoint", "pavilion", "information board", "neighbourhood park",
-                 "neighborhood park", "community garden", "roof garden", "sky garden"}
+                 "neighborhood park", "community garden", "roof garden", "sky garden", "food court", "canteen",
+                 "coffee shop", "coffeeshop", "eating house", "food centre"}
 
 
-def osm_places(elements):
+def osm_places(elements, food=False):
+    """The food places, or every other place. A food place goes last in the merge."""
     out = []
     for e in elements:
         t = e.get("tags", {})
@@ -488,6 +511,8 @@ def osm_places(elements):
         if not hit:
             continue
         tier, category, kind = hit
+        if (category == "food") != food:
+            continue
         # A short title is normal for an artwork. Elsewhere it is a stub such as "Site".
         if kind != "artwork" and (len(name) < 6 or name.lower() in GENERIC_NAMES):
             continue
@@ -511,7 +536,7 @@ def food_spots(hawker_path, elements):
         t = e.get("tags", {})
         name = clean(t.get("name:en") or t.get("name"))
         pt = osm_point(e)
-        if pt and len(name) >= 3 and t.get("amenity") in ("food_court", "marketplace"):
+        if pt and len(name) >= 3 and t.get("amenity") in ("food_court", "marketplace", "cafe", "restaurant"):
             out.append({"id": f"osm-{e['type'][0]}{e['id']}", "name": name, "lat": pt[0], "lon": pt[1]})
     return out
 
@@ -535,6 +560,8 @@ def main():
         osm = json.load(f)["elements"]
     with open(osm_paths["busstops"], encoding="utf-8") as f:
         bus = json.load(f)["elements"]
+    with open(osm_paths["kopitiams"], encoding="utf-8") as f:
+        osm += json.load(f)["elements"]
     areas = Areas(load_geojson(paths["subzones"]))
 
     # Earlier sources win a merge. The curated landmarks are not in the output:
@@ -544,11 +571,13 @@ def main():
         ("Wikipedia articles (Wikidata)", wikidata_places(wd_path)),
         ("STB tourist attractions", stb_places(paths["tourist_attractions"])),
         ("NParks heritage trees", tree_places(paths["heritage_trees"])),
+        ("NEA hawker centres", hawker_places(paths["hawker"])),
         ("OpenStreetMap", osm_places(osm)),
         ("URA conserved buildings", conserved_places(paths["conserved"])),
         ("NParks parks", nparks_places(paths["parks"])),
         ("NLB libraries", kml_places(paths["libraries"], "nlb", "nlb", "arts")),
         ("PA community clubs", kml_places(paths["community_clubs"], "pa", "pa", "landmark")),
+        ("OpenStreetMap food courts and kopitiams", osm_places(osm, food=True)),
     ]
 
     taken = Grid(SAME_NAME_M)

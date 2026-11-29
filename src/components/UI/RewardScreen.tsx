@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useReward } from '@/contexts/RewardContext'
 import { useLocale } from '@/contexts/LocaleContext'
+import { useProfile } from '@/contexts/ProfileContext'
 import { EmojiSprite } from '@/components/UI/EmojiSprite'
-import { MedalSvg } from '@/components/UI/MedalSvg'
-import { getMedalConfig } from '@/data/medals'
+import { StepTokenSvg } from '@/components/UI/StepTokenSvg'
+import { CreaturePreview } from '@/components/UI/CreaturePreview'
+import { creatureDefBySpecies } from '@/data/creatures'
+import { playSfx } from '@/lib/sfx'
+import { vibrate } from '@/lib/haptics'
 import type { RewardItem, RewardItemType } from '@/types'
 import type { Translations } from '@/i18n/types'
-import { InkButton, Mono, NoteCard } from '@/components/UI/Journal'
-import { SCRIM_DEEP, monoLabel } from '@/lib/paper'
-import { forest, indigo, ink, inkSoft, line, ochre, paper, paperCard, paperLight, stamp } from '@/lib/theme'
+import { InkButton, NoteCard, Stamp } from '@/components/UI/Journal'
+import { MONO, SCRIM_DEEP, monoLabel } from '@/lib/paper'
+import { categoryCss, forest, indigo, ink, inkSoft, line, ochre, ochreInk, paper, paperCard, paperLight, paperShade, stamp } from '@/lib/theme'
 
 // Header emojis that have a 3D icon, for callers that pass no spriteId.
 const HEADER_SPRITES: Record<string, string> = {
@@ -136,40 +141,354 @@ function RisingMotes() {
 // Ignore taps for a moment after the screen opens, so the tap that triggered the
 // reward (or a quick double tap) does not skip it before the player sees it.
 const TAP_GUARD_MS = 600
-// Each reward line slides in after the one before it.
-const ROW_DELAY_S = 0.35
-const ROW_STAGGER_S = 0.14
+// The reveal, in seconds. A tap during the reveal plays the rest at FAST speed.
+const LOOT_START_S = 0.45
+const LOOT_STEP_S = 0.14
+const COUNT_S = 0.8
+const LEVEL_STEP_S = 0.2
+const FLIP_AFTER_S = 0.35
+const FAST = 0.15
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// Counts from 0 to the target after a delay, easing out, like a coin counter.
+function useCountUp(target: number, delayS: number, durS: number): number {
+  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0))
+  useEffect(() => {
+    if (prefersReducedMotion()) return
+    let raf = 0
+    const start = performance.now() + delayS * 1000
+    const tick = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - start) / (durS * 1000)))
+      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, delayS, durS])
+  return value
+}
+
+// A small ring of ink flecks, fired once where a reward lands.
+function MiniBurst({ delayS, colors = [forest, ochre, stamp] }: { delayS: number; colors?: string[] }) {
+  const [particles] = useState(() => Array.from({ length: 12 }, (_, i) => {
+    const angle = (360 / 12) * i + (Math.random() - 0.5) * 20
+    const dist = 34 + Math.random() * 22
+    return {
+      dx: Math.cos((angle * Math.PI) / 180) * dist,
+      dy: Math.sin((angle * Math.PI) / 180) * dist,
+      size: 4 + Math.random() * 3,
+      color: colors[i % colors.length],
+    }
+  }))
+  return (
+    <div className="reward-burst" style={{ position: 'absolute', left: '50%', top: '50%', pointerEvents: 'none' }}>
+      {particles.map((p, i) => (
+        <span key={i} style={{
+          position: 'absolute', width: p.size, height: p.size, borderRadius: '50%',
+          marginLeft: -p.size / 2, marginTop: -p.size / 2, background: p.color,
+          '--dx': `${p.dx}px`, '--dy': `${p.dy}px`,
+          animation: `fwFly 650ms ease-out ${delayS}s both`,
+        } as CSSProperties} />
+      ))}
+    </div>
+  )
+}
+
+// Light rays that turn slowly behind the big icon.
+function Sunburst({ size }: { size: number }) {
+  return (
+    <div aria-hidden className="reward-rays" style={{
+      position: 'absolute', left: '50%', top: '50%', width: size, height: size,
+      marginLeft: -size / 2, marginTop: -size / 2, borderRadius: '50%', pointerEvents: 'none',
+      background: `repeating-conic-gradient(from 0deg, ${ochre}66 0deg 9deg, transparent 9deg 24deg)`,
+      WebkitMaskImage: 'radial-gradient(circle, #000 22%, transparent 68%)',
+      maskImage: 'radial-gradient(circle, #000 22%, transparent 68%)',
+    }} />
+  )
+}
+
+type T = (key: keyof Translations, vars?: Record<string, string | number>) => string
+
+// One payout that is not a level-up: XP, coins, an egg, a food, a badge.
+function LootTile({ item, landS, t }: { item: RewardItem; landS: number; t: T }) {
+  const counts = item.type === 'xp' || item.type === 'coins'
+  const shown = useCountUp(item.amount ?? 0, landS + 0.15, COUNT_S)
+  const label = counts ? itemLabel({ ...item, amount: shown }, t) : itemLabel(item, t)
+  return (
+    <motion.div
+      data-reveal={landS}
+      initial={{ opacity: 0, scale: 0.3, y: 24 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 16, delay: landS }}
+      style={{
+        position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+        padding: '10px 6px 8px', background: paperCard, border: `1px solid ${line}`, borderRadius: 8,
+        boxShadow: '1px 2px 0 rgba(51,40,30,0.18)',
+      }}
+    >
+      <MiniBurst delayS={landS + 0.05} colors={[ochre, paperShade, stamp]} />
+      <motion.div
+        initial={{ rotate: -14, scale: 0.6 }}
+        animate={{ rotate: [-14, 10, -4, 0], scale: [0.6, 1.2, 0.95, 1] }}
+        transition={{ duration: 0.55, delay: landS + 0.05 }}
+      >
+        <EmojiSprite id={item.spriteId ?? `item_${item.type}`} emoji={item.emoji ?? ITEM_ICON[item.type]} size={40} />
+      </motion.div>
+      <motion.div
+        animate={counts ? { scale: [1, 1, 1.18, 1] } : undefined}
+        transition={{ duration: 0.35, delay: landS + 0.15 + COUNT_S, times: [0, 0.01, 0.5, 1] }}
+        style={{
+          fontSize: counts ? 19 : 12, lineHeight: counts ? '24px' : '16px', fontWeight: counts ? 600 : 500,
+          fontFamily: counts ? undefined : MONO, color: counts ? (item.type === 'coins' ? ochreInk : ink) : ink,
+          fontVariantNumeric: 'tabular-nums', textAlign: 'center',
+        }}
+      >
+        {label}
+      </motion.div>
+    </motion.div>
+  )
+}
+
+const UP_ARROW = <path d="M12 19V6M6 11.5 12 5.5l6 6" />
+
+// A creature that levelled up: its 3D render, an arrow up, and the level that
+// flips from the old number to the new one.
+function LevelUpTile({ item, landS, previewSize, t, onFlip }: { item: RewardItem; landS: number; previewSize: number; t: T; onFlip: () => void }) {
+  const { profile } = useProfile()
+  const creature = profile.hatchedCreatures.find((c) => c.id === item.creatureId)
+  const def = creatureDefBySpecies(item.label ?? '')
+  const species = creature?.species ?? item.label ?? ''
+  const name = creature?.nickname || species
+  const newLevel = item.amount ?? 0
+  const fromLevel = item.fromLevel ?? newLevel - 1
+  const flipS = landS + FLIP_AFTER_S
+  const [flipped, setFlipped] = useState(prefersReducedMotion)
+  useEffect(() => {
+    const id = setTimeout(() => { setFlipped(true); onFlip() }, flipS * 1000)
+    return () => clearTimeout(id)
+  }, [flipS]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [tilt] = useState(() => (Math.random() - 0.5) * 5)
+
+  return (
+    <motion.div
+      data-reveal={landS}
+      initial={{ opacity: 0, scale: 0.2, y: 40, rotate: tilt * 4 }}
+      animate={{ opacity: 1, scale: 1, y: 0, rotate: tilt }}
+      transition={{ type: 'spring', stiffness: 300, damping: 13, delay: landS }}
+      style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}
+    >
+      <div style={{ position: 'relative' }}>
+        <MiniBurst delayS={flipS} />
+        <motion.div
+          animate={{ y: [0, -7, 0] }}
+          transition={{ duration: 0.45, delay: flipS, ease: 'easeOut' }}
+        >
+          <CreaturePreview
+            species={species} emoji={creature?.emoji ?? def?.emoji ?? '🐾'}
+            creatureType={creature?.creatureType ?? def?.type} isShiny={creature?.isShiny}
+            size={previewSize} wash={categoryCss(creature?.poiCategory ?? def?.poiCategory ?? '')}
+          />
+        </motion.div>
+        {/* The arrow up: lands with the level flip, then keeps bobbing. */}
+        <motion.div
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 14, delay: flipS }}
+          style={{ position: 'absolute', top: -7, right: -7 }}
+        >
+          <motion.div
+            className="reward-arrow"
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut', delay: flipS + 0.3 }}
+            style={{
+              width: 26, height: 26, borderRadius: '50%', background: forest, border: `2px solid ${paperLight}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '1px 2px 0 rgba(51,40,30,0.3)',
+            }}
+          >
+            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={paperLight} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {UP_ARROW}
+            </svg>
+          </motion.div>
+        </motion.div>
+      </div>
+      <div style={{
+        fontFamily: MONO, fontSize: 11, lineHeight: '14px', color: ink, maxWidth: '100%',
+        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+      }}>
+        {name}
+      </div>
+      {/* The level pill: the old level, then the new one stamps over it. */}
+      <div style={{ position: 'relative', height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={flipped ? 'new' : 'old'}
+            initial={{ scale: 2.2, opacity: 0, rotate: -8 }}
+            animate={{ scale: 1, opacity: 1, rotate: flipped ? -3 : 0 }}
+            exit={{ scale: 0.4, opacity: 0, y: 8 }}
+            transition={{ type: 'spring', stiffness: 600, damping: 18 }}
+            style={{
+              display: 'inline-block', padding: '3px 9px', borderRadius: 11,
+              fontFamily: MONO, fontSize: 12, lineHeight: '16px', fontWeight: 500, whiteSpace: 'nowrap',
+              background: flipped ? forest : paperShade, color: flipped ? paperLight : inkSoft,
+            }}
+          >
+            {t('level_badge', { level: flipped ? newLevel : fromLevel })}
+          </motion.span>
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  )
+}
+
+const PREVIEW_SIZE: Record<number, number> = { 1: 104, 2: 92, 3: 78 }
+
+function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd: (s: number) => void; onFlip: (i: number) => void }) {
+  const { pendingReward } = useReward()
+  const { t } = useLocale()
+  const listRef = useRef<HTMLDivElement>(null)
+  const { emoji, spriteId, title, subtitle, items, stepToken } = pendingReward!
+  const loot = items.filter((i) => i.type !== 'level_up')
+  const levelUps = items.filter((i) => i.type === 'level_up')
+
+  const lootAt = (i: number) => (LOOT_START_S + i * LOOT_STEP_S) * speed
+  const levelHeadS = (LOOT_START_S + loot.length * LOOT_STEP_S + 0.15) * speed
+  const levelAt = (i: number) => levelHeadS + (0.25 + i * LEVEL_STEP_S) * speed
+  const revealEndS = Math.max(
+    loot.length ? lootAt(loot.length - 1) + 0.15 + COUNT_S : 0,
+    levelUps.length ? levelAt(levelUps.length - 1) + FLIP_AFTER_S + 0.3 : 0,
+    0.6 * speed,
+  )
+  const cols = Math.min(levelUps.length, 4)
+  const previewSize = PREVIEW_SIZE[cols] ?? 62
+
+  useEffect(() => { onRevealEnd(revealEndS) }, [revealEndS, onRevealEnd])
+
+  // The list follows each reward as it lands, so the newest one is in view.
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const timers = [...list.querySelectorAll<HTMLElement>('[data-reveal]')].map((el) =>
+      setTimeout(() => {
+        const bottom = el.offsetTop - list.offsetTop + el.offsetHeight + 8
+        if (bottom > list.scrollTop + list.clientHeight) list.scrollTo({ top: bottom - list.clientHeight, behavior: 'smooth' })
+      }, Number(el.dataset.reveal) * 1000))
+    return () => timers.forEach(clearTimeout)
+  }, [])
+
+  return (
+    <>
+      {/* Big icon over turning rays: the Step Token if there is one, otherwise the sprite */}
+      <div style={{ position: 'relative', display: 'inline-block', marginBottom: 14 }}>
+        <Sunburst size={stepToken ? 240 : 200} />
+        <div style={{ position: 'relative', lineHeight: 1, animation: 'rewardBounce 0.6s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
+          <div className="reward-float">
+            {stepToken
+              ? <StepTokenSvg milestone={stepToken} size={120} />
+              : <EmojiSprite id={spriteId ?? HEADER_SPRITES[emoji] ?? emoji} emoji={emoji} size={80} />
+            }
+          </div>
+        </div>
+      </div>
+
+      <h2 className="reward-title" style={{ position: 'relative', margin: '0 0 6px', fontSize: 28, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+        {title}
+      </h2>
+      {subtitle && (
+        <p style={{ position: 'relative', margin: '0 0 16px', fontSize: 13, lineHeight: '20px', color: ink }}>
+          {subtitle}
+        </p>
+      )}
+      {!subtitle && <div style={{ height: 12 }} />}
+
+      {items.length > 0 && (
+        <div ref={listRef} style={{
+          // A long list scrolls inside the card. The screen itself never scrolls.
+          position: 'relative', maxHeight: 'min(46dvh, 340px)', overflowY: 'auto', overscrollBehavior: 'contain',
+          margin: '0 -10px 18px', padding: '8px 10px 6px',
+        }}>
+          {loot.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(loot.length, 3)}, minmax(0, 1fr))`, gap: 8 }}>
+              {loot.map((item, i) => <LootTile key={i} item={item} landS={lootAt(i)} t={t} />)}
+            </div>
+          )}
+
+          {levelUps.length > 0 && (
+            <div style={{ marginTop: loot.length ? 18 : 0 }}>
+              <motion.div
+                initial={{ scale: 2.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.22, ease: [0.5, 0, 1, 0.6], delay: levelHeadS }}
+                style={{ marginBottom: 14 }}
+              >
+                <Stamp color={forest} tilt={-3} style={{ fontSize: 15, lineHeight: '20px', padding: '3px 12px' }}>
+                  {t('levelup_title')}
+                </Stamp>
+              </motion.div>
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: '14px 8px', paddingTop: 6 }}>
+                {levelUps.map((item, i) => (
+                  <LevelUpTile key={i} item={item} landS={levelAt(i)} previewSize={previewSize} t={t} onFlip={() => onFlip(i)} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
 
 export function RewardScreen() {
   const { pendingReward, dismissReward } = useReward()
   const { t } = useLocale()
   const openedAt = useRef(0)
-  useEffect(() => {
-    if (pendingReward) openedAt.current = performance.now()
-  }, [pendingReward])
-  // The ledger follows each line as it slides in, so the newest reward is in view.
-  const listRef = useRef<HTMLDivElement>(null)
+  const revealEnd = useRef(0)
+  const [fast, setFast] = useState(false)
+  const [ready, setReady] = useState(false)
+  // A new reward starts its reveal from the beginning.
+  const [shownFor, setShownFor] = useState(pendingReward)
+  if (shownFor !== pendingReward) {
+    setShownFor(pendingReward)
+    setFast(false)
+    setReady(false)
+  }
+  // Each creature chimes once, a whole tone above the one before, with a short buzz.
+  // A skip remounts the tiles, so the set keeps a creature from chiming twice.
+  const chimed = useRef(new Set<number>())
   useEffect(() => {
     if (!pendingReward) return
-    const timers = pendingReward.items.map((_, i) => setTimeout(() => {
-      const list = listRef.current
-      const row = list?.children[i] as HTMLElement | undefined
-      if (!list || !row) return
-      const bottom = row.offsetTop + row.offsetHeight
-      if (bottom > list.scrollTop + list.clientHeight) list.scrollTo({ top: bottom - list.clientHeight, behavior: 'smooth' })
-    }, (ROW_DELAY_S + i * ROW_STAGGER_S) * 1000))
-    return () => timers.forEach(clearTimeout)
+    openedAt.current = performance.now()
+    chimed.current = new Set()
   }, [pendingReward])
+  const handleRevealEnd = useCallback((s: number) => { revealEnd.current = s }, [])
+  const handleFlip = useCallback((i: number) => {
+    if (chimed.current.has(i)) return
+    const step = chimed.current.size
+    chimed.current.add(i)
+    playSfx('reward/creature-level-up', { pitch: Math.pow(2, (2 * step) / 12) })
+    vibrate(step === 0 ? [30, 40, 30] : 25)
+  }, [])
+  // The Collect button starts to pulse once every reward is in.
+  useEffect(() => {
+    if (!pendingReward) return
+    const id = setTimeout(() => setReady(true), revealEnd.current * 1000 + 50)
+    return () => clearTimeout(id)
+  }, [pendingReward, fast])
 
   if (!pendingReward) return null
 
   function handleTap() {
-    if (performance.now() - openedAt.current < TAP_GUARD_MS) return
+    const elapsed = performance.now() - openedAt.current
+    if (elapsed < TAP_GUARD_MS) return
+    // A tap before the Collect button pulses plays the rest of the reveal at once, as in most games.
+    if (!fast && !ready) {
+      setFast(true)
+      return
+    }
     dismissReward()
   }
-
-  const { emoji, spriteId, title, subtitle, items, medalMonthKey } = pendingReward
-  const medalConfig = medalMonthKey ? getMedalConfig(medalMonthKey) : null
 
   return (
     <div
@@ -185,68 +504,25 @@ export function RewardScreen() {
       <RisingMotes />
       <Fireworks />
 
-      {/* A note taped over the page. rewardPop ends on the same tilt as the note. */}
+      {/* A note taped over the page. rewardPop ends on the same tilt as the note.
+          The card is solid paper, so the page behind does not show through. */}
       <NoteCard
         taped
         tilt={-0.6}
         style={{
           zIndex: 10,
           width: '100%', maxWidth: 360,
-          padding: '34px 22px 22px',
-          boxShadow: '3px 4px 0 rgba(51,40,30,0.35)',
-          animation: 'rewardPop 0.38s cubic-bezier(0.16,1,0.3,1)',
+          padding: '30px 22px 22px',
+          background: paperLight,
+          border: `1px solid ${ink}`,
+          boxShadow: '4px 5px 0 rgba(20,14,8,0.5)',
+          animation: 'rewardPop 0.42s cubic-bezier(0.34,1.56,0.64,1)',
           textAlign: 'center',
         }}
       >
-        {/* Big icon: the medal SVG if there is one, otherwise the sprite */}
-        <div style={{
-          lineHeight: 1, marginBottom: 14,
-          animation: 'rewardBounce 0.6s cubic-bezier(0.16,1,0.3,1) 0.1s both',
-          display: 'inline-block',
-        }}>
-          {medalConfig
-            ? <MedalSvg config={medalConfig} size={140} />
-            : <EmojiSprite id={spriteId ?? HEADER_SPRITES[emoji] ?? emoji} emoji={emoji} size={72} />
-          }
-        </div>
+        <RewardBody key={fast ? 'fast' : 'full'} speed={fast ? FAST : 1} onRevealEnd={handleRevealEnd} onFlip={handleFlip} />
 
-        {/* Title */}
-        <h2 className="reward-title" style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
-          {title}
-        </h2>
-        {subtitle && (
-          <p style={{ margin: '0 0 20px', fontSize: 13, lineHeight: '20px', color: inkSoft }}>
-            {subtitle}
-          </p>
-        )}
-        {!subtitle && <div style={{ height: 14 }} />}
-
-        {/* Reward rows: ledger lines. Each slides in on a stagger, so items feel added one by one */}
-        {items.length > 0 && (
-          <div ref={listRef} style={{
-            borderTop: `1px solid ${line}`, borderBottom: `1px solid ${line}`, marginBottom: 20,
-            // A long list scrolls inside the card. The screen itself never scrolls.
-            position: 'relative', maxHeight: 'min(38dvh, 230px)', overflowY: 'auto', overscrollBehavior: 'contain',
-          }}>
-            {items.map((item, i) => (
-              <div key={i} style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '10px 4px',
-                borderTop: i > 0 ? `1px solid ${line}` : 'none',
-                animation: `rewardRowIn 0.42s cubic-bezier(0.16,1,0.3,1) ${ROW_DELAY_S + i * ROW_STAGGER_S}s both`,
-              }}>
-                <div style={{ width: 26, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <EmojiSprite id={item.spriteId ?? `item_${item.type}`} emoji={item.emoji ?? ITEM_ICON[item.type]} size={24} />
-                </div>
-                <Mono style={{ fontSize: 13, lineHeight: '20px', fontWeight: 500, color: ink, textAlign: 'left' }}>
-                  {itemLabel(item, t)}
-                </Mono>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <InkButton style={{ width: '100%', minHeight: 48, fontSize: 15 }}>
+        <InkButton className={ready ? 'reward-collect reward-collect-ready' : 'reward-collect'} style={{ width: '100%', minHeight: 48, fontSize: 15 }}>
           {t('reward_collect')}
         </InkButton>
       </NoteCard>
@@ -264,18 +540,37 @@ export function RewardScreen() {
       <style>{`
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
         @keyframes rewardPop {
-          from { opacity: 0; transform: scale(0.85) translateY(20px) rotate(-0.6deg) }
+          from { opacity: 0; transform: scale(0.7) translateY(40px) rotate(-4deg) }
           to   { opacity: 1; transform: scale(1) translateY(0) rotate(-0.6deg) }
         }
         @keyframes rewardBounce {
-          0%   { transform: scale(0.5) rotate(-8deg) }
-          60%  { transform: scale(1.15) rotate(4deg) }
-          80%  { transform: scale(0.95) rotate(-2deg) }
+          0%   { transform: scale(0.3) rotate(-12deg) }
+          55%  { transform: scale(1.25) rotate(6deg) }
+          75%  { transform: scale(0.92) rotate(-3deg) }
           100% { transform: scale(1) rotate(0deg) }
         }
-        @keyframes rewardRowIn {
-          from { opacity: 0; transform: translateY(14px) scale(0.94) }
-          to   { opacity: 1; transform: translateY(0) scale(1) }
+        .reward-rays { animation: rewardRaysIn 0.6s ease-out 0.15s both, rewardRaysSpin 14s linear infinite }
+        @keyframes rewardRaysIn { from { opacity: 0; scale: 0.3 } to { opacity: 1; scale: 1 } }
+        @keyframes rewardRaysSpin { to { rotate: 360deg } }
+        .reward-float { animation: rewardFloat 2.6s ease-in-out 0.8s infinite }
+        @keyframes rewardFloat {
+          0%, 100% { transform: translateY(0) rotate(0deg) }
+          50%      { transform: translateY(-5px) rotate(2deg) }
+        }
+        .reward-collect { position: relative; overflow: hidden }
+        .reward-collect-ready { animation: rewardCollectPulse 1.6s ease-in-out infinite }
+        .reward-collect-ready::after {
+          content: ''; position: absolute; top: -20%; bottom: -20%; width: 28%; left: -40%;
+          background: rgba(251,246,233,0.28); transform: skewX(-20deg);
+          animation: rewardCollectShine 2.4s ease-in-out 0.2s infinite;
+        }
+        @keyframes rewardCollectPulse {
+          0%, 100% { transform: scale(1) }
+          50%      { transform: scale(1.035) }
+        }
+        @keyframes rewardCollectShine {
+          0%   { left: -40% }
+          45%, 100% { left: 120% }
         }
         .reward-title {
           background: linear-gradient(100deg, ${stamp} 0%, ${stamp} 38%, ${ochre} 50%, ${stamp} 62%, ${stamp} 100%);
@@ -322,9 +617,8 @@ export function RewardScreen() {
           to   { transform: translateX(var(--sway)) }
         }
         @media (prefers-reduced-motion: reduce) {
-          .reward-motes { display: none }
-          .reward-title { animation: none }
-          .reward-tap-hint { animation: none }
+          .reward-motes, .reward-burst { display: none }
+          .reward-title, .reward-tap-hint, .reward-rays, .reward-float, .reward-collect-ready, .reward-collect-ready::after { animation: none }
         }
         @keyframes fwFly {
           0%   { transform: translate(0,0) scale(1); opacity: 1 }

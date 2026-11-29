@@ -89,8 +89,9 @@ const activeVoices = new Map<string, number>()
 
 // Web Audio (not a plain <audio> element) so we can round off the sample with a
 // lowpass filter and a soft attack, instead of just volume/pitch - a raw click
-// sample plays back sharp and bright otherwise.
-export async function playSfx(eventId: string) {
+// sample plays back sharp and bright otherwise. `pitch` scales the event's rate,
+// for a run of the same sound that climbs.
+export async function playSfx(eventId: string, { pitch = 1 }: { pitch?: number } = {}) {
   const volume = sfxVolume()
   if (volume <= 0) return
   try {
@@ -114,7 +115,7 @@ export async function playSfx(eventId: string) {
     const [rateMin, rateMax] = event.rate ?? [1, 1]
     const source = context.createBufferSource()
     source.buffer = buffer
-    source.playbackRate.value = rateMin + Math.random() * (rateMax - rateMin)
+    source.playbackRate.value = (rateMin + Math.random() * (rateMax - rateMin)) * pitch
 
     const filter = context.createBiquadFilter()
     filter.type = 'lowpass'

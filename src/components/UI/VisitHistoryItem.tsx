@@ -5,7 +5,7 @@ import { categoryCss, forest, ink, edge } from '@/lib/theme'
 
 const CATEGORY_ICONS: Record<string, string> = {
   heritage: '🏛', nature: '🌿', religious: '🕌',
-  museum: '🎨', landmark: '📍', arts: '🎭',
+  landmark: '📍', arts: '🎨', food: '🍜',
 }
 
 function formatDate(iso: string) {
