@@ -174,10 +174,13 @@ Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` hold
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
 | Javan Myna (black, with white wing patches) | myna | Food | Common |
 | Common Myna (brown, with white wing patches) | myna | Food | Rare |
-| Smooth-coated Otter, as at Marina Bay | otter | Landmark | Epic |
+| Smooth-coated Otter, as at Marina Bay | otter | Landmark, and Nature too | Epic |
+| Small-clawed Otter, along the mangroves of Pulau Ubin | otter | Nature | Rare |
 | Temple Tortoise, as in the temple ponds | tortoise | Religious | Epic |
 
 The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas pick at the trays. A myna hops with both feet together.
+
+A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too.
 
 **Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category.
 

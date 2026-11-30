@@ -18,6 +18,8 @@ export interface CreatureDef {
   body?: AnimalBody
   /** The critter's second colour: tail and wings, bands, or spots. */
   color2?: number
+  /** More POI categories whose eggs can hatch this species, next to poiCategory. */
+  alsoIn?: string[]
 }
 
 export type CatHat = 'party'
@@ -67,6 +69,9 @@ export const CREATURES: CreatureDef[] = [
   // the big blue-grey one with orange spots, heard more than seen.
   { id: 'cicak',            species: 'Cicak',            emoji: '🦎',   color: 0xd9c4a6, color2: 0xd9c4a6, type: 'critter',   rarity: 'common',    poiCategory: 'heritage',  body: 'gecko' },
   { id: 'tokay_gecko',      species: 'Tokay Gecko',      emoji: '🦎',   color: 0x7f93ad, color2: 0xf28c38, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'gecko' },
+  // The small-clawed otter, the smallest otter in Asia, along the mangroves of
+  // Pulau Ubin: darker, with a pale throat.
+  { id: 'small_clawed_otter', species: 'Small-clawed Otter', emoji: '🦦', color: 0x4a3428, color2: 0xe0cfb2, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'otter' },
   { id: 'emperor_cicada',   species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
   // The rarer finds of each type, so that every type can hatch every tier.
@@ -74,7 +79,9 @@ export const CREATURES: CreatureDef[] = [
   { id: 'temple_tortoise',  species: 'Temple Tortoise',  emoji: '🐢',   color: 0x5f6b3a, color2: 0x9a9670, type: 'critter',   rarity: 'epic',      poiCategory: 'religious', body: 'tortoise' },
   { id: 'shophouse_cat',    species: 'Shophouse Cat',    emoji: '🐈',   color: 0x9c6b4e, type: 'community', rarity: 'epic',      poiCategory: 'heritage' },
   { id: 'museum_cat',       species: 'Museum Cat',       emoji: '🐈‍⬛', color: 0x6b7a8f, type: 'community', rarity: 'epic',      poiCategory: 'arts' },
-  { id: 'smooth_otter',     species: 'Smooth-coated Otter', emoji: '🦦', color: 0x6b4f3a, color2: 0xcdb89c, type: 'critter',  rarity: 'epic',      poiCategory: 'landmark',  body: 'otter' },
+  // The otter families of Marina Bay, Bishan, and Kallang. They stay the epic
+  // of landmarks, and nature eggs can hatch them too, by the rivers and parks.
+  { id: 'smooth_otter',     species: 'Smooth-coated Otter', emoji: '🦦', color: 0x6b4f3a, color2: 0xcdb89c, type: 'critter',  rarity: 'epic',      poiCategory: 'landmark',  body: 'otter', alsoIn: ['nature'] },
 
   // Food: the hawker centre and the kopitiam. The cats wait for scraps under the
   // tables, and the mynas pick at the trays.
@@ -116,7 +123,7 @@ export function rollEggTier(poiCategory: string): 'common' | 'rare' | 'epic' {
 const HATCH_POOL = CREATURES.filter((c) => c.rarity !== 'legendary')
 
 export function drawCreature(poiCategory: string, tier: string): CreatureDef {
-  const pool = HATCH_POOL.filter((c) => c.poiCategory === poiCategory && c.rarity === tier)
+  const pool = HATCH_POOL.filter((c) => (c.poiCategory === poiCategory || c.alsoIn?.includes(poiCategory)) && c.rarity === tier)
   if (pool.length > 0) return pool[Math.floor(Math.random() * pool.length)]
   // fallback: any creature of this tier
   const byTier = HATCH_POOL.filter((c) => c.rarity === tier)
