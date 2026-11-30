@@ -3,7 +3,7 @@ import type * as T3 from 'three'
 import { requestMapFrame } from '@/lib/mapUtils'
 import { categoryColors, forest, ink, inkSoft, ochre, stamp } from '@/lib/theme'
 import { buildFoodModel, disposeModel } from '@/lib/foodModels'
-import { lightScene } from '@/lib/ambience'
+import { getAmbience, lightScene } from '@/lib/ambience'
 
 // Renders Pokémon-GO–style 3D POI pins: a pulsing ground ring, a thin stem,
 // and a floating emoji orb that bobs gently - all in the same Three.js/WebGL
@@ -46,6 +46,8 @@ export interface FoodTableSpec {
 }
 
 const LAYER_ID = 'lorewalk-poi-pins'
+// The extra ambient light at full night.
+const NIGHT_FLOODLIGHT = 1.1
 
 // Fixed world origin - all pin positions are metre-offsets from this point.
 const SG_CENTER = { lng: 103.8198, lat: 1.3521 }
@@ -59,6 +61,13 @@ const TEMPORARY_COLOR = 0xa855f7
 const PIN_SCALE = 2.8
 const SIZE_REF_ZOOM = 20
 const SIZE_COMP_MAX = 512
+// Above this zoom the pins grow on screen at half the rate of the map. At a
+// constant size, the buildings grew past them and hid them.
+const PIN_GROW_ZOOM = 18
+const PIN_GROW_RATE = 0.5
+// Below this zoom a pin stands taller than the buildings round it, so the
+// silhouette pass behind the buildings would only cost frames.
+const XRAY_MIN_ZOOM = 17
 
 // Metre offset from SG_CENTER in Three.js local space (+x = east, +z = south).
 function toLocalXZ(lat: number, lon: number) {
@@ -77,6 +86,7 @@ interface PinObjects {
   orb: T3.Sprite
   phase: number
   scale: number
+  color: number
 }
 
 const PIN_HEIGHT = 1.1
@@ -303,7 +313,7 @@ function buildPin(THREE: typeof T3, spec: PoiPinSpec, models: Map<string, T3.Obj
   // orb is null but kept in the interface for type compat - nothing added to head.
   const orb = null as unknown as T3.Sprite
 
-  return { group, ring, head, orb, phase: Math.random() * Math.PI * 2, scale: spec.scale ?? 1 }
+  return { group, ring, head, orb, phase: Math.random() * Math.PI * 2, scale: spec.scale ?? 1, color }
 }
 
 // ─── Claim flags ─────────────────────────────────────────────────────────────
@@ -323,6 +333,7 @@ const CLOTH_SEGMENTS = 8
 
 interface ClaimObjects {
   group: T3.Group
+  color: string
   cloth: T3.Mesh
   // The flat cloth, so each frame bends it from the same start.
   clothRest: Float32Array
@@ -386,7 +397,7 @@ function buildClaim(THREE: typeof T3, spec: ClaimFlagSpec): ClaimObjects {
   flag.add(cloth)
 
   return {
-    group, cloth,
+    group, cloth, color: spec.color,
     clothRest: Float32Array.from(clothGeo.attributes.position.array as Float32Array),
     phase: Math.random() * Math.PI * 2,
   }
@@ -406,7 +417,8 @@ function waveCloth(claim: ClaimObjects, t: number) {
 }
 
 function unitsToMetres(zoom: number) {
-  return PIN_SCALE * Math.min(SIZE_COMP_MAX, Math.pow(2, SIZE_REF_ZOOM - zoom))
+  const grow = Math.max(0, zoom - PIN_GROW_ZOOM) * PIN_GROW_RATE
+  return PIN_SCALE * Math.min(SIZE_COMP_MAX, Math.pow(2, SIZE_REF_ZOOM - zoom + grow))
 }
 
 // The pins draw in three.js, so the map cannot hit-test the flag. This gives
@@ -512,6 +524,7 @@ export async function addPoiPinsLayer(
   const camera = new THREE.Camera()
   const ambient = new THREE.AmbientLight(0xffffff, 1.0)
   scene.add(ambient)
+  const FLOODLIGHT_COLOR = new THREE.Color(1, 0.92, 0.78)
   const dirLight = new THREE.DirectionalLight(0xffffff, 1.8)
   dirLight.position.set(2, 5, 3)
   scene.add(dirLight)
@@ -565,6 +578,47 @@ export async function addPoiPinsLayer(
     map.triggerRepaint()
   })
 
+  // The pins share the depth buffer with the 3D buildings. This pass draws only
+  // the parts behind a building, as a flat silhouette in the pin's colour, like
+  // the player avatar. It runs before the pins write depth, so a pin does not
+  // show through itself.
+  const xrayMaterials = new Map<string, T3.MeshBasicMaterial>()
+  function xrayMaterial(color: T3.ColorRepresentation) {
+    const key = String(color)
+    let mat = xrayMaterials.get(key)
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color), transparent: true, opacity: 0.6,
+        depthWrite: false, depthFunc: THREE.GreaterDepth,
+      })
+      xrayMaterials.set(key, mat)
+    }
+    return mat
+  }
+
+  function renderHidden(r: T3.WebGLRenderer) {
+    const swapped: [T3.Mesh, T3.Material | T3.Material[]][] = []
+    const hidden: T3.Object3D[] = []
+    const swap = (group: T3.Group, mat: T3.Material) => group.traverse((o) => {
+      const mesh = o as T3.Mesh
+      if (!mesh.isMesh || !mesh.visible) return
+      // A flat ground ring writes no depth. Behind a building it adds nothing.
+      if (!(mesh.material as T3.Material).depthWrite) {
+        mesh.visible = false
+        hidden.push(mesh)
+        return
+      }
+      swapped.push([mesh, mesh.material])
+      mesh.material = mat
+    })
+    for (const pin of pinsMap.values()) swap(pin.group, xrayMaterial(pin.color))
+    for (const claim of claimsMap.values()) swap(claim.group, xrayMaterial(claim.color))
+    for (const food of foodsMap.values()) swap(food.group, xrayMaterial(ochre))
+    r.render(scene, camera)
+    for (const [mesh, mat] of swapped) mesh.material = mat
+    for (const o of hidden) o.visible = true
+  }
+
   let renderer: T3.WebGLRenderer | null = null
 
   const layer: maplibregl.CustomLayerInterface = {
@@ -580,6 +634,13 @@ export async function addPoiPinsLayer(
 
       const t = performance.now() / 1000
       lightScene(ambient, dirLight, 1.0, 1.8)
+      // At night the places are floodlit: a warm light keeps them bright
+      // against the dark map, where the cool moonlight alone made them dull.
+      const night = getAmbience().night
+      if (night > 0) {
+        ambient.intensity += NIGHT_FLOODLIGHT * night
+        ambient.color.lerp(FLOODLIGHT_COLOR, night)
+      }
 
       // Bob the whole head (cap + orb) + pulse the ground ring.
       for (const { head, ring, phase } of pinsMap.values()) {
@@ -609,10 +670,13 @@ export async function addPoiPinsLayer(
         .multiply(world)
 
       renderer.resetState()
+      if (map.getZoom() >= XRAY_MIN_ZOOM) renderHidden(renderer)
       renderer.render(scene, camera)
       requestMapFrame(map)
     },
     onRemove() {
+      for (const mat of xrayMaterials.values()) mat.dispose()
+      xrayMaterials.clear()
       renderer?.dispose()
       renderer = null
     },
