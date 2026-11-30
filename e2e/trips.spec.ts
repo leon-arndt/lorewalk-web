@@ -68,12 +68,29 @@ test('a trip draws a line from where it set out to the place, then from the plac
   ])
 })
 
-test('a trip that is home draws no line, and its food is ready', async ({ page }) => {
+const savedProfile = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile')!))
+
+test('a trip that came home while the app was closed brings its food without a tap', async ({ page }) => {
   await open(page, { hatchedCreatures: [CREATURE], foodNodes: [foodTrip(60_000, 20_000)] })
-  await expect(page.locator('[data-food-node="fn-1"]')).toBeVisible()
+  await expect(page.getByText('Expedition Complete!')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Your creatures brought back Kaya Toast.')).toBeVisible()
+  const saved = await savedProfile(page)
+  // The food sync spawns new nodes nearby, so look for this one only.
+  expect(saved.foodNodes.map((n: { id: string }) => n.id)).not.toContain('fn-1')
+  expect(saved.foodInventory.map((f: { foodId: string }) => f.foodId)).toEqual(['kaya_toast'])
+  // The food's XP can level the creature up, which starts its XP at 0 again.
+  const { level, xp } = saved.hatchedCreatures[0]
+  expect(level > 1 || xp > 0).toBe(true)
   expect(await routes(page)).toEqual([])
-  await page.locator('[data-food-node="fn-1"]').click()
-  await expect(page.getByRole('button', { name: /collect/i })).toBeVisible()
+})
+
+test('a trip that comes home while the app is open brings its food without a tap', async ({ page }) => {
+  // 17 seconds into a trip of 20: home in 3 seconds.
+  await open(page, { hatchedCreatures: [CREATURE], foodNodes: [foodTrip(17_000, 20_000)] })
+  await expect(page.locator('[data-food-node="fn-1"]')).toBeVisible()
+  await expect(page.getByText('Expedition Complete!')).toBeVisible({ timeout: 10_000 })
+  await expect.poll(async () => (await savedProfile(page)).foodInventory.length).toBe(1)
+  await expect(page.locator('[data-food-node="fn-1"]')).toHaveCount(0)
 })
 
 test('the map draws at most 30 frames a second while nothing moves', async ({ page }) => {

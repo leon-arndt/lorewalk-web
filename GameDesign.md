@@ -94,8 +94,9 @@ Each of these changes with the day, so a street that the player knows still hold
 ### Food at hawker centres
 - A food node shows at a hawker centre, a food court, or a kopitiam. The places file holds about 710 of these food spots. Each food spot is also a Food place where the player can check in. See "The Food category".
 - Up to 5 idle food nodes show near the player. The game takes the 10 nearest food spots within 1.5 km, and the date selects which of them hold food. The date also selects the dish.
-- A food spot gives one node in a day. After the player collects it, the spot stays empty until the next day.
+- A food spot gives one node in a day. After the creatures bring its food home, the spot stays empty until the next day.
 - A node with creatures on the way stays on the map, wherever the player goes.
+- **The creatures bring the food home by themselves.** When a food trip ends, the food goes to the pantry and the creatures get its XP, with no tap on the map. One reward screen shows every food that came home together. A trip that ended while the app was closed pays out when the app opens. Before 2026-11-29, the player had to tap the node and then Collect. `collectReturnedFood()` in `src/lib/profile.ts` holds the rule. Shrines and squad expeditions still need a tap.
 - Without a GPS fix, the middle of the map takes the place of the player.
 - 85% of the bus stops in Singapore have a POI or a food spot within 400 m.
 - `spawnFoodNodes()` in `src/lib/profile.ts` holds the rules. Before this change, 15 food nodes stood at landmarks across the island, so a player far from a landmark saw none.
@@ -173,10 +174,13 @@ Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` hold
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
 | Javan Myna (black, with white wing patches) | myna | Food | Common |
 | Common Myna (brown, with white wing patches) | myna | Food | Rare |
-| Smooth-coated Otter, as at Marina Bay | otter | Landmark | Epic |
+| Smooth-coated Otter, as at Marina Bay | otter | Landmark, and Nature too | Epic |
+| Small-clawed Otter, along the mangroves of Pulau Ubin | otter | Nature | Rare |
 | Temple Tortoise, as in the temple ponds | tortoise | Religious | Epic |
 
 The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas pick at the trays. A myna hops with both feet together.
+
+A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too.
 
 **Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category.
 

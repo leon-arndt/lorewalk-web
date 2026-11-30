@@ -272,6 +272,9 @@ export interface Translations {
   settings_conn_retry: string
   friends_code_waiting: string
   friends_code_failed: string
+  crash_title: string
+  crash_body: string
+  crash_reload: string
   map_recenter: string
   map_reset_to_north: string
   shop_streak_freeze: string
