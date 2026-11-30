@@ -692,6 +692,10 @@ function normalizeFields(saved: any): PlayerProfile {
   })
   return {
     ...parsed,
+    // Every list field gets a default. A profile without one, from an older
+    // build or a broken save, crashed the app at the start with a blank screen.
+    visitHistory: Array.isArray(parsed.visitHistory) ? parsed.visitHistory : [],
+    achievements: Array.isArray(parsed.achievements) ? parsed.achievements : buildInitialAchievements(),
     eggs,
     hatchedCreatures,
     foodInventory: parsed.foodInventory ?? [],
