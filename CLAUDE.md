@@ -337,6 +337,7 @@ for a color that must show in daylight.
 - **No `toDataURL()`**: it encodes the PNG on the main thread. One page of thumbnails froze a tab switch for about a second. Call `snapshot()` right after `render()`. It copies the pixels and encodes them later.
 - **Queue**: `enqueue()` runs one render for each frame. `holdPreviews()` stops the queue while a page slides in, and `AnimatedRoutes` in `App.tsx` calls it on each tab switch.
 - **Store**: a release build keeps each picture in the Cache API, in a store named after `__BUILD_ID__`. A new build draws the pictures again. A dev build always draws, so a model change shows at once.
+- **Blink**: each creature picture blinks. `getCreatureBlinkURL()` draws the same picture with the eyes shut, through `addBlink()` from `blink.ts`. `BlinkingCreature.tsx` keeps both pictures in the DOM and shows the shut one for a moment, on a random clock from `useBlink.ts`. A creature without eyelids, such as the gecko, gets no blink picture.
 - **Warm-up**: `PreviewWarmup` in `App.tsx` draws the collection, the eggs, and the avatar 3 seconds after the start, while the app is idle.
 
 ## Day, night, and weather

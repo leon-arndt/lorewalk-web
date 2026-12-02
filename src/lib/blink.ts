@@ -12,6 +12,8 @@ const DOUBLE_BLINK_CHANCE = 0.2
 
 export interface Blinker {
   update: (dt: number) => void
+  // Shuts the eyes and holds them shut, for a still picture of a blink.
+  shut: () => void
   // The cloned eye materials. The caller disposes them with the model.
   materials: T3.Material[]
 }
@@ -67,6 +69,9 @@ export function addBlink(THREE: typeof T3, root: T3.Object3D): Blinker {
 
   return {
     materials,
+    shut() {
+      blink.value = CLOSED_SCALE
+    },
     update(dt) {
       if (!materials.length) return
       if (t < 0) {

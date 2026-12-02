@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from 'react'
 import { getCreaturePreviewURL } from '@/lib/creaturePreview'
 import { LoadingDot } from '@/components/UI/LoadingDot'
+import { BlinkingCreature } from '@/components/UI/BlinkingCreature'
 import { STICKER } from '@/lib/paper'
 import { categoryCss, line, ochre, paperCard } from '@/lib/theme'
 
@@ -53,7 +54,7 @@ export const CreaturePreview = memo(function CreaturePreview({
       flexShrink: 0,
     }}>
       {src === undefined ? <LoadingDot size={Math.round(size * 0.6)} /> : src
-        ? <img src={src} width={Math.round(size * 0.86)} height={Math.round(size * 0.86)} alt={species} style={{ display: 'block', filter: STICKER }} />
+        ? <BlinkingCreature species={species} isShiny={isShiny} src={src} size={Math.round(size * 0.86)} alt={species} style={{ filter: STICKER }} />
         : <span style={{ fontSize: Math.round(size * 0.52), lineHeight: 1 }}>{emoji}</span>}
     </div>
   )
