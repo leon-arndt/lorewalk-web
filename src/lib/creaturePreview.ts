@@ -2,6 +2,7 @@
 import { creatureDefBySpecies, type CreatureDef } from '@/data/creatures'
 import { addCatHat, CAT_MODEL_URL, tintCat } from '@/lib/catModel'
 import { createPlayerAvatar } from '@/lib/playerAvatar'
+import { addBlink } from '@/lib/blink'
 import { COSMETIC_SLOTS, SLOT_FIELD, itemColor } from '@/data/cosmetics'
 import type { PlayerAppearance } from '@/types'
 
@@ -160,10 +161,11 @@ function loadCatTemplate(): Promise<CatTemplate> {
 // Renders the creature once per turntable angle (radians, about its own centre)
 // and returns one PNG per angle. Angle 0 is the thumbnail pose. A creature
 // with a `body` is a critter model, every other one the tinted cat.
-async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: number[]): Promise<Blob[]> {
+// With shut, the eyes are closed, and a creature without eyes draws nothing.
+async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: number[], shut = false): Promise<Blob[]> {
   await initRenderer()
   const THREE = await import('three')
-  if (def.body) return renderCritterFrames(THREE, def, isShiny, angles)
+  if (def.body) return renderCritterFrames(THREE, def, isShiny, angles, shut)
   const { clone: skeletonClone } = await import('three/examples/jsm/utils/SkeletonUtils.js')
   const template = await loadCatTemplate()
 
@@ -189,18 +191,21 @@ async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: 
     mixer.clipAction(idleClip).play()
     mixer.update(0.3)
   }
+  const blink = shut ? addBlink(THREE, root) : null
+  blink?.shut()
+  const eyeless = blink !== null && !blink.materials.length
 
   // Front three-quarter view: the cat faces +z.
   camera!.position.set(dist * 0.75, dist * 0.45, dist * 0.95)
   camera!.lookAt(0, 0, 0)
   scene!.add(pivot)
-  const blobs = angles.map((angle) => {
+  const blobs = eyeless ? [] : angles.map((angle) => {
     pivot.rotation.y = angle
     renderer!.render(scene!, camera!)
     return snapshot()
   })
   scene!.remove(pivot)
-  for (const m of [...clonedMaterials, ...hatParts.materials]) m.dispose()
+  for (const m of [...clonedMaterials, ...hatParts.materials, ...(blink?.materials ?? [])]) m.dispose()
   for (const g of hatParts.geometries) g.dispose()
   mixer?.stopAllAction()
   return Promise.all(blobs)
@@ -208,11 +213,19 @@ async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: 
 
 const CRITTER_FRAMING: Partial<Record<string, number>> = { gecko: 0.95, otter: 1.05 }
 
-async function renderCritterFrames(THREE: typeof import('three'), def: CreatureDef, isShiny: boolean, angles: number[]): Promise<Blob[]> {
+async function renderCritterFrames(THREE: typeof import('three'), def: CreatureDef, isShiny: boolean, angles: number[], shut: boolean): Promise<Blob[]> {
   const { buildAnimal, animateAnimal } = await import('@/lib/animalModels')
   const { disposeModel } = await import('@/lib/foodModels')
   const root = buildAnimal(THREE, def.body!, def.color, def.color2, isShiny)
   animateAnimal(root, false, 0)
+  if (shut) {
+    const blink = addBlink(THREE, root)
+    if (!blink.materials.length) {
+      disposeModel(root as import('three').Group)
+      return []
+    }
+    blink.shut()
+  }
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root)
   const center = box.getCenter(new THREE.Vector3())
@@ -240,6 +253,25 @@ export async function getCreaturePreviewURL(species: string, isShiny = false): P
   const def = creatureDefBySpecies(species)
   if (!def) return null
   return picture(`creature_${def.id}_${isShiny}`, async () => (await renderCreatureFrames(def, isShiny, [0]))[0])
+}
+
+// The thumbnail with the eyes shut, which the picture swaps in for a blink.
+// Null for a creature without eyelids, such as the gecko. The store keeps an
+// empty file for such a creature, so a later start does not draw it again.
+const blinks = new Map<string, Promise<string | null>>()
+
+export function getCreatureBlinkURL(species: string, isShiny = false): Promise<string | null> {
+  const def = creatureDefBySpecies(species)
+  if (!def) return Promise.resolve(null)
+  const key = `creature_blink_${def.id}_${isShiny}`
+  let p = blinks.get(key)
+  if (!p) {
+    p = picture(key, async () => (await renderCreatureFrames(def, isShiny, [0], true))[0] ?? new Blob([]))
+      .then(async (url) => ((await (await fetch(url)).blob()).size ? url : null))
+    p.catch(() => blinks.delete(key))
+    blinks.set(key, p)
+  }
+  return p
 }
 
 const SPIN_FRAME_COUNT = 16
@@ -385,4 +417,5 @@ export function warmPreviews(creatures: { species: string; isShiny?: boolean }[]
   void getAvatarPortraitURL(appearance)
   for (const tier of new Set(eggTiers)) void getEggPreviewURL(tier).catch(() => {})
   for (const c of creatures) void getCreaturePreviewURL(c.species, c.isShiny).catch(() => {})
+  for (const c of creatures) void getCreatureBlinkURL(c.species, c.isShiny).catch(() => {})
 }

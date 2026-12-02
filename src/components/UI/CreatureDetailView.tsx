@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { getFoodDef } from '@/data/foods'
 import { getCreaturePreviewURL, getCreatureSpinFrames } from '@/lib/creaturePreview'
 import { LoadingDot } from '@/components/UI/LoadingDot'
+import { BlinkingCreature } from '@/components/UI/BlinkingCreature'
 import { creatureName, xpForCreatureLevel } from '@/lib/profile'
 import { CREATURES, creatureDefBySpecies } from '@/data/creatures'
 import type { FoodItem, HatchedCreature } from '@/types'
@@ -103,7 +104,7 @@ function CreatureScene({ creature, size, nomming, highlight }: {
   }
   const shown = spinSrc ?? src
   const figure = shown
-    ? <img src={shown} width={emojiSize} height={emojiSize} alt={creature.species} style={{ display: 'block' }} />
+    ? <BlinkingCreature species={creature.species} isShiny={creature.isShiny} src={shown} size={emojiSize} alt={creature.species} still={spinning || nomming} />
     : shown === undefined ? <LoadingDot size={Math.round(emojiSize * 0.7)} /> : creature.emoji
 
   return (
