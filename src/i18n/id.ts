@@ -45,6 +45,7 @@ export const id: Translations = {
   profile_premium_badge: 'Premium',
   profile_settings: 'Pengaturan',
   settings_title: 'Pengaturan',
+  settings_mute_all: 'Bisukan semua suara',
   settings_music_volume: 'Volume musik',
   settings_sound_effects: 'Efek suara',
   settings_sound_section: 'Suara dan getaran',

@@ -2,6 +2,9 @@ import type { Soundbank, SoundEvent } from '../types/soundbank'
 
 // Matches useBackgroundMusic.ts's SFX_STORAGE_KEY - same volume slider in Settings.
 const SFX_STORAGE_KEY = 'sfx-volume'
+// The "Mute all sound" switch in Settings. It silences the music and the sound
+// effects, and keeps both slider values for when the player turns sound back on.
+export const MUTED_STORAGE_KEY = 'sound-muted'
 const BANK_URL = '/sounds/soundbank.json'
 
 // Fallback so sfx still works if the bank is missing or malformed - a broken
@@ -17,7 +20,12 @@ const FALLBACK_BANK: Soundbank = {
   },
 }
 
+export function isSoundMuted(): boolean {
+  return localStorage.getItem(MUTED_STORAGE_KEY) === '1'
+}
+
 function sfxVolume(): number {
+  if (isSoundMuted()) return 0
   const saved = localStorage.getItem(SFX_STORAGE_KEY)
   return saved !== null ? Number(saved) : 1
 }

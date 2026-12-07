@@ -45,6 +45,7 @@ export const ta: Translations = {
   profile_premium_badge: 'பிரீமியம்',
   profile_settings: 'அமைப்புகள்',
   settings_title: 'அமைப்புகள்',
+  settings_mute_all: 'எல்லா ஒலியையும் முடக்கு',
   settings_music_volume: 'இசை ஒலி அளவு',
   settings_sound_effects: 'ஒலி விளைவுகள்',
   settings_sound_section: 'ஒலி மற்றும் அதிர்வு',

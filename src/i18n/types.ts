@@ -43,6 +43,7 @@ export interface Translations {
   profile_premium_badge: string
   profile_settings: string
   settings_title: string
+  settings_mute_all: string
   settings_music_volume: string
   settings_sound_effects: string
   settings_sound_section: string

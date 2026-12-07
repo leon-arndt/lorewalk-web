@@ -45,6 +45,7 @@ export const zh: Translations = {
   profile_premium_badge: '高级会员',
   profile_settings: '设置',
   settings_title: '设置',
+  settings_mute_all: '全部静音',
   settings_music_volume: '音乐音量',
   settings_sound_effects: '音效',
   settings_sound_section: '声音和振动',

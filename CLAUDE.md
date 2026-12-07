@@ -288,6 +288,10 @@ Settings still controls it, because the bus selects the slider. The music stops
 while the app or the tab is in the background: the hook follows the
 `visibilitychange` event.
 
+The "Mute all sound" switch in Settings stops the music and every sound effect.
+The `sound-muted` key in `localStorage` holds it, and `isSoundMuted()` in
+`sfx.ts` reads it. The two sliders keep their values while the switch is on.
+
 One delegated click handler in `App.tsx` covers the whole app. An element with
 `data-sfx="close"` gets `ui/close`. A `data-sfx` value with a slash names a full
 event id.
@@ -389,7 +393,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/categories.spec.ts` covers the move of an older save from the Museum category to Museums & Arts.
 - `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. `e2e/steps-speed.spec.ts` covers the vehicle limit.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.
-- `e2e/music.spec.ts` covers the music stop in the background.
+- `e2e/music.spec.ts` covers the music stop in the background and the mute switch in Settings.
 - `e2e/step-tokens.spec.ts` covers the Monthly Step Goal and the Step Tokens: a month that counts only with Premium, the claim, the limit of one token each month, and the ladder after 12 months. It claims offline in the dev build, so it does not cover the `record_step_goal` and `claim_step_token` RPCs.
 - `e2e/cloud-save.spec.ts` covers the cloud save. It seeds a signed-in session and answers every Supabase request itself, so it needs no project and no Google account. It does not cover the Google sign-in itself.
 - Run `npm run test:e2e` before you commit a gameplay change.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { resolveEvent } from '@/lib/sfx'
+import { isSoundMuted, MUTED_STORAGE_KEY, resolveEvent } from '@/lib/sfx'
 
 const STORAGE_KEY = 'music-volume'
 const DEFAULT_VOLUME = 0.18
@@ -21,6 +21,7 @@ export function useBackgroundMusic(eventId: string) {
   const gainRef = useRef(1)
   const [volume, setVolumeState] = useState(readStoredVolume)
   const [sfxVolume, setSfxVolumeState] = useState(readStoredSfxVolume)
+  const [muted, setMutedState] = useState(isSoundMuted)
 
   useEffect(() => {
     let audio: HTMLAudioElement | null = null
@@ -31,7 +32,7 @@ export function useBackgroundMusic(eventId: string) {
     const onVisibility = () => {
       if (!audio) return
       if (document.hidden) audio.pause()
-      else if (startedRef.current) audio.play().catch(() => {})
+      else if (startedRef.current && !isSoundMuted()) audio.play().catch(() => {})
     }
     document.addEventListener('visibilitychange', onVisibility)
 
@@ -43,14 +44,14 @@ export function useBackgroundMusic(eventId: string) {
       audio = new Audio(resolved.url)
       audio.loop = resolved.event.loop ?? true
 
-      const initialVolume = readStoredVolume()
+      const initialVolume = isSoundMuted() ? 0 : readStoredVolume()
       audio.volume = Math.min(1, initialVolume * gainRef.current)
       audioRef.current = audio
 
       if (initialVolume <= 0) return
       const element = audio
       tryPlay = () => {
-        if (startedRef.current) return
+        if (startedRef.current || isSoundMuted()) return
         element.play().then(() => { startedRef.current = true }).catch(() => {})
       }
       element.play()
@@ -76,11 +77,14 @@ export function useBackgroundMusic(eventId: string) {
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    audio.volume = Math.min(1, volume * gainRef.current)
-    if (volume > 0 && !startedRef.current) {
+    const effective = muted ? 0 : volume
+    audio.volume = Math.min(1, effective * gainRef.current)
+    // A muted track pauses, so it does not decode audio that nobody hears.
+    if (muted) audio.pause()
+    else if (effective > 0 && audio.paused && !document.hidden) {
       audio.play().then(() => { startedRef.current = true }).catch(() => {})
     }
-  }, [volume])
+  }, [volume, muted])
 
   const setVolume = (v: number) => {
     const clamped = Math.min(1, Math.max(0, v))
@@ -94,5 +98,10 @@ export function useBackgroundMusic(eventId: string) {
     localStorage.setItem(SFX_STORAGE_KEY, String(clamped))
   }
 
-  return { volume, setVolume, sfxVolume, setSfxVolume }
+  const setMuted = (m: boolean) => {
+    setMutedState(m)
+    localStorage.setItem(MUTED_STORAGE_KEY, m ? '1' : '0')
+  }
+
+  return { volume, setVolume, sfxVolume, setSfxVolume, muted, setMuted }
 }

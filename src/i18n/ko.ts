@@ -45,6 +45,7 @@ export const ko: Translations = {
   profile_premium_badge: '프리미엄',
   profile_settings: '설정',
   settings_title: '설정',
+  settings_mute_all: '모든 소리 끄기',
   settings_music_volume: '음악 음량',
   settings_sound_effects: '효과음',
   settings_sound_section: '소리 및 진동',

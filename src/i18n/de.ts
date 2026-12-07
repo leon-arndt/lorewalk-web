@@ -45,6 +45,7 @@ export const de: Translations = {
   profile_premium_badge: 'Premium',
   profile_settings: 'Einstellungen',
   settings_title: 'Einstellungen',
+  settings_mute_all: 'Alle Töne stumm',
   settings_music_volume: 'Musiklautstärke',
   settings_sound_effects: 'Soundeffekte',
   settings_sound_section: 'Ton und Vibration',

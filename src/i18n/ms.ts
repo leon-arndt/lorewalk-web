@@ -45,6 +45,7 @@ export const ms: Translations = {
   profile_premium_badge: 'Premium',
   profile_settings: 'Tetapan',
   settings_title: 'Tetapan',
+  settings_mute_all: 'Senyapkan semua bunyi',
   settings_music_volume: 'Kelantangan muzik',
   settings_sound_effects: 'Kesan bunyi',
   settings_sound_section: 'Bunyi dan getaran',

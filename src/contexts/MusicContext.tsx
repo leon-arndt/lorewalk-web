@@ -6,15 +6,17 @@ interface MusicContextValue {
   setVolume: (v: number) => void
   sfxVolume: number
   setSfxVolume: (v: number) => void
+  muted: boolean
+  setMuted: (m: boolean) => void
 }
 
 const MusicContext = createContext<MusicContextValue>({
-  volume: 0.18, setVolume: () => {}, sfxVolume: 1, setSfxVolume: () => {},
+  volume: 0.18, setVolume: () => {}, sfxVolume: 1, setSfxVolume: () => {}, muted: false, setMuted: () => {},
 })
 
 export function MusicProvider({ children }: { children: React.ReactNode }) {
-  const { volume, setVolume, sfxVolume, setSfxVolume } = useBackgroundMusic('music/town-theme')
-  return <MusicContext.Provider value={{ volume, setVolume, sfxVolume, setSfxVolume }}>{children}</MusicContext.Provider>
+  const music = useBackgroundMusic('music/town-theme')
+  return <MusicContext.Provider value={music}>{children}</MusicContext.Provider>
 }
 
 export const useMusic = () => useContext(MusicContext)

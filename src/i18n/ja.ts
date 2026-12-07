@@ -45,6 +45,7 @@ export const ja: Translations = {
   profile_premium_badge: 'プレミアム',
   profile_settings: '設定',
   settings_title: '設定',
+  settings_mute_all: 'すべての音をミュート',
   settings_music_volume: '音楽の音量',
   settings_sound_effects: '効果音',
   settings_sound_section: 'サウンドとバイブレーション',

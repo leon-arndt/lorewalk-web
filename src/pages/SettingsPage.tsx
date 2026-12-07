@@ -67,7 +67,7 @@ function Divider() {
 
 export function SettingsPage() {
   const { t } = useLocale()
-  const { volume, setVolume, sfxVolume, setSfxVolume } = useMusic()
+  const { volume, setVolume, sfxVolume, setSfxVolume, muted, setMuted } = useMusic()
   const { profile, toggleNotificationPref } = useProfile()
   const { mode, setMode } = useConnectionMode()
   const navigate = useNavigate()
@@ -116,7 +116,12 @@ export function SettingsPage() {
             ...paperCardStyle, padding: '4px 14px',
             display: 'grid', gridTemplateColumns: 'auto 1fr', alignItems: 'center', columnGap: 16,
           }}>
-            <label htmlFor="settings-music" style={rowTitle}>{t('settings_music_volume')}</label>
+            <span style={rowTitle}>{t('settings_mute_all')}</span>
+            <div style={{ justifySelf: 'end', padding: '4px 0' }} data-testid="settings-mute-all">
+              <ToggleSwitch checked={muted} onChange={() => setMuted(!muted)} />
+            </div>
+            <Divider />
+            <label htmlFor="settings-music" style={{ ...rowTitle, opacity: muted ? 0.45 : 1 }}>{t('settings_music_volume')}</label>
             <input
               id="settings-music"
               type="range"
@@ -124,11 +129,12 @@ export function SettingsPage() {
               max={1}
               step={0.05}
               value={volume}
+              disabled={muted}
               onChange={(e) => setVolume(Number(e.target.value))}
-              style={slider}
+              style={{ ...slider, opacity: muted ? 0.45 : 1 }}
             />
             <Divider />
-            <label htmlFor="settings-sfx" style={rowTitle}>{t('settings_sound_effects')}</label>
+            <label htmlFor="settings-sfx" style={{ ...rowTitle, opacity: muted ? 0.45 : 1 }}>{t('settings_sound_effects')}</label>
             <input
               id="settings-sfx"
               type="range"
@@ -136,8 +142,9 @@ export function SettingsPage() {
               max={1}
               step={0.05}
               value={sfxVolume}
+              disabled={muted}
               onChange={(e) => setSfxVolume(Number(e.target.value))}
-              style={slider}
+              style={{ ...slider, opacity: muted ? 0.45 : 1 }}
             />
             <Divider />
             <span style={rowTitle}>{t('settings_vibration')}</span>
