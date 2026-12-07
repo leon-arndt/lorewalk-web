@@ -24,7 +24,7 @@ export interface CharacterSpec {
   color: number
   category?: string
   shiny?: boolean
-  hat?: CatHat
+  hat?: CatHat | CatHat[]
   // A Singapore critter instead of the cat (see lib/animalModels.ts).
   body?: AnimalBody
   color2?: number

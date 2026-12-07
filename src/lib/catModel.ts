@@ -45,12 +45,26 @@ const HEAD_CROWN = { y: 1.36, z: 0.95 }
 // world transform kept, so it follows the head in every clip. Call it on a fresh clone
 // before the caller moves or scales the root. Returns the new materials and geometries
 // so the caller can dispose them.
-export function addCatHat(THREE: typeof T3, root: T3.Object3D, hat: CatHat): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+export function addCatHat(THREE: typeof T3, root: T3.Object3D, hat: CatHat | CatHat[]): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const parts = { materials: [] as T3.Material[], geometries: [] as T3.BufferGeometry[] }
+  for (const h of Array.isArray(hat) ? hat : [hat]) {
+    const one = addOne(THREE, root, h)
+    parts.materials.push(...one.materials)
+    parts.geometries.push(...one.geometries)
+  }
+  return parts
+}
+
+function addOne(THREE: typeof T3, root: T3.Object3D, hat: CatHat): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
   const head = root.getObjectByName('Head')
   if (!head) return { materials: [], geometries: [] }
+  if (hat === 'kaya_toast') return addKayaToast(THREE, root, head)
+  if (hat === 'teh_tarik') return addTehTarik(THREE, root, head)
+  if (hat === 'brochure') return addBrochure(THREE, root, head)
   if (hat === 'sunglasses') return addSunglasses(THREE, root, head)
   if (hat === 'beads') return addBeads(THREE, root, head)
   if (hat === 'eyepatch') return addEyepatch(THREE, root, head)
+  if (hat === 'bobtail') return addBobtail(THREE, root)
 
   const height = 0.6
   const cone = new THREE.ConeGeometry(0.22, height, 20, 6, true)
@@ -195,4 +209,167 @@ function addEyepatch(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { 
   head.attach(group)
 
   return { materials: [clothMat], geometries: [patch, strap] }
+}
+
+// A round pom of a tail in place of the long one. The clips only turn and move
+// the Tail bone, so a scale on it stays and folds the long tail into the body.
+// Call after tintCat(): the pom takes the tinted coat colour. The coat material
+// reads a texture through the cat's UVs, so the sphere gets a plain material.
+function addBobtail(THREE: typeof T3, root: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const tail = root.getObjectByName('Tail')
+  let coat: T3.MeshStandardMaterial | undefined
+  root.traverse((o) => {
+    const m = (o as T3.Mesh).material as T3.MeshStandardMaterial | undefined
+    if (!coat && m && !Array.isArray(m) && m.name === 'Cat_Main') coat = m
+  })
+  if (!tail?.parent || !coat) return { materials: [], geometries: [] }
+  tail.scale.setScalar(0.001)
+
+  const pom = new THREE.SphereGeometry(0.17, 20, 16)
+  const fur = new THREE.MeshStandardMaterial({
+    color: coat.color, roughness: coat.roughness, emissive: coat.emissive, emissiveIntensity: coat.emissiveIntensity,
+  })
+  const mesh = new THREE.Mesh(pom, fur)
+  mesh.position.set(0, 0.95, -0.96)
+  root.updateMatrixWorld(true)
+  root.add(mesh)
+  mesh.updateMatrixWorld(true)
+  tail.parent.attach(mesh)
+
+  return { materials: [fur], geometries: [pom] }
+}
+
+// A kaya toast held crosswise in the mouth, in the colours of the kaya toast
+// dish in foodModels.ts: two slices with kaya and a slab of cold butter. The back
+// of it tucks under the muzzle, which reaches z 1.2 and comes down to y 0.56.
+function addKayaToast(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const mats = [0x9a5b2a, 0xf0c987, 0xc28a2c, 0xfde68a].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 }))
+  const [crustMat, breadMat, kayaMat, butterMat] = mats
+  const crust = new THREE.BoxGeometry(0.62, 0.06, 0.4)
+  const bread = new THREE.BoxGeometry(0.58, 0.064, 0.36)
+  const kaya = new THREE.BoxGeometry(0.54, 0.03, 0.33)
+  const butter = new THREE.BoxGeometry(0.34, 0.045, 0.12)
+
+  const group = new THREE.Group()
+  for (const y of [-0.06, 0.06]) {
+    const c = new THREE.Mesh(crust, crustMat)
+    c.position.y = y
+    const b = new THREE.Mesh(bread, breadMat)
+    b.position.y = y
+    group.add(c, b)
+  }
+  const k = new THREE.Mesh(kaya, kayaMat)
+  k.position.y = -0.02
+  const bu = new THREE.Mesh(butter, butterMat)
+  bu.position.set(0.04, 0.015, 0.1)
+  group.add(k, bu)
+  group.position.set(0, 0.58, 1.24)
+  group.rotation.set(0.12, 0, 0.1)
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: mats, geometries: [crust, bread, kaya, butter] }
+}
+
+// A glass of teh tarik balanced on the head: milky tea under a thick froth, in a
+// clear glass with a handle. It stands between the ears, on the top of the head
+// at y 1.2. The ears reach up to y 1.4.
+function addTehTarik(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const teaMat = new THREE.MeshStandardMaterial({ color: 0xa4632f, roughness: 0.4 })
+  const frothMat = new THREE.MeshStandardMaterial({ color: 0xf6ead2, roughness: 0.9 })
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe8f4f8, roughness: 0.05, transparent: true, opacity: 0.28, depthWrite: false })
+  const tea = new THREE.CylinderGeometry(0.135, 0.12, 0.28, 20)
+  const froth = new THREE.SphereGeometry(0.135, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+  const glass = new THREE.CylinderGeometry(0.155, 0.14, 0.38, 20, 1, true)
+  const base = new THREE.CylinderGeometry(0.14, 0.14, 0.025, 20)
+  const handle = new THREE.TorusGeometry(0.075, 0.022, 8, 16, Math.PI)
+
+  const group = new THREE.Group()
+  const t = new THREE.Mesh(tea, teaMat)
+  t.position.y = 0.165
+  const f = new THREE.Mesh(froth, frothMat)
+  f.position.y = 0.305
+  f.scale.y = 0.45
+  const g = new THREE.Mesh(glass, glassMat)
+  g.position.y = 0.19
+  const b = new THREE.Mesh(base, glassMat)
+  b.position.y = 0.0125
+  const h = new THREE.Mesh(handle, glassMat)
+  h.position.set(0.15, 0.2, 0)
+  h.rotation.z = -Math.PI / 2
+  group.add(t, f, g, b, h)
+  group.position.set(0, 1.2, 0.72)
+  group.rotation.y = -0.6
+  group.scale.setScalar(1.2)
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: [teaMat, frothMat, glassMat], geometries: [tea, froth, glass, base, handle] }
+}
+
+// A tri-fold museum brochure, gripped by its top edge under the muzzle (which
+// comes down to y 0.56 at z 1.2). The cover faces forward, with a band in the
+// Museums & Arts colour, a framed picture, and lines of text. The side panels
+// fold back a little, so it reads as a pamphlet.
+function addBrochure(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const w = 0.2
+  const h = 0.3
+  const paperMat = new THREE.MeshStandardMaterial({ color: 0xfbf6e9, roughness: 0.8 })
+  const bandMat = new THREE.MeshStandardMaterial({ color: 0x8e6bb8, roughness: 0.7 })
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.5 })
+  const artMat = new THREE.MeshStandardMaterial({ color: 0x5b6fb0, roughness: 0.7 })
+  const inkMat = new THREE.MeshStandardMaterial({ color: 0x6a5843, roughness: 0.8 })
+  const panel = new THREE.BoxGeometry(w, h, 0.008)
+  const band = new THREE.BoxGeometry(w, 0.06, 0.004)
+  const frame = new THREE.BoxGeometry(0.1, 0.08, 0.004)
+  const art = new THREE.BoxGeometry(0.08, 0.06, 0.004)
+  const text = new THREE.BoxGeometry(0.13, 0.012, 0.004)
+
+  const face = 0.006
+  const page = (cover: boolean) => {
+    const g = new THREE.Group()
+    g.add(new THREE.Mesh(panel, paperMat))
+    const add = (geo: T3.BufferGeometry, mat: T3.Material, x: number, y: number, z = face) => {
+      const m = new THREE.Mesh(geo, mat)
+      m.position.set(x, y, z)
+      g.add(m)
+    }
+    if (cover) {
+      add(band, bandMat, 0, h / 2 - 0.03)
+      add(frame, frameMat, 0, 0.01)
+      add(art, artMat, 0, 0.01, face + 0.002)
+      add(text, inkMat, 0, -0.07)
+      add(text, inkMat, -0.02, -0.1)
+    } else {
+      for (let i = 0; i < 5; i++) add(text, inkMat, i % 2 ? -0.015 : 0, 0.09 - i * 0.045)
+    }
+    return g
+  }
+
+  const group = new THREE.Group()
+  group.add(page(true))
+  const fold = 0.45
+  for (const side of [-1, 1]) {
+    const p = page(false)
+    p.position.set(side * (w / 2 + (w / 2) * Math.cos(fold)), 0, -(w / 2) * Math.sin(fold))
+    p.rotation.y = side * fold
+    group.add(p)
+  }
+  const size = 1.3
+  group.scale.setScalar(size)
+  group.position.set(0, 0.66 - (h / 2) * size, 1.26)
+  group.rotation.x = 0.12
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: [paperMat, bandMat, frameMat, artMat, inkMat], geometries: [panel, band, frame, art, text] }
 }
