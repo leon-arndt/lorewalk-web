@@ -22,7 +22,7 @@ export interface CreatureDef {
   alsoIn?: string[]
 }
 
-export type CatHat = 'party' | 'sunglasses' | 'beads'
+export type CatHat = 'party' | 'sunglasses' | 'beads' | 'eyepatch'
 
 // ponytail: legendary excluded from hatch pool; add special event system when needed
 export const CREATURES: CreatureDef[] = [
@@ -44,7 +44,7 @@ export const CREATURES: CreatureDef[] = [
   { id: 'ear_tipped_cat',   species: 'Ear-tipped Cat',   emoji: '🐱',   color: 0x9aa0ab, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },
   { id: 'bobtail_cat',      species: 'Bobtail Cat',      emoji: '🐈',   color: 0xc9a26a, type: 'community', rarity: 'rare',      poiCategory: 'heritage' },
   { id: 'polydactyl_cat',   species: 'Polydactyl Cat',   emoji: '🐾',   color: 0x8a5a35, type: 'community', rarity: 'rare',      poiCategory: 'arts' },
-  { id: 'one_eyed_cat',     species: 'One-eyed Cat',     emoji: '🐱',   color: 0x707070, type: 'community', rarity: 'rare',      poiCategory: 'heritage' },
+  { id: 'one_eyed_cat',     species: 'One-eyed Cat',     emoji: '🐱',   color: 0x707070, type: 'community', rarity: 'rare',      poiCategory: 'heritage', hat: 'eyepatch' },
   { id: 'longhaired_cat',   species: 'Long-haired Cat',  emoji: '🐱',   color: 0xede0c8, type: 'community', rarity: 'rare',      poiCategory: 'arts' },
   { id: 'fat_cat',          species: 'Fat Cat',          emoji: '🐈',   color: 0xe0a95c, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },
   { id: 'singapura_cat',    species: 'Singapura Cat',    emoji: '🐱',   color: 0xb98456, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },

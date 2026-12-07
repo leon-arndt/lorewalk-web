@@ -50,6 +50,7 @@ export function addCatHat(THREE: typeof T3, root: T3.Object3D, hat: CatHat): { m
   if (!head) return { materials: [], geometries: [] }
   if (hat === 'sunglasses') return addSunglasses(THREE, root, head)
   if (hat === 'beads') return addBeads(THREE, root, head)
+  if (hat === 'eyepatch') return addEyepatch(THREE, root, head)
 
   const height = 0.6
   const cone = new THREE.ConeGeometry(0.22, height, 20, 6, true)
@@ -155,4 +156,43 @@ function addBeads(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { mat
   head.attach(group)
 
   return { materials: [woodMat, guruMat, tasselMat], geometries: [bead, guru, tassel] }
+}
+
+// A pirate patch over the cat's left eye. The strap runs from the patch up across
+// the forehead to the right side of the head, and back from the patch along the
+// left cheek.
+function addEyepatch(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const clothMat = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.8 })
+  const patch = new THREE.CylinderGeometry(0.16, 0.16, 0.04, 24)
+  const strap = new THREE.BoxGeometry(1, 0.04, 0.025)
+
+  const group = new THREE.Group()
+  const front = EYES.z + 0.03
+  const p = new THREE.Mesh(patch, clothMat)
+  p.rotation.x = Math.PI / 2
+  p.scale.set(0.85, 1, 1)
+  p.position.set(EYES.x, EYES.y, front)
+  group.add(p)
+
+  const band = (from: [number, number, number], to: [number, number, number]) => {
+    const a = new THREE.Vector3(...from)
+    const b = new THREE.Vector3(...to)
+    const m = new THREE.Mesh(strap, clothMat)
+    m.position.copy(a).add(b).multiplyScalar(0.5)
+    m.scale.x = a.distanceTo(b)
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), b.sub(a).normalize())
+    group.add(m)
+  }
+  // The forehead of cat.glb sits at z 0.92, behind the eyes, and the head ends at z 0.46.
+  band([EYES.x - 0.1, EYES.y + 0.12, 0.99], [-0.465, 1.27, 0.94])
+  band([-0.465, 1.27, 0.94], [-0.465, 1.15, 0.5])
+  band([EYES.x + 0.12, EYES.y + 0.02, 1.0], [0.465, EYES.y + 0.04, 0.94])
+  band([0.465, EYES.y + 0.04, 0.94], [0.465, EYES.y + 0.12, 0.5])
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: [clothMat], geometries: [patch, strap] }
 }
