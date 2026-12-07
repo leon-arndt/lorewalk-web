@@ -3,16 +3,16 @@ import type * as T3 from 'three'
 type Three = typeof T3
 
 // Singapore critters built from three.js shapes: the kampung chicken and the red
-// junglefowl, the Asian koel, the myna, the cicada, the otter, the tortoise, and the gecko. A creature with a `body` in
+// junglefowl, the Asian koel, the myna, the sparrow, the cicada, the otter, the tortoise, and the gecko. A creature with a `body` in
 // data/creatures.ts uses one of these instead of the rigged cat. Each model faces
 // +z, stands on y = 0, and has named parts that animateAnimal() moves:
 // Legs (LegL, LegR, Leg*), wings (WingL, WingR), Head, Tail, and Body.
 
-export type AnimalBody = 'chicken' | 'cicada' | 'koel' | 'myna' | 'otter' | 'tortoise' | 'gecko'
+export type AnimalBody = 'chicken' | 'cicada' | 'koel' | 'myna' | 'sparrow' | 'otter' | 'tortoise' | 'gecko'
 
 // Height of each animal next to the cat, which creaturePreview and the map fit
 // to MODEL_FIT_HEIGHT. A real cicada is tiny; this one is toy-sized to read.
-const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26 }
+const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, sparrow: 0.5, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26 }
 
 interface Palette { main: number; second: number; shiny: boolean }
 
@@ -209,6 +209,75 @@ function buildMyna(THREE: Three, p: Palette): T3.Group {
   return g
 }
 
+// The Eurasian tree sparrow of the HDB estates and the hawker centres: a plump,
+// round bird with a chestnut cap, a white cheek with a black spot, a black bib,
+// a brown back with a white wing bar, and a short dark beak.
+function buildSparrow(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.6, emissive: p.shiny ? 0xfacc15 : undefined })
+  const belly = makeMat(THREE, p.second, { rough: 0.7 })
+  const cap = makeMat(THREE, 0x7a3416, { rough: 0.6 })
+  const white = makeMat(THREE, 0xf5f2ea, { rough: 0.7 })
+  const black = makeMat(THREE, 0x1c1917, { rough: 0.5 })
+  const legMat = makeMat(THREE, 0xb08468, { rough: 0.6 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.24, 18, 14), main, [0, 0.42, 0])
+  torso.scale.set(0.95, 0.9, 1.1)
+  body.add(torso)
+  const front = mesh(THREE, new THREE.SphereGeometry(0.2, 16, 12), belly, [0, 0.37, 0.07])
+  front.scale.set(0.95, 0.95, 1)
+  body.add(front)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.44, -0.24)
+  const feathers = mesh(THREE, new THREE.BoxGeometry(0.13, 0.035, 0.2), main, [0, 0.01, -0.08])
+  feathers.rotation.x = -0.25
+  tail.add(feathers)
+  body.add(tail)
+
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group()
+    wing.name = side < 0 ? 'WingL' : 'WingR'
+    wing.position.set(side * 0.19, 0.46, -0.04)
+    const blade = mesh(THREE, new THREE.SphereGeometry(0.16, 12, 8), main, [0, 0, 0])
+    blade.scale.set(0.3, 0.62, 1.25)
+    wing.add(blade)
+    const bar = mesh(THREE, new THREE.BoxGeometry(0.02, 0.022, 0.12), white, [side * 0.04, 0.04, 0.03])
+    bar.rotation.x = 0.25
+    wing.add(bar)
+    body.add(wing)
+  }
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.66, 0.17)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.135, 16, 12), white, [0, 0, 0]))
+  const crown = mesh(THREE, new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap, [0, 0.01, -0.005])
+  crown.rotation.x = -0.35
+  head.add(crown)
+  for (const side of [-1, 1]) {
+    const spot = mesh(THREE, new THREE.SphereGeometry(0.03, 8, 6), black, [side * 0.122, -0.035, 0.0])
+    spot.scale.set(0.4, 1, 1)
+    head.add(spot)
+  }
+  const bib = mesh(THREE, new THREE.SphereGeometry(0.06, 10, 8), black, [0, -0.09, 0.08])
+  bib.scale.set(1, 0.8, 0.6)
+  head.add(bib)
+  const beak = mesh(THREE, new THREE.ConeGeometry(0.035, 0.07, 6), black, [0, -0.02, 0.15])
+  beak.rotation.x = Math.PI / 2
+  head.add(beak)
+  eyes(THREE, head, 0x111827, 0.025, 0.1, 0.085, 0.025)
+  body.add(head)
+
+  g.add(body)
+  g.add(leg(THREE, 'LegL', legMat, [-0.07, 0.24, 0.03], 0.22, 0.018))
+  g.add(leg(THREE, 'LegR', legMat, [0.07, 0.24, 0.03], 0.22, 0.018))
+  return g
+}
+
 function buildCicada(THREE: Three, p: Palette): T3.Group {
   const g = new THREE.Group()
   const main = makeMat(THREE, p.main, { rough: 0.45, emissive: p.shiny ? 0xfacc15 : undefined })
@@ -349,11 +418,35 @@ function buildTortoise(THREE: Three, p: Palette): T3.Group {
   head.add(mesh(THREE, new THREE.CylinderGeometry(0.06, 0.07, 0.14, 8), skin, [0, -0.02, -0.06]))
   head.add(mesh(THREE, new THREE.SphereGeometry(0.09, 14, 10), skin, [0, 0.03, 0.03]))
   eyes(THREE, head, 0x111827, 0.06, 0.08, 0.06, 0.018)
+  head.add(ancientCoin(THREE))
   body.add(head)
 
   g.add(body)
   fourLegs(THREE, g, skin, 0.22, 0.2, -0.2, 0.12, 0.1, 0.05)
   return g
+}
+
+// An old Chinese cash coin with a square hole, held flat in the tortoise's beak,
+// face up. Its back edge tucks into the front of the head sphere (radius 0.09 at
+// y 0.03, z 0.03), at the height of the mouth.
+function ancientCoin(THREE: Three): T3.Mesh {
+  const r = 0.085
+  const hole = 0.026
+  const shape = new THREE.Shape()
+  shape.absarc(0, 0, r, 0, Math.PI * 2, false)
+  const square = new THREE.Path()
+  square.moveTo(-hole, -hole)
+  square.lineTo(-hole, hole)
+  square.lineTo(hole, hole)
+  square.lineTo(hole, -hole)
+  square.lineTo(-hole, -hole)
+  shape.holes.push(square)
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 24 })
+  geo.translate(0, 0, -0.004)
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.35, metalness: 0.65, emissive: 0x3a2a08, emissiveIntensity: 0.3 })
+  const coin = mesh(THREE, geo, mat, [0, 0, 0.16], 'Coin')
+  coin.rotation.x = -Math.PI / 2
+  return coin
 }
 
 // The gecko: the cicak on every HDB wall, and the louder tokay. A flat body on
@@ -434,6 +527,7 @@ const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   chicken: buildChicken,
   koel: buildKoel,
   myna: buildMyna,
+  sparrow: buildSparrow,
   otter: buildOtter,
   tortoise: buildTortoise,
   cicada: buildCicada,
@@ -523,8 +617,8 @@ export function animateAnimal(root: T3.Object3D, walking: boolean, t: number) {
 
   const legL = part('LegL')
   const legR = part('LegR')
-  if (body === 'myna') {
-    // A myna hops with both feet together, and pecks at crumbs when idle.
+  if (body === 'myna' || body === 'sparrow') {
+    // A myna or a sparrow hops with both feet together, and pecks at crumbs when idle.
     const hop = walking ? Math.abs(Math.sin(t * 9)) : 0
     const b = part('Body')
     if (b) b.position.y = hop * 0.12

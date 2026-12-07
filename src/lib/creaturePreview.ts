@@ -110,6 +110,7 @@ export function getEggPreviewURL(tier: string): Promise<string> {
     const THREE = await import('three')
 
     const isRare = tier === 'rare'
+    const isEpic = tier === 'epic'
 
     // Egg profile rotated around y-axis - wider at base, tapered toward top
     const pts: import('three').Vector2[] = []
@@ -124,24 +125,55 @@ export function getEggPreviewURL(tier: string): Promise<string> {
 
     const geo = new THREE.LatheGeometry(pts, 40)
     const mat = new THREE.MeshStandardMaterial({
-      color: isRare ? 0xfbbf24 : 0x6ee7b7,
-      roughness: isRare ? 0.18 : 0.24,
-      metalness: isRare ? 0.10 : 0.02,
+      color: isEpic ? 0xa78bfa : isRare ? 0xfbbf24 : 0x6ee7b7,
+      roughness: isEpic ? 0.16 : isRare ? 0.18 : 0.24,
+      metalness: isEpic ? 0.08 : isRare ? 0.10 : 0.02,
+      emissive: isEpic ? 0x7c3aed : 0x000000,
+      emissiveIntensity: isEpic ? 0.3 : 0,
     })
     const mesh = new THREE.Mesh(geo, mat)
     mesh.position.y = 0.70
     mesh.rotation.y = Math.PI / 5
 
+    // The epic egg glows: a soft purple halo behind it.
+    const glow = isEpic ? eggGlow(THREE) : null
+
     camera!.position.set(0.9, 1.4, 2.0)
     camera!.lookAt(0, 0.65, 0)
     scene!.add(mesh)
+    if (glow) scene!.add(glow)
     renderer!.render(scene!, camera!)
     const blob = snapshot()
     scene!.remove(mesh)
     geo.dispose()
     mat.dispose()
+    if (glow) {
+      scene!.remove(glow)
+      glow.material.map?.dispose()
+      glow.material.dispose()
+    }
     return blob
   })
+}
+
+function eggGlow(THREE: typeof import('three')) {
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  g.addColorStop(0, 'rgba(192,132,252,0.6)')
+  g.addColorStop(0.5, 'rgba(168,85,247,0.2)')
+  g.addColorStop(1, 'rgba(168,85,247,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false }))
+  sprite.position.set(0, 0.68, 0)
+  sprite.scale.set(1.5, 1.5, 1)
+  sprite.renderOrder = -1
+  return sprite
 }
 
 type CatTemplate = { scene: import('three').Object3D; animations: import('three').AnimationClip[] }

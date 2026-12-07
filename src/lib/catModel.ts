@@ -47,7 +47,9 @@ const HEAD_CROWN = { y: 1.36, z: 0.95 }
 // so the caller can dispose them.
 export function addCatHat(THREE: typeof T3, root: T3.Object3D, hat: CatHat): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
   const head = root.getObjectByName('Head')
-  if (!head || hat !== 'party') return { materials: [], geometries: [] }
+  if (!head) return { materials: [], geometries: [] }
+  if (hat === 'sunglasses') return addSunglasses(THREE, root, head)
+  if (hat === 'beads') return addBeads(THREE, root, head)
 
   const height = 0.6
   const cone = new THREE.ConeGeometry(0.22, height, 20, 6, true)
@@ -79,4 +81,78 @@ export function addCatHat(THREE: typeof T3, root: T3.Object3D, hat: CatHat): { m
   head.attach(group)
 
   return { materials: [coneMat, pomMat], geometries: [cone, pom] }
+}
+
+// Rest-pose eyes of cat.glb, in model units: x from 0.23 to 0.38 on each side,
+// y from 0.79 to 1.06, front face at z 1.0.
+const EYES = { x: 0.3, y: 0.93, z: 1.0 }
+
+function addSunglasses(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 })
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.08, metalness: 0.6 })
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
+  const frame = new THREE.BoxGeometry(0.26, 0.24, 0.04)
+  const lens = new THREE.BoxGeometry(0.22, 0.2, 0.02)
+  const shine = new THREE.BoxGeometry(0.035, 0.12, 0.005)
+  const bridge = new THREE.BoxGeometry(0.1, 0.04, 0.04)
+  const arm = new THREE.BoxGeometry(0.035, 0.04, 0.32)
+
+  const group = new THREE.Group()
+  const front = EYES.z + 0.03
+  for (const side of [-1, 1]) {
+    const f = new THREE.Mesh(frame, frameMat)
+    f.position.set(side * EYES.x, EYES.y, front)
+    const l = new THREE.Mesh(lens, lensMat)
+    l.position.set(side * EYES.x, EYES.y, front + 0.02)
+    const sh = new THREE.Mesh(shine, shineMat)
+    sh.position.set(side * EYES.x - 0.05, EYES.y + 0.02, front + 0.032)
+    sh.rotation.z = -0.5
+    const a = new THREE.Mesh(arm, frameMat)
+    a.position.set(side * 0.445, EYES.y + 0.06, front - 0.16)
+    group.add(f, l, sh, a)
+  }
+  const b = new THREE.Mesh(bridge, frameMat)
+  b.position.set(0, EYES.y + 0.06, front)
+  group.add(b)
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: [frameMat, lensMat, shineMat], geometries: [frame, lens, shine, bridge, arm] }
+}
+
+// A Buddhist mala around the neck. cat.glb has no neck: the head block (x within
+// 0.45, y from 0.47 to 1.4) sits in front of the body at z 0.4, and the muzzle
+// reaches z 1.2. The loop crosses below the muzzle at the front and rises behind
+// the cheeks, with a guru bead and a tassel at the front.
+function addBeads(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b3a1e, roughness: 0.45 })
+  const guruMat = new THREE.MeshStandardMaterial({ color: 0x4a2412, roughness: 0.4 })
+  const tasselMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85 })
+  const bead = new THREE.IcosahedronGeometry(0.058, 1)
+  const guru = new THREE.IcosahedronGeometry(0.075, 1)
+  const tassel = new THREE.ConeGeometry(0.055, 0.17, 8)
+
+  const group = new THREE.Group()
+  const count = 26
+  for (let i = 0; i < count; i++) {
+    const t = (i / count) * Math.PI * 2
+    const m = new THREE.Mesh(bead, woodMat)
+    m.position.set(0.5 * Math.sin(t), 0.62 - 0.12 * Math.cos(t), 0.78 + 0.45 * Math.cos(t))
+    group.add(m)
+  }
+  const g = new THREE.Mesh(guru, guruMat)
+  g.position.set(0, 0.4, 1.23)
+  const ts = new THREE.Mesh(tassel, tasselMat)
+  ts.position.set(0, 0.25, 1.23)
+  group.add(g, ts)
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: [woodMat, guruMat, tasselMat], geometries: [bead, guru, tassel] }
 }

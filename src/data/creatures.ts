@@ -22,7 +22,7 @@ export interface CreatureDef {
   alsoIn?: string[]
 }
 
-export type CatHat = 'party'
+export type CatHat = 'party' | 'sunglasses' | 'beads'
 
 // ponytail: legendary excluded from hatch pool; add special event system when needed
 export const CREATURES: CreatureDef[] = [
@@ -75,18 +75,19 @@ export const CREATURES: CreatureDef[] = [
   { id: 'emperor_cicada',   species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
   // The rarer finds of each type, so that every type can hatch every tier.
-  { id: 'temple_cat',       species: 'Temple Cat',       emoji: '🐱',   color: 0xeadcc0, type: 'community', rarity: 'rare',      poiCategory: 'religious' },
+  { id: 'temple_cat',       species: 'Temple Cat',       emoji: '🐱',   color: 0xeadcc0, type: 'community', rarity: 'rare',      poiCategory: 'religious', hat: 'beads' },
   { id: 'temple_tortoise',  species: 'Temple Tortoise',  emoji: '🐢',   color: 0x5f6b3a, color2: 0x9a9670, type: 'critter',   rarity: 'epic',      poiCategory: 'religious', body: 'tortoise' },
-  { id: 'shophouse_cat',    species: 'Shophouse Cat',    emoji: '🐈',   color: 0x9c6b4e, type: 'community', rarity: 'epic',      poiCategory: 'heritage' },
+  { id: 'shophouse_cat',    species: 'Shophouse Cat',    emoji: '🐈',   color: 0x9c6b4e, type: 'community', rarity: 'epic',      poiCategory: 'heritage', hat: 'sunglasses' },
   { id: 'museum_cat',       species: 'Museum Cat',       emoji: '🐈‍⬛', color: 0x6b7a8f, type: 'community', rarity: 'epic',      poiCategory: 'arts' },
   // The otter families of Marina Bay, Bishan, and Kallang. They stay the epic
   // of landmarks, and nature eggs can hatch them too, by the rivers and parks.
   { id: 'smooth_otter',     species: 'Smooth-coated Otter', emoji: '🦦', color: 0x6b4f3a, color2: 0xcdb89c, type: 'critter',  rarity: 'epic',      poiCategory: 'landmark',  body: 'otter', alsoIn: ['nature'] },
 
   // Food: the hawker centre and the kopitiam. The cats wait for scraps under the
-  // tables, and the mynas pick at the trays.
+  // tables, and the mynas and the sparrows pick at the trays.
   { id: 'kopi_cat',         species: 'Kopi Cat',         emoji: '☕',   color: 0x6f4a2e, type: 'stray',     rarity: 'common',    poiCategory: 'food' },
   { id: 'javan_myna',       species: 'Javan Myna',       emoji: '🐦',   color: 0x2a2a2e, color2: 0xf5f5f4, type: 'critter',   rarity: 'common',    poiCategory: 'food',      body: 'myna' },
+  { id: 'tree_sparrow',     species: 'Tree Sparrow',     emoji: '🐦',   color: 0x8a5a33, color2: 0xd8cdb8, type: 'critter',   rarity: 'common',    poiCategory: 'food',      body: 'sparrow' },
   { id: 'teh_tarik_cat',    species: 'Teh Tarik Cat',    emoji: '🐱',   color: 0xd6b08a, type: 'community', rarity: 'rare',      poiCategory: 'food' },
   { id: 'common_myna',      species: 'Common Myna',      emoji: '🐦',   color: 0x6b4a2f, color2: 0xf5f5f4, type: 'critter',   rarity: 'rare',      poiCategory: 'food',      body: 'myna' },
   { id: 'durian_cat',       species: 'Durian Cat',       emoji: '🐈',   color: 0xc9b04a, type: 'community', rarity: 'epic',      poiCategory: 'food' },

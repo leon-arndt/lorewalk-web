@@ -48,7 +48,7 @@ Hawker food is a large part of daily life in Singapore, and a hawker centre or a
 - **Places**: an NEA hawker centre is a marker. A food court or a kopitiam from OpenStreetMap is a spot. The Wikipedia hawker centres, such as Maxwell and Newton, are Food markers. They were Heritage before.
 - **Landmarks**: Lau Pa Sat and Tekka Centre are Food landmarks. They were Heritage before, so they no longer host a shrine.
 - **Food nodes stay**: a hawker centre still gives food for the pantry. A check-in and a food node are two separate rewards at one place.
-- **Creatures**: a Food egg hatches a hawker cat or a myna. See "Creatures by category".
+- **Creatures**: a Food egg hatches a hawker cat, a myna, or a sparrow. See "Creatures by category".
 - **Shrines**: Food does not host a shrine.
 
 ### POI types
@@ -174,11 +174,12 @@ Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` hold
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
 | Javan Myna (black, with white wing patches) | myna | Food | Common |
 | Common Myna (brown, with white wing patches) | myna | Food | Rare |
+| Tree Sparrow (Eurasian tree sparrow, with a chestnut cap and a black cheek spot) | sparrow | Food | Common |
 | Smooth-coated Otter, as at Marina Bay | otter | Landmark, and Nature too | Epic |
 | Small-clawed Otter, along the mangroves of Pulau Ubin | otter | Nature | Rare |
 | Temple Tortoise, as in the temple ponds | tortoise | Religious | Epic |
 
-The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas pick at the trays. A myna hops with both feet together.
+The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas and the sparrows pick at the trays. A myna or a sparrow hops with both feet together.
 
 A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too.
 
