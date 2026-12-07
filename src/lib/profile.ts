@@ -219,6 +219,15 @@ export function createEgg(poi: Poi): Egg {
   return createEggFor(poi.id, poi.name, poi.category ?? '')
 }
 
+// Every new profile starts with one common egg, so a player far from any place
+// still hatches a creature on the first walk. Its origin shows as the translated
+// key creatures_starter_egg, not as poiName. See GameDesign.md "Starter egg".
+export const STARTER_EGG_ID = 'starter'
+
+export function createStarterEgg(): Egg {
+  return { ...createEggFor(STARTER_EGG_ID, 'Starter egg', 'landmark'), tier: 'common', stepsRequired: TIER_STEPS.common }
+}
+
 // The chance that a check-in gives an egg. A landmark and an event always do.
 // A small place gives one now and then, so the egg slots do not fill in one street.
 const EGG_CHANCE: Record<PoiTier, number> = { landmark: 1, marker: 0.35, spot: 0.1 }
@@ -765,7 +774,7 @@ export function loadProfile(): PlayerProfile {
     pendingStreakChest: false,
     streakChestMilestone: 0,
     streakFreezes: 0,
-    eggs: [],
+    eggs: [createStarterEgg()],
     hatchedCreatures: [],
     foodInventory: [],
     foodNodes: [],
@@ -853,7 +862,8 @@ export function isFreshProfile(profile: PlayerProfile): boolean {
   return profile.totalXp === 0
     && profile.visitHistory.length === 0
     && profile.hatchedCreatures.length === 0
-    && profile.eggs.length === 0
+    // The starter egg comes with every new profile, so it is not progress.
+    && profile.eggs.every((e) => e.poiId === STARTER_EGG_ID)
 }
 
 // How many of this device's steps for a date the profile already holds. The

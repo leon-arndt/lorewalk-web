@@ -86,6 +86,7 @@ export const ta: Translations = {
   creatures_hatching: 'பொரிக்கும் · {n}/{max}',
   creatures_visit_landmark: 'சின்னத்தில் பதிவு செய்யவும்',
   creatures_steps_left: '{n} அடிகள் மீதம்',
+  creatures_starter_egg: 'தொடக்க முட்டை',
   creatures_egg_hint: '💡 முதல் முட்டை பெற வரைபடத்தில் ஒரு சின்னத்தில் பதிவு செய்யவும்!',
   creatures_collection: 'உங்கள் தொகுப்பு',
   creatures_storage_full: 'இடம் நிறைந்தது  -  மேலும் பொரிக்க ஒரு உயிரினத்தை விடுவிக்கவும் அல்லது வரம்பை உயர்த்தவும் (நிலை மேம்படுத்து / கடை).',
@@ -236,6 +237,9 @@ export const ta: Translations = {
 
   creature_next_level: 'அடுத்த நிலை',
   creature_max_level: 'அதிகபட்ச நிலை',
+  creature_from_starter_egg: 'உங்கள் தொடக்க முட்டையிலிருந்து',
+  creature_hatched_from: '{place} இலிருந்து',
+  creature_found_at: '{place} இல் கண்டெடுக்கப்பட்டது',
   creature_drag_food: 'உணவை உயிரினத்தின் மீது இழுக்கவும்',
 
   weekly_walk_button: 'பார்ட்டி வாக்',
@@ -297,6 +301,7 @@ export const ta: Translations = {
   checkin_reward_title: 'வருகை பதிவானது!',
   toast_poi_premium_locked: '🔒 {name} ஒரு பிரீமியம் இடம்',
   toast_egg_ready_one: '🥚 {name} முட்டை பொரிக்கத் தயார். உயிரினங்களைத் திறக்கத் தட்டவும்.',
+  toast_starter_egg_ready: '🥚 தொடக்க முட்டை பொரிக்கத் தயார். உயிரினங்களைத் திறக்கத் தட்டவும்.',
   toast_egg_ready_many: '🥚 {n} முட்டைகள் பொரிக்கத் தயார். உயிரினங்களைத் திறக்கத் தட்டவும்.',
   toast_coins_collected: '+{coins} 🪙 சேகரிக்கப்பட்டது',
   food_expedition_complete_subtitle: 'உங்கள் உயிரினங்கள் {food} கொண்டு வந்தன.',

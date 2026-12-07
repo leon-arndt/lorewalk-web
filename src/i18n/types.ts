@@ -84,6 +84,7 @@ export interface Translations {
   creatures_hatching: string
   creatures_visit_landmark: string
   creatures_steps_left: string
+  creatures_starter_egg: string
   creatures_egg_hint: string
   creatures_collection: string
   creatures_storage_full: string
@@ -234,6 +235,9 @@ export interface Translations {
 
   creature_next_level: string
   creature_max_level: string
+  creature_from_starter_egg: string
+  creature_hatched_from: string
+  creature_found_at: string
   creature_drag_food: string
 
   weekly_walk_button: string
@@ -295,6 +299,7 @@ export interface Translations {
   checkin_reward_title: string
   toast_poi_premium_locked: string
   toast_egg_ready_one: string
+  toast_starter_egg_ready: string
   toast_egg_ready_many: string
   toast_coins_collected: string
   food_expedition_complete_subtitle: string

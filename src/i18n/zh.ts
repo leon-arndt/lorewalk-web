@@ -86,6 +86,7 @@ export const zh: Translations = {
   creatures_hatching: '孵化中 · {n}/{max}',
   creatures_visit_landmark: '在地标打卡',
   creatures_steps_left: '还需 {n} 步',
+  creatures_starter_egg: '新手蛋',
   creatures_egg_hint: '💡 在地图上的地标打卡，获得你的第一颗蛋！',
   creatures_collection: '我的收藏',
   creatures_storage_full: '存储已满  -  释放一只生物或提升上限（升级/商店）来孵化更多。',
@@ -236,6 +237,9 @@ export const zh: Translations = {
 
   creature_next_level: '下一级',
   creature_max_level: '已满级',
+  creature_from_starter_egg: '来自你的新手蛋',
+  creature_hatched_from: '来自{place}',
+  creature_found_at: '发现于{place}',
   creature_drag_food: '将食物拖到生物身上',
 
   weekly_walk_button: '每周漫步',
@@ -297,6 +301,7 @@ export const zh: Translations = {
   checkin_reward_title: '打卡成功！',
   toast_poi_premium_locked: '🔒 {name} 是高级地标',
   toast_egg_ready_one: '🥚 来自{name}的蛋可以孵化了。点击打开生物。',
+  toast_starter_egg_ready: '🥚 你的新手蛋可以孵化了。点击打开生物。',
   toast_egg_ready_many: '🥚 {n} 颗蛋可以孵化了。点击打开生物。',
   toast_coins_collected: '已收取 +{coins} 🪙',
   food_expedition_complete_subtitle: '你的生物带回了{food}。',

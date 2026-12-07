@@ -86,6 +86,7 @@ export const ms: Translations = {
   creatures_hatching: 'Menetaskan · {n}/{max}',
   creatures_visit_landmark: 'Daftar masuk di mercu tanda',
   creatures_steps_left: '{n} langkah lagi',
+  creatures_starter_egg: 'Telur permulaan',
   creatures_egg_hint: '💡 Daftar masuk di mercu tanda pada peta untuk mendapatkan telur pertama anda!',
   creatures_collection: 'Koleksi Anda',
   creatures_storage_full: 'Storan penuh  -  lepaskan makhluk atau naikkan had (naik tahap / kedai) untuk menetaskan lagi.',
@@ -236,6 +237,9 @@ export const ms: Translations = {
 
   creature_next_level: 'Tahap seterusnya',
   creature_max_level: 'TAHAP MAKSIMUM',
+  creature_from_starter_egg: 'Daripada telur permulaan anda',
+  creature_hatched_from: 'Dari {place}',
+  creature_found_at: 'Ditemui di {place}',
   creature_drag_food: 'Seret makanan ke atas makhluk',
 
   weekly_walk_button: 'Party Walk',
@@ -297,6 +301,7 @@ export const ms: Translations = {
   checkin_reward_title: 'Daftar masuk berjaya!',
   toast_poi_premium_locked: '🔒 {name} ialah mercu tanda Premium',
   toast_egg_ready_one: '🥚 Telur anda dari {name} sedia untuk menetas. Ketik untuk buka Makhluk.',
+  toast_starter_egg_ready: '🥚 Telur permulaan anda sedia untuk menetas. Ketik untuk buka Makhluk.',
   toast_egg_ready_many: '🥚 {n} telur sedia untuk menetas. Ketik untuk buka Makhluk.',
   toast_coins_collected: '+{coins} 🪙 dikumpul',
   food_expedition_complete_subtitle: 'Makhluk anda membawa pulang {food}.',

@@ -86,6 +86,7 @@ export const en: Translations = {
   creatures_hatching: 'Hatching · {n}/{max}',
   creatures_visit_landmark: 'Check in at a landmark',
   creatures_steps_left: '{n} steps left',
+  creatures_starter_egg: 'Starter egg',
   creatures_egg_hint: '💡 Check in at a landmark on the map to get your first egg!',
   creatures_collection: 'Your Collection',
   creatures_storage_full: 'Storage full. Release a creature or raise the cap (level up / shop) to hatch more.',
@@ -236,6 +237,9 @@ export const en: Translations = {
 
   creature_next_level: 'Next level',
   creature_max_level: 'MAX LEVEL',
+  creature_from_starter_egg: 'From your starter egg',
+  creature_hatched_from: 'From {place}',
+  creature_found_at: 'Found at {place}',
   creature_drag_food: 'Drag a food onto the creature',
 
   weekly_walk_button: 'Weekly Walk',
@@ -297,6 +301,7 @@ export const en: Translations = {
   checkin_reward_title: 'Checked in!',
   toast_poi_premium_locked: '🔒 {name} is a Premium landmark',
   toast_egg_ready_one: '🥚 Your egg from {name} is ready to hatch. Tap to open Creatures.',
+  toast_starter_egg_ready: '🥚 Your starter egg is ready to hatch. Tap to open Creatures.',
   toast_egg_ready_many: '🥚 {n} eggs are ready to hatch. Tap to open Creatures.',
   toast_coins_collected: '+{coins} 🪙 collected',
   food_expedition_complete_subtitle: 'Your creatures brought back {food}.',

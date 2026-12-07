@@ -86,6 +86,7 @@ export const id: Translations = {
   creatures_hatching: 'Menetaskan · {n}/{max}',
   creatures_visit_landmark: 'Check in di tengara',
   creatures_steps_left: '{n} langkah lagi',
+  creatures_starter_egg: 'Telur awal',
   creatures_egg_hint: '💡 Check in di tengara pada peta untuk mendapatkan telur pertamamu!',
   creatures_collection: 'Koleksi Kamu',
   creatures_storage_full: 'Penyimpanan penuh  -  lepaskan makhluk atau naikkan batas (naik level / toko) untuk menetaskan lebih banyak.',
@@ -236,6 +237,9 @@ export const id: Translations = {
 
   creature_next_level: 'Level berikutnya',
   creature_max_level: 'LEVEL MAKS',
+  creature_from_starter_egg: 'Dari telur awalmu',
+  creature_hatched_from: 'Dari {place}',
+  creature_found_at: 'Ditemukan di {place}',
   creature_drag_food: 'Seret makanan ke makhluk',
 
   weekly_walk_button: 'Party Walk',
@@ -297,6 +301,7 @@ export const id: Translations = {
   checkin_reward_title: 'Berhasil check in!',
   toast_poi_premium_locked: '🔒 {name} adalah Landmark Premium',
   toast_egg_ready_one: '🥚 Telurmu dari {name} siap menetas. Ketuk untuk membuka Makhluk.',
+  toast_starter_egg_ready: '🥚 Telur awalmu siap menetas. Ketuk untuk membuka Makhluk.',
   toast_egg_ready_many: '🥚 {n} telur siap menetas. Ketuk untuk membuka Makhluk.',
   toast_coins_collected: '+{coins} 🪙 terkumpul',
   food_expedition_complete_subtitle: 'Makhlukmu membawa pulang {food}.',

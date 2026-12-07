@@ -86,6 +86,7 @@ export const ja: Translations = {
   creatures_hatching: '孵化中 · {n}/{max}',
   creatures_visit_landmark: 'ランドマークにチェックイン',
   creatures_steps_left: 'あと{n}歩',
+  creatures_starter_egg: 'はじめての卵',
   creatures_egg_hint: '💡 マップのランドマークでチェックインして最初の卵を手に入れよう！',
   creatures_collection: 'コレクション',
   creatures_storage_full: 'ストレージ満杯  -  クリーチャーを解放するかキャップを上げて（レベルアップ/ショップ）もっと孵化させましょう。',
@@ -236,6 +237,9 @@ export const ja: Translations = {
 
   creature_next_level: '次のレベル',
   creature_max_level: '最大レベル',
+  creature_from_starter_egg: 'はじめての卵から',
+  creature_hatched_from: '{place}から',
+  creature_found_at: '{place}で発見',
   creature_drag_food: '食べ物をクリーチャーにドラッグ',
 
   weekly_walk_button: 'パーティーウォーク',
@@ -297,6 +301,7 @@ export const ja: Translations = {
   checkin_reward_title: 'チェックイン完了！',
   toast_poi_premium_locked: '🔒 {name}はプレミアム限定スポットです',
   toast_egg_ready_one: '🥚 {name}の卵が孵化できます。タップしてクリーチャーを開こう。',
+  toast_starter_egg_ready: '🥚 はじめての卵が孵化できます。タップしてクリーチャーを開こう。',
   toast_egg_ready_many: '🥚 {n}個の卵が孵化できます。タップしてクリーチャーを開こう。',
   toast_coins_collected: '+{coins} 🪙 受け取りました',
   food_expedition_complete_subtitle: 'クリーチャーが{food}を持ち帰りました。',

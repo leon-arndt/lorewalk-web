@@ -84,6 +84,25 @@ test.describe('Map and navigation', () => {
 // ── Creatures page ────────────────────────────────────────────────────────────
 
 test.describe('Creatures page', () => {
+  test('a brand-new profile starts with a common egg that hatches after 100 steps', async ({ page }) => {
+    // No seed: the app makes its own new profile.
+    await page.goto('/creatures')
+    await expect(page.getByText('Starter egg')).toBeVisible()
+    // A common egg needs 100 steps.
+    await expect(page.getByText('100 steps left')).toBeVisible()
+
+    await page.getByRole('link', { name: 'Profile' }).click()
+    await page.getByRole('button', { name: /\+100.*steps/i }).first().click()
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('lorewalk_profile') ?? 'null')
+      return saved?.eggs?.[0]?.poiId === 'starter' && saved.eggs[0].stepsProgress >= 100
+    })
+    await page.getByRole('link', { name: 'Creatures' }).click()
+    await page.getByText('Tap to hatch!').click()
+    await expect(page.getByText('Hatched!')).toBeVisible()
+    await expect(page.getByText('From your starter egg')).toBeVisible()
+  })
+
   test('shows egg slots and creature collection sections', async ({ page }) => {
     await seedProfile(page)
     await page.goto('/creatures')

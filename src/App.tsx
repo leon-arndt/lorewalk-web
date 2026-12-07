@@ -9,6 +9,7 @@ import { PlayerLocationProvider } from '@/contexts/PlayerLocationContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { playSfx } from '@/lib/sfx'
 import { installPressFeedback } from '@/lib/ripple'
+import { STARTER_EGG_ID } from '@/lib/profile'
 import { appearanceKey, holdPreviews, warmPreviews } from '@/lib/creaturePreview'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { BottomNav } from '@/components/UI/BottomNav'
@@ -142,7 +143,7 @@ function EggReadyToast() {
     if (justReady.length === 0) return
     showToast(
       justReady.length === 1
-        ? t('toast_egg_ready_one', { name: justReady[0].poiName })
+        ? justReady[0].poiId === STARTER_EGG_ID ? t('toast_starter_egg_ready') : t('toast_egg_ready_one', { name: justReady[0].poiName })
         : t('toast_egg_ready_many', { n: justReady.length }),
       { to: '/creatures' },
     )

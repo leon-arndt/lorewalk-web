@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useProfile } from '@/contexts/ProfileContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { useReward } from '@/contexts/RewardContext'
-import { creatureCap, creatureName, isEggReady } from '@/lib/profile'
+import { creatureCap, creatureName, isEggReady, STARTER_EGG_ID } from '@/lib/profile'
 import { getFoodDef } from '@/data/foods'
 import { EggPreview } from '@/components/UI/EggPreview'
 import { HatchRewardScreen } from '@/components/UI/HatchRewardScreen'
@@ -54,7 +54,7 @@ function EggSlotCard({ egg, last, onHatch }: { egg: Egg | null; last: boolean; o
         fontSize: 11, fontWeight: 500, color: ink, textAlign: 'center', lineHeight: 1.25, maxWidth: '100%',
         display: '-webkit-box', overflow: 'hidden', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
       }}>
-        {egg.poiName}
+        {egg.poiId === STARTER_EGG_ID ? t('creatures_starter_egg') : egg.poiName}
       </span>
       {ready ? (
         <InkButton onClick={() => onHatch(egg.id)} style={{ width: '100%', padding: '0 4px', fontSize: 13 }}>

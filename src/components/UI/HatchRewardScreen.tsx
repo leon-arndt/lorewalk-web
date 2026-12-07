@@ -5,6 +5,7 @@ import type { HatchedCreature } from '@/types'
 import { motion } from 'motion/react'
 import { InkButton, Mono, NoteCard, Stamp } from '@/components/UI/Journal'
 import { useLocale } from '@/contexts/LocaleContext'
+import { STARTER_EGG_ID } from '@/lib/profile'
 import { CREATURES } from '@/data/creatures'
 import { MONO, SCRIM_DEEP, tape } from '@/lib/paper'
 import { categoryCss, ink, inkSoft, line, paperCard, ochreInk, edge } from '@/lib/theme'
@@ -120,7 +121,7 @@ export function HatchRewardScreen({ creature, onRename, onDismiss }: {
         )}
 
         <Mono style={{ textAlign: 'center' }}>
-          From {creature.poiOriginName}
+          {creature.poiOriginId === STARTER_EGG_ID ? t('creature_from_starter_egg') : t('creature_hatched_from', { place: creature.poiOriginName })}
         </Mono>
 
         <InkButton onClick={onDismiss} style={{ width: '100%', marginTop: 4 }}>

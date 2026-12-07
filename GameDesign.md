@@ -159,6 +159,14 @@ Each of these changes with the day, so a street that the player knows still hold
 
 Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` holds the odds. Nature gives the most epic eggs (12%).
 
+### Starter egg, added 2026-12-07
+Every new profile starts with one free common egg. It hatches after 100 steps, so a player far from any place still gets a first creature on the first walk.
+
+- **Origin**: the egg card shows "Starter egg", and the creature shows "From your starter egg". The egg uses the id `starter` (`STARTER_EGG_ID` in `profile.ts`). It takes the first of the 3 egg slots.
+- **Category**: the egg gives a common creature of the Landmark category, such as the Orange Cat or the Tabby Cat.
+- **One time only**: only `loadProfile()` adds the egg, for a profile that does not exist yet. A deleted account starts again as a new guest and gets a new starter egg.
+- **Cloud save**: the egg is not progress. A device that holds only the starter egg still takes the cloud save without a question on the first sign-in.
+
 ### Creatures by category
 `src/data/creatures.ts` holds the roster. Most species are cats: strays (common), community cats (rare), and wild cats (epic), each tied to a POI category. The **Singapore critters** are the animals that every Singaporean hears in the neighbourhood:
 

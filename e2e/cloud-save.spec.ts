@@ -114,8 +114,10 @@ const cloudRow = (overrides: Record<string, unknown>, revision: number): CloudRo
 
 test.describe('Cloud save', () => {
   test('a new device takes the cloud save without a question', async ({ page }) => {
+    // A new profile holds the starter egg, half walked. It is not progress of its own.
+    const starter = { id: 'egg-starter', poiId: 'starter', poiName: 'Starter egg', poiCategory: 'landmark', tier: 'common', stepsRequired: 100, stepsProgress: 40, acquiredAt: '2026-11-20T08:00:00.000Z' }
     await setup(page, {
-      local: makeProfile({ displayName: 'New Phone', level: 1, xp: 0, totalXp: 0 }),
+      local: makeProfile({ displayName: 'New Phone', level: 1, xp: 0, totalXp: 0, eggs: [starter] }),
       cloud: cloudRow({ displayName: 'Cloud Player', level: 7 }, 4),
     })
     await page.goto('/profile')

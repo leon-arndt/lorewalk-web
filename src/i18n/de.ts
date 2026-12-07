@@ -86,6 +86,7 @@ export const de: Translations = {
   creatures_hatching: 'Schlüpfen · {n}/{max}',
   creatures_visit_landmark: 'Sehenswürdigkeit einchecken',
   creatures_steps_left: 'Noch {n} Schritte',
+  creatures_starter_egg: 'Startei',
   creatures_egg_hint: '💡 Checke an einer Sehenswürdigkeit auf der Karte ein, um dein erstes Ei zu bekommen!',
   creatures_collection: 'Deine Sammlung',
   creatures_storage_full: 'Speicher voll  -  gib ein Wesen frei oder erhöhe das Limit (Level / Shop), um mehr auszubrüten.',
@@ -236,6 +237,9 @@ export const de: Translations = {
 
   creature_next_level: 'Nächstes Level',
   creature_max_level: 'MAX. LEVEL',
+  creature_from_starter_egg: 'Aus deinem Startei',
+  creature_hatched_from: 'Von {place}',
+  creature_found_at: 'Gefunden bei {place}',
   creature_drag_food: 'Ziehe ein Futter auf das Wesen',
 
   weekly_walk_button: 'Party-Walk',
@@ -297,6 +301,7 @@ export const de: Translations = {
   checkin_reward_title: 'Eingecheckt!',
   toast_poi_premium_locked: '🔒 {name} ist ein Premium-Ort',
   toast_egg_ready_one: '🥚 Dein Ei von {name} kann schlüpfen. Tippe, um Wesen zu öffnen.',
+  toast_starter_egg_ready: '🥚 Dein Startei kann schlüpfen. Tippe, um Wesen zu öffnen.',
   toast_egg_ready_many: '🥚 {n} Eier können schlüpfen. Tippe, um Wesen zu öffnen.',
   toast_coins_collected: '+{coins} 🪙 eingesammelt',
   food_expedition_complete_subtitle: 'Deine Wesen haben {food} mitgebracht.',

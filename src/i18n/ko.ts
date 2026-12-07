@@ -86,6 +86,7 @@ export const ko: Translations = {
   creatures_hatching: '부화 중 · {n}/{max}',
   creatures_visit_landmark: '랜드마크 체크인',
   creatures_steps_left: '{n}걸음 남음',
+  creatures_starter_egg: '시작 알',
   creatures_egg_hint: '💡 지도에서 랜드마크에 체크인하여 첫 번째 알을 받으세요!',
   creatures_collection: '내 컬렉션',
   creatures_storage_full: '보관함이 꽉 찼습니다  -  생물을 해제하거나 한도를 올려서 (레벨업 / 상점) 더 부화시키세요.',
@@ -236,6 +237,9 @@ export const ko: Translations = {
 
   creature_next_level: '다음 레벨',
   creature_max_level: '최대 레벨',
+  creature_from_starter_egg: '시작 알에서 태어남',
+  creature_hatched_from: '{place}에서',
+  creature_found_at: '{place}에서 발견',
   creature_drag_food: '먹이를 생물에게 드래그하세요',
 
   weekly_walk_button: '파티 워크',
@@ -297,6 +301,7 @@ export const ko: Translations = {
   checkin_reward_title: '체크인 완료!',
   toast_poi_premium_locked: '🔒 {name}은(는) 프리미엄 장소입니다',
   toast_egg_ready_one: '🥚 {name}에서 얻은 알이 부화할 준비가 되었습니다. 탭하여 생물을 여세요.',
+  toast_starter_egg_ready: '🥚 시작 알이 부화할 준비가 되었습니다. 탭하여 생물을 여세요.',
   toast_egg_ready_many: '🥚 알 {n}개가 부화할 준비가 되었습니다. 탭하여 생물을 여세요.',
   toast_coins_collected: '+{coins} 🪙 받았습니다',
   food_expedition_complete_subtitle: '생물들이 {food}을(를) 가져왔습니다.',

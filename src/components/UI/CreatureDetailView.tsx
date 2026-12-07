@@ -4,7 +4,7 @@ import { getFoodDef } from '@/data/foods'
 import { getCreaturePreviewURL, getCreatureSpinFrames } from '@/lib/creaturePreview'
 import { LoadingDot } from '@/components/UI/LoadingDot'
 import { BlinkingCreature } from '@/components/UI/BlinkingCreature'
-import { creatureName, xpForCreatureLevel } from '@/lib/profile'
+import { creatureName, STARTER_EGG_ID, xpForCreatureLevel } from '@/lib/profile'
 import { CREATURES, creatureDefBySpecies } from '@/data/creatures'
 import type { FoodItem, HatchedCreature } from '@/types'
 import { EmojiSprite } from '@/components/UI/EmojiSprite'
@@ -377,7 +377,7 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
           )}
 
           <Mono style={{ display: 'block', marginTop: 10 }}>
-            Found at {creature.poiOriginName}
+            {creature.poiOriginId === STARTER_EGG_ID ? t('creature_from_starter_egg') : t('creature_found_at', { place: creature.poiOriginName })}
           </Mono>
 
           <div style={{ borderTop: `1px solid ${line}`, margin: '18px 0' }} />
