@@ -4,15 +4,17 @@ import { getFoodDef } from '@/data/foods'
 import { getCreaturePreviewURL, getCreatureSpinFrames } from '@/lib/creaturePreview'
 import { LoadingDot } from '@/components/UI/LoadingDot'
 import { BlinkingCreature } from '@/components/UI/BlinkingCreature'
-import { creatureName, STARTER_EGG_ID, xpForCreatureLevel } from '@/lib/profile'
+import { applyCreatureXp, creatureName, STARTER_EGG_ID, xpForCreatureLevel } from '@/lib/profile'
+import { playSfx } from '@/lib/sfx'
+import { vibrate } from '@/lib/haptics'
 import { CREATURES, creatureDefBySpecies } from '@/data/creatures'
 import type { FoodItem, HatchedCreature } from '@/types'
 import { EmojiSprite } from '@/components/UI/EmojiSprite'
 import { InkButton, Mono, SectionTitle, Stamp } from '@/components/UI/Journal'
 import { SCRIM, STICKER, paperSheet } from '@/lib/paper'
-import { accentAlpha, categoryCss, forest, ink, inkSoft, line, ochre, paperLight, ochreInk, pencil, edge } from '@/lib/theme'
+import { accentAlpha, categoryCss, forest, ink, inkSoft, line, ochre, paperLight, ochreInk, pencil, edge, stamp } from '@/lib/theme'
 import { useLocale } from '@/contexts/LocaleContext'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
 
 const DROPZONE = 'creature'
@@ -287,6 +289,12 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
   const [nomming, setNomming] = useState(false)
   const [highlight, setHighlight] = useState(false)
   const [feedQueue, setFeedQueue] = useState(foodInventory)
+  // Set for a moment after a feed that levels the creature up. `fromPct` is where
+  // the XP bar stood before the feed, so the bar fills up, then starts again.
+  const [levelUp, setLevelUp] = useState<{ key: number; fromPct: number } | null>(null)
+  const levelUpTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const levelUpCount = useRef(0)
+  useEffect(() => () => { if (levelUpTimer.current) clearTimeout(levelUpTimer.current) }, [])
   const xpNeeded = xpForCreatureLevel(creature.level)
   const xpPct = Math.min(1, creature.xp / xpNeeded) * 100
   const atCap = creature.level >= 20
@@ -294,6 +302,14 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
   const no = CREATURES.findIndex((c) => c.species === creature.species) + 1
 
   function handleFed(foodItemId: string) {
+    const def = getFoodDef(feedQueue.find((f) => f.id === foodItemId)?.foodId ?? '')
+    if (def && applyCreatureXp(creature, def.xp).level > creature.level) {
+      setLevelUp({ key: ++levelUpCount.current, fromPct: xpPct })
+      playSfx('reward/creature-level-up')
+      vibrate([30, 40, 30])
+      if (levelUpTimer.current) clearTimeout(levelUpTimer.current)
+      levelUpTimer.current = setTimeout(() => setLevelUp(null), 2200)
+    }
     onFeed(creature.id, foodItemId)
     setFeedQueue((q) => q.filter((f) => f.id !== foodItemId))
     setHighlight(false)
@@ -337,6 +353,21 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
               </Stamp>
             )}
             <CreatureScene creature={creature} size="lg" nomming={nomming} highlight={highlight} />
+            <AnimatePresence>
+              {levelUp && (
+                <motion.div
+                  key={levelUp.key}
+                  data-testid="creature-level-up"
+                  initial={{ opacity: 0, scale: 1.8, rotate: 0 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 6 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 22, delay: 0.45 }}
+                  style={{ position: 'absolute', top: 10, right: 10 }}
+                >
+                  <Stamp color={stamp}>{t('levelup_title')}</Stamp>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           <div style={{ padding: '14px 0 0' }}>
@@ -359,11 +390,13 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
           {!atCap ? (
             <div style={{ padding: '12px 0 0' }}>
               <div style={{ height: 8, background: 'rgba(51,40,30,0.12)', borderRadius: 4, overflow: 'hidden' }}>
-                <div style={{
-                  height: '100%',
-                  background: creature.isShiny ? ochre : forest,
-                  width: `${xpPct}%`, transition: 'width 0.4s ease',
-                }} />
+                <motion.div
+                  key={levelUp?.key ?? 'bar'}
+                  data-testid="creature-xp-bar"
+                  animate={{ width: levelUp ? [`${levelUp.fromPct}%`, '100%', '0%', `${xpPct}%`] : `${xpPct}%` }}
+                  transition={levelUp ? { duration: 1.2, times: [0, 0.4, 0.41, 1], ease: 'easeOut' } : { duration: 0.4, ease: 'easeOut' }}
+                  style={{ height: '100%', background: creature.isShiny ? ochre : forest }}
+                />
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 4 }}>
                 <Mono>{creature.xp} / {xpNeeded} XP</Mono>

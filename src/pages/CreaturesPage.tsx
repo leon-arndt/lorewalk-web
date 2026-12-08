@@ -202,7 +202,9 @@ export function CreaturesPage() {
   const cap = creatureCap(profile.level, profile.bonusCreatureSlots)
   const full = hatchedCreatures.length >= cap
   const [rewardCreature, setRewardCreature] = useState<HatchedCreature | null>(null)
-  const [selectedCreature, setSelectedCreature] = useState<HatchedCreature | null>(null)
+  // Keep the id, not a copy: the open sheet must show the creature's XP after a feed.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selectedCreature = hatchedCreatures.find((c) => c.id === selectedId) ?? null
   const [typeFilter, setTypeFilter] = useState<string | null>(null)
   const [releaseTarget, setReleaseTarget] = useState<HatchedCreature | null>(null)
   const ownedTypes = TYPE_ORDER.filter((type) => hatchedCreatures.some((c) => c.poiCategory === type))
@@ -214,7 +216,7 @@ export function CreaturesPage() {
     if (!releaseTarget) return
     releaseCreature(releaseTarget.id)
     setReleaseTarget(null)
-    setSelectedCreature(null)
+    setSelectedId(null)
   }
 
   const { showToast } = useReward()
@@ -319,7 +321,7 @@ export function CreaturesPage() {
               creature={creature}
               index={i}
               tilt={TILTS[i % TILTS.length]}
-              onTap={() => setSelectedCreature(creature)}
+              onTap={() => setSelectedId(creature.id)}
             />
           ))}
         </div>
@@ -351,7 +353,7 @@ export function CreaturesPage() {
           foodInventory={profile.foodInventory}
           onFeed={(creatureId, foodItemId) => feedCreature(creatureId, foodItemId)}
           onRelease={() => setReleaseTarget(selectedCreature)}
-          onClose={() => setSelectedCreature(null)}
+          onClose={() => setSelectedId(null)}
         />
       )}
 

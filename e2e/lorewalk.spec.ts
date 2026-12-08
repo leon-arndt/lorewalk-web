@@ -179,6 +179,28 @@ test.describe('Creatures page', () => {
     ])
   })
 
+  test('a feed that levels the creature up shows it in the open detail view', async ({ page }) => {
+    // Level 1 needs 20 XP. Kaya Toast gives 20, so 15 + 20 is level 2 with 15 XP.
+    await seedProfile(page, { foodInventory: [TEST_FOOD], hatchedCreatures: [{ ...TEST_CREATURE, xp: 15 }] })
+    await page.goto('/creatures')
+    await page.getByText('Kampung Chicken').click()
+    await expect(page.getByText('15 / 20 XP')).toBeVisible()
+
+    const chip = page.getByText('+20 XP').last()
+    const zone = page.locator('[data-dropzone="creature"]')
+    const from = (await chip.boundingBox())!
+    const to = (await zone.boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+    await page.mouse.up()
+
+    await expect(page.getByTestId('creature-level-up')).toBeVisible()
+    await expect(page.getByText('15 / 40 XP')).toBeVisible()
+    await expect(page.getByText(/Lvl 2/)).toBeVisible()
+    await expect(page.getByTestId('creature-level-up')).toBeHidden({ timeout: 5_000 })
+  })
+
   test('creature detail view shows release button', async ({ page }) => {
     await seedProfile(page, { foodInventory: [TEST_FOOD], hatchedCreatures: [TEST_CREATURE] })
     await page.goto('/creatures')
