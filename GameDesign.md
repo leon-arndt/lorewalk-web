@@ -98,14 +98,16 @@ Each of these changes with the day, so a street that the player knows still hold
 - A node with creatures on the way stays on the map, wherever the player goes.
 - **Food tiers**, added 2026-12-07: the XP of a dish sets the creature power that a trip needs. A creature has 5 power for each level, and a node takes 2 creatures at most. `foodPowerRequirement()` in `src/data/foods.ts` holds the table.
 
-  | Tier | XP | Power | Dishes |
-  |---|---|---|---|
-  | Snack | 10 | 5 | Curry Bun, Kacang Puteh, Ice Cream Sandwich, Muah Chee, Kueh Tutu |
-  | Basic | 20 | 8 | Kaya Toast, Roti Prata, Popiah, and 7 more |
-  | Main | 35 | 10 | Nasi Lemak, Chicken Rice, Laksa, and 8 more |
-  | Premium | 50 | 14 | Chilli Crab, Durian Pengat |
+  | Tier | XP | Power | Weight of a dish | Share | Dishes |
+  |---|---|---|---|---|---|
+  | Snack | 10 | 5 | 8 | 42% | Curry Bun, Kacang Puteh, Ice Cream Sandwich, Muah Chee, Kueh Tutu |
+  | Basic | 20 | 8 | 3 | 31% | Kaya Toast, Roti Prata, Popiah, and 7 more |
+  | Main | 35 | 10 | 2 | 23% | Nasi Lemak, Chicken Rice, Laksa, and 8 more |
+  | Premium | 50 | 14 | 2 | 4% | Chilli Crab, Durian Pengat |
 
   A snack is the only food that one level 1 creature gets alone. Before this change, the Basic tier needed 6 power, so it needed the same team as the Main tier.
+- **Food weights**, added 2026-12-08: the hash of the date picks a dish by its weight, not with an equal chance for each dish. Low tier food is common and premium food is rare. The weights apply to a food node, a daily find, and the streak chest. `pickFood()` in `src/data/foods.ts` holds the weights. The "Share" column shows how often a tier comes up.
+- **A snack for a new player**: a new player can have creatures that clear only a snack, such as the starter creature alone. If no idle node near this player holds a snack, the nearest idle node becomes a snack. The rule stops when the two strongest creatures together clear a Basic dish. `onlySnacksInReach()` in `src/lib/profile.ts` holds the test.
 - **The creatures bring the food home by themselves.** When a food trip ends, the food goes to the pantry and the creatures get its XP, with no tap on the map. One reward screen shows every food that came home together. A trip that ended while the app was closed pays out when the app opens. Before 2026-11-29, the player had to tap the node and then Collect. `collectReturnedFood()` in `src/lib/profile.ts` holds the rule. Shrines and squad expeditions still need a tap.
 - Without a GPS fix, the middle of the map takes the place of the player.
 - 85% of the bus stops in Singapore have a POI or a food spot within 400 m.
@@ -239,7 +241,7 @@ Pikmin Bloom grows seedlings from pedometer steps. Lorewalk splits the progress 
 - **Tracing paper over the map**: `hudTag` and `vellum()` in `paper.ts` are the one place that uses a blur. The controls that float over the map and the tab bar are about 72 percent solid, with a light blur of the map behind them. Tune `HUD_ALPHA` and `HUD_BLUR` there. Cards, panels, and pages stay solid.
 - **Building blocks live in `src/components/UI/Journal.tsx`**: `PageHeader`, `SectionTitle`, `NoteCard`, `Stamp`, `Postmark`, `InkButton`, `Mono`, `Chip`, `BackButton`, and `CloseButton`. Use them before you write a new inline style.
 - **One close button and one back button**, decided 2026-11-27. Both are a 36 px white paper tag in a 44 px touch area. `CloseButton` shows a cross and puts a sheet, a panel, or an overlay away. `BackButton` shows an arrow to the left and goes from a page to its parent page. The app had six different drawings of these two buttons before.
-- **Line icons live in `src/components/UI/Icons.tsx`.** A control or a label uses a line icon in the pen of the tab bar. A reward or an item keeps its 3D render. Each creature type has its own icon: a temple front for Heritage, a map pin for Landmark, a framed picture for Museums & Arts, a dome for Religious, a leaf for Nature, and a bowl with chopsticks for Food. The Food pin on the map is a noodle bowl. `CategoryBadge` shows the icon as a round sticker on a wash of the type colour.
+- **Line icons live in `src/components/UI/Icons.tsx`.** A control or a label uses a line icon in the pen of the tab bar. A reward or an item keeps its 3D render. Each creature type has its own icon: a temple front for Heritage, a map pin for Landmark, a framed picture for Museums & Arts, a dome for Religious, a leaf for Nature, and a bowl with chopsticks for Food. The Food pin on the map is a round hawker table with two stools and no dish, so it does not look like a food node. `CategoryBadge` shows the icon as a round sticker on a wash of the type colour.
 - **Chips**: a `Chip` is a small paper tag with an icon and a short typed word. It shows one fact about a thing.
 - **No flavour text**, decided 2026-11-27. A page shows its title and no line above or below it that only sets a mood or says the title again. The "Field journal, Singapore" line above each title and the one-line subtitles of the shop, the news, and the journal are gone. A line that explains a rule stays, such as the squad explanation.
 - **Edit marks sit on the thing that they edit.** On the Profile tab, a pencil sticker on the corner of the avatar photo opens the character designer. The name is a button that renames the player, with a small pencil after it. No other icon stands next to the name.

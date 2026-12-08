@@ -99,8 +99,8 @@ const PIN_TINTED_MATERIALS = new Set(['leafsGreen', PIN_ACCENT])
 // A visited pin multiplies its other colours by this pale green.
 const VISITED_WASH = 0xbbf7d0
 
-// No CC0 download fits a multi-faith place of worship, an easel, or a bowl
-// that reads at pin size, so these are built from primitives in the same flat
+// No CC0 download fits a multi-faith place of worship, an easel, or a hawker
+// table that reads at pin size, so these are built from primitives in the same flat
 // low-poly style.
 // Stacked tiers under flared roofs: reads as a pagoda and as a gopuram, which
 // covers most of Singapore's temples without picking one faith.
@@ -152,34 +152,29 @@ function buildEasel(THREE: typeof T3): T3.Object3D {
   return g
 }
 
-// A hawker bowl of noodles with a pair of chopsticks. The rim band takes the
-// category colour.
-function buildBowl(THREE: typeof T3): T3.Object3D {
-  const china = new THREE.MeshLambertMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
-  const soup = new THREE.MeshLambertMaterial({ color: 0xf5c66b })
-  const wood = new THREE.MeshLambertMaterial({ color: 0xc2853f })
+// A round hawker-centre table between two round stools, each on one steel
+// pole. No dish: a dish on a table is a food node, and a pin is a place. The
+// table top and the seats take the category colour.
+function buildHawkerTable(THREE: typeof T3): T3.Object3D {
+  const steel = new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
+  const edging = new THREE.MeshLambertMaterial({ color: 0xf8fafc })
   const accent = new THREE.MeshLambertMaterial({ name: PIN_ACCENT })
   const g = new THREE.Group()
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.08, 20), china)
-  foot.position.y = 0.04
-  g.add(foot)
-  // The lower half of a sphere, open at the top.
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), china)
-  bowl.position.y = 0.52
-  g.add(bowl)
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.04, 8, 32), accent)
-  rim.rotation.x = Math.PI / 2
-  rim.position.y = 0.5
-  g.add(rim)
-  const broth = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24), soup)
-  broth.rotation.x = -Math.PI / 2
-  broth.position.y = 0.46
-  g.add(broth)
-  for (const x of [-0.06, 0.06]) {
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.95, 6), wood)
-    stick.position.set(0.12 + x, 0.78, -0.05)
-    stick.rotation.set(-0.25, 0, -0.5)
-    g.add(stick)
+  const part = (geo: T3.BufferGeometry, mat: T3.Material, x: number, y: number, z: number) => {
+    const m = new THREE.Mesh(geo, mat)
+    m.position.set(x, y, z)
+    g.add(m)
+  }
+  part(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 32), accent, 0, 0.75, 0)
+  part(new THREE.CylinderGeometry(0.47, 0.47, 0.03, 32), edging, 0, 0.71, 0)
+  part(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 10), steel, 0, 0.35, 0)
+  part(new THREE.CylinderGeometry(0.2, 0.24, 0.04, 20), steel, 0, 0.02, 0)
+  // East and west of the table, so the default camera (south) sees both and
+  // the claim flag (south-east) stands clear of them.
+  for (const x of [-0.6, 0.6]) {
+    part(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 20), accent, x, 0.45, 0)
+    part(new THREE.CylinderGeometry(0.035, 0.04, 0.42, 8), steel, x, 0.21, 0)
+    part(new THREE.CylinderGeometry(0.11, 0.13, 0.03, 16), steel, x, 0.015, 0)
   }
   return g
 }
@@ -193,7 +188,7 @@ const PIN_MODELS: Record<string, PinModelSource> = {
   landmark:  { url: '/models/pin-landmark.glb' },
   arts:      { build: buildEasel },
   religious: { build: buildTemple },
-  food:      { build: buildBowl },
+  food:      { build: buildHawkerTable },
 }
 
 // Placeholder primitive per category, used until the category has a model.
@@ -209,7 +204,7 @@ function buildPinGeometry(THREE: typeof T3, category: string): T3.BufferGeometry
   }
 }
 
-// Fit the model into a PIN_HEIGHT cube by its largest side, so a wide bowl
+// Fit the model into a PIN_HEIGHT cube by its largest side, so a wide table
 // does not outgrow a tall tree, and stand it centred on the pin.
 function normalizePinModel(THREE: typeof T3, obj: T3.Object3D): T3.Object3D {
   const model = new THREE.Group()
