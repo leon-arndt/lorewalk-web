@@ -1,4 +1,4 @@
-import { FOODS } from '@/data/foods'
+import { pickFood } from '@/data/foods'
 import { haversineDistance } from '@/lib/mapUtils'
 import type { DailyFind, FindKind, FoodSpot, Poi, PoiTier } from '@/types'
 
@@ -143,7 +143,7 @@ const FIND_CHANCE: Record<FindKind, number> = { day: 65, night: 30, rain: 40 }
 const FIND_KINDS: FindKind[] = ['day', 'night', 'rain']
 
 function findReward(kind: FindKind, h: number): { coins: number; foodId: string | null } {
-  const food = FOODS[(h >>> 4) % FOODS.length].id
+  const food = pickFood(h >>> 4).id
   const roll = (h >>> 16) % 100
   if (kind === 'night') return { coins: 12 + (h % 9), foodId: roll < 35 ? food : null }
   if (kind === 'rain') return { coins: 8 + (h % 7), foodId: food }

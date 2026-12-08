@@ -46,6 +46,36 @@ test('food nodes show at food spots near the player', async ({ page }) => {
   }
 })
 
+const SNACKS = ['curry_bun', 'kacang_puteh', 'ice_cream_sandwich', 'muah_chee', 'kueh_tutu']
+
+function creature(id: string, level: number) {
+  return {
+    id, species: 'Kampung Chicken', emoji: '🐔', creatureType: 'heritage', poiOriginId: 'poi-test',
+    poiOriginName: 'Test Shrine', poiCategory: 'heritage', hatchedAt: new Date().toISOString(), level, xp: 0,
+  }
+}
+
+// Five idle nodes of today with no snack, so no new node spawns. fn-0 is the nearest.
+// They stand 550 m apart, because the focus snaps to a grid of about 110 m.
+const CRABS = [0, 1, 2, 3, 4].map((i) => ({
+  id: `fn-${i}`, foodId: 'chilli_crab', lat: HERE.latitude + i * 0.005, lon: HERE.longitude, poiId: `osm-test-${i}`,
+  poiName: 'Test Kopitiam', poiCategory: 'landmark', spawnedAt: new Date().toISOString(),
+}))
+
+const foodIds = async (page: Page) => (await profile(page)).foodNodes.map((n: { foodId: string }) => n.foodId)
+
+test('a new player whose creatures clear only a snack gets a snack at the nearest node', async ({ page }) => {
+  await open(page, { hatchedCreatures: [creature('c-1', 1)], foodNodes: CRABS })
+  await expect.poll(async () => SNACKS.includes((await foodIds(page))[0]), { timeout: 15_000 }).toBe(true)
+  expect((await foodIds(page)).slice(1)).toEqual(Array(4).fill('chilli_crab'))
+})
+
+test('a player who clears more than a snack gets no snack from the rule', async ({ page }) => {
+  await open(page, { hatchedCreatures: [creature('c-1', 1), creature('c-2', 1)], foodNodes: CRABS })
+  await expect(page.locator('[data-food-node="fn-0"]')).toBeVisible({ timeout: 15_000 })
+  expect(await foodIds(page)).toEqual(Array(5).fill('chilli_crab'))
+})
+
 test('a tap on a daily find gives its coins one time', async ({ page }) => {
   await open(page, { coins: 100 })
   const find = page.getByRole('button', { name: 'Find', exact: true }).first()

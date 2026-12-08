@@ -1,6 +1,6 @@
 import type { Achievement, Claim, CreatureLevelUp, DailyState, Egg, EggTier, FoodCollectResult, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
 import type { FoodDef } from '@/data/foods'
-import { FOODS, getFoodDef, randomFood } from '@/data/foods'
+import { FOODS, getFoodDef, randomFood, pickFood, isSnack, foodPowerRequirement } from '@/data/foods'
 import { haversineDistance } from '@/lib/mapUtils'
 import { hash, poiTier } from '@/lib/places'
 import { creatureDefBySpecies, drawCreature, rollEggTier } from '@/data/creatures'
@@ -313,6 +313,16 @@ export function creaturePower(c: HatchedCreature): number {
   return c.level * 5
 }
 
+// The least power that any dish other than a snack needs.
+const MIN_DISH_POWER = Math.min(...FOODS.filter((f) => !isSnack(f.id)).map((f) => foodPowerRequirement(f.id)))
+
+// True for a new player whose best team clears only a snack, such as a player
+// with the starter creature only. spawnFoodNodes then keeps a snack near them.
+export function onlySnacksInReach(creatures: HatchedCreature[]): boolean {
+  const best = creatures.map(creaturePower).sort((a, b) => b - a).slice(0, MAX_FOOD_CREATURES)
+  return best.reduce((sum, p) => sum + p, 0) < MIN_DISH_POWER
+}
+
 // More creatures finish the trip faster: full duration solo, halved with two, etc.
 export function foodExpeditionDurationMs(distanceM: number, creatureCount: number): number {
   const base = expeditionDurationMs(distanceM)
@@ -428,13 +438,15 @@ const FOOD_POOL_MIN = 3
 // Food shows at hawker centres and kopitiams near `focus`: the player, or the
 // middle of the map without a GPS fix. The spots and the dish change each day.
 // `doneSpotIds` holds the spots whose node the player already collected today.
-// A node with creatures on the way stays, wherever it is.
+// A node with creatures on the way stays, wherever it is. With `needSnack`, the
+// nearest idle node becomes a snack if no idle node is one.
 export function spawnFoodNodes(
   spots: FoodSpot[],
   existing: FoodNode[],
   focus: { lat: number; lon: number } | null,
   dateKey: string,
   doneSpotIds: string[],
+  needSnack = false,
 ): FoodNode[] {
   if (!focus) return existing
   const away = (p: { lat: number; lon: number }) => haversineDistance(focus.lat, focus.lon, p.lat, p.lon)
@@ -444,7 +456,7 @@ export function spawnFoodNodes(
   )
   const idle = kept.filter((n) => !n.expedition).length
   const room = Math.min(LOCAL_FOOD_NODES - idle, MAX_FOOD_NODES - kept.length)
-  if (room <= 0) return kept
+  if (room <= 0) return needSnack ? withSnack(kept, away, dateKey) : kept
 
   const byDistance = spots.map((spot) => ({ spot, m: away(spot) })).sort((a, b) => a.m - b.m)
   let pool = byDistance.filter((s) => s.m <= FOOD_RADIUS_M).slice(0, FOOD_POOL)
@@ -458,7 +470,7 @@ export function spawnFoodNodes(
     .slice(0, room)
   const fresh: FoodNode[] = chosen.map((spot) => ({
     id: `fn_${spot.id}_${dateKey}`,
-    foodId: FOODS[hash(`${dateKey}|${spot.id}|food`) % FOODS.length].id,
+    foodId: pickFood(hash(`${dateKey}|${spot.id}|food`)).id,
     lat: spot.lat,
     lon: spot.lon,
     poiId: spot.id,
@@ -466,7 +478,18 @@ export function spawnFoodNodes(
     poiCategory: 'landmark',
     spawnedAt: new Date().toISOString(),
   }))
-  return [...kept, ...fresh]
+  const all = [...kept, ...fresh]
+  return needSnack ? withSnack(all, away, dateKey) : all
+}
+
+const SNACKS = FOODS.filter((f) => isSnack(f.id))
+
+function withSnack(nodes: FoodNode[], away: (p: { lat: number; lon: number }) => number, dateKey: string): FoodNode[] {
+  const idle = nodes.filter((n) => !n.expedition)
+  if (idle.length === 0 || idle.some((n) => isSnack(n.foodId))) return nodes
+  const nearest = idle.reduce((a, b) => (away(b) < away(a) ? b : a))
+  const foodId = pickFood(hash(`${dateKey}|${nearest.poiId}|snack`), SNACKS).id
+  return nodes.map((n) => (n === nearest ? { ...n, foodId } : n))
 }
 
 // ─── Guardian Shrines (boss fights) ──────────────────────────────────────────

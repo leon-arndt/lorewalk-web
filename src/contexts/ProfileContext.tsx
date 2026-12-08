@@ -22,7 +22,7 @@ import {
   EXPEDITION_EGG_CHANCE, CREATURE_BASE_XP, applyCreatureXp, TIER_STEPS,
   rollEggTier,
   levelRewardsFor, applyLevelRewards, type LevelReward,
-  spawnFoodNodes, makeFoodItem, collectReturnedFood, POSTCARD_DELIVERY_MS,
+  spawnFoodNodes, onlySnacksInReach, makeFoodItem, collectReturnedFood, POSTCARD_DELIVERY_MS,
   spawnShrineNodes, solveShrineResult, SHRINE_DURATION_MS,
   TICKET_COST_COINS, buildWeeklyWalk, isWalkExpired,
 } from '@/lib/profile'
@@ -574,10 +574,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   function syncFoodNodes(spots: FoodSpot[], focus: { lat: number; lon: number } | null) {
     const today = todayStr()
     setProfile((prev) => {
-      const updated = spawnFoodNodes(spots, prev.foodNodes, focus, today, dailyFor(prev, today).foodSpots)
+      const needSnack = onlySnacksInReach(prev.hatchedCreatures)
+      const updated = spawnFoodNodes(spots, prev.foodNodes, focus, today, dailyFor(prev, today).foodSpots, needSnack)
       const changed =
         updated.length !== prev.foodNodes.length ||
-        updated.some((n, i) => n.id !== prev.foodNodes[i].id)
+        updated.some((n, i) => n.id !== prev.foodNodes[i].id || n.foodId !== prev.foodNodes[i].foodId)
       if (!changed) return prev
       const next = { ...prev, foodNodes: updated }
       housekeeping.add(next)

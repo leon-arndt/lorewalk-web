@@ -40,10 +40,16 @@ export function getFoodDef(id: string): FoodDef | undefined {
   return FOODS.find((f) => f.id === id)
 }
 
+export const SNACK_XP = 10
+
+export function isSnack(foodId: string): boolean {
+  return getFoodDef(foodId)?.xp === SNACK_XP
+}
+
 // Total creature power needed to send creatures to a food, by the food's XP tier.
 // A creature has 5 power per level, so a snack (5) is the only food that one
 // fresh creature clears alone.
-const POWER_BY_XP: Record<number, number> = { 10: 5, 20: 8, 35: 10, 50: 14 }
+const POWER_BY_XP: Record<number, number> = { [SNACK_XP]: 5, 20: 8, 35: 10, 50: 14 }
 
 export function foodPowerRequirement(foodId: string): number {
   const def = getFoodDef(foodId)
@@ -51,6 +57,25 @@ export function foodPowerRequirement(foodId: string): number {
   return POWER_BY_XP[def.xp] ?? Math.round(def.xp / 3.5)
 }
 
+// How often each dish of a tier comes up, against the other dishes. With 5 snacks,
+// 10 basic, 11 main, and 2 premium dishes, the tiers come up about 42%, 31%, 23%,
+// and 4% of the time.
+const WEIGHT_BY_XP: Record<number, number> = { [SNACK_XP]: 8, 20: 3, 35: 2, 50: 2 }
+const foodWeight = (f: FoodDef) => WEIGHT_BY_XP[f.xp] ?? 1
+const TOTAL_WEIGHT = FOODS.reduce((sum, f) => sum + foodWeight(f), 0)
+
+// A weighted dish for a whole number, such as a hash. The same number gives the
+// same dish, so a hash of the date gives every player the same food.
+export function pickFood(roll: number, pool: FoodDef[] = FOODS): FoodDef {
+  const total = pool === FOODS ? TOTAL_WEIGHT : pool.reduce((sum, f) => sum + foodWeight(f), 0)
+  let r = Math.abs(Math.floor(roll)) % total
+  for (const f of pool) {
+    r -= foodWeight(f)
+    if (r < 0) return f
+  }
+  return pool[pool.length - 1]
+}
+
 export function randomFood(): FoodDef {
-  return FOODS[Math.floor(Math.random() * FOODS.length)]
+  return pickFood(Math.random() * 2 ** 32)
 }
