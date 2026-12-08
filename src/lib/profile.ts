@@ -306,9 +306,9 @@ export function expeditionDurationMs(distanceM: number): number {
 // Most creatures you can send to a single food node.
 export const MAX_FOOD_CREATURES = 2
 
-// A creature's contribution toward a food node's power requirement. Scaled so that
-// one or two creatures comfortably clear a node: a fresh creature is already worth 5,
-// and two of them (10) clear most foods. Food requirements are 6 / 10 / 14.
+// A creature's contribution toward a food node's power requirement. A fresh creature
+// is worth 5, which clears a snack alone. Two of them (10) clear a basic or a main
+// dish. Food requirements are 5 / 8 / 10 / 14 (see foodPowerRequirement).
 export function creaturePower(c: HatchedCreature): number {
   return c.level * 5
 }

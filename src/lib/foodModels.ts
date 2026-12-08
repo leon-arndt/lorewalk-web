@@ -462,6 +462,75 @@ const DISHES: Record<string, (k: Kit, rng: () => number, THREE: Three) => void> 
     }
     k.cyl(0.04, 0.05, 0.15, 0x6b4423, [c[0], c[1] + 0.52, c[2]], [0, 0, 0], 6)
   },
+
+  // A whole bun with sesame, and a half that shows the curry potato filling.
+  curry_bun(k, rng) {
+    const y = k.plate()
+    k.dome(0.42, 0xb8742e, [-0.3, y, -0.15], [1, 0.8, 1])
+    for (let i = 0; i < 10; i++) {
+      const a = rng() * Math.PI * 2
+      const d = Math.sqrt(rng()) * 0.2
+      k.sphere(0.025, 0xfaf3e0, [-0.3 + Math.cos(a) * d, y + 0.33, -0.15 + Math.sin(a) * d], [1.5, 0.5, 1])
+    }
+    k.dome(0.36, 0xb8742e, [0.35, y, 0.3], [1, 0.75, 1])
+    k.cyl(0.34, 0.34, 0.02, 0xf1d9a8, [0.35, y + 0.26, 0.3], [0, 0, 0], 24)
+    k.dome(0.2, 0xe0a422, [0.35, y + 0.26, 0.3], [1, 0.4, 1])
+    for (let i = 0; i < 4; i++) k.box(0.07, 0.06, 0.07, 0xf6dd7a, [0.28 + rng() * 0.15, y + 0.33, 0.22 + rng() * 0.15], [0, rng() * 3, 0])
+  },
+
+  // Roasted nuts in a newspaper cone, with a few spilled on the plate.
+  kacang_puteh(k, rng, THREE) {
+    const y = k.plate()
+    k.add(new THREE.ConeGeometry(0.32, 0.9, 20, 1, true), 0xe7e2d3, [0, y + 0.5, 0], [Math.PI, 0, 0.25])
+    k.cyl(0.3, 0.3, 0.02, 0xc08a4e, [0.11, y + 0.92, 0], [0, 0, -0.25], 20)
+    for (let i = 0; i < 12; i++) {
+      const a = rng() * Math.PI * 2
+      const d = Math.sqrt(rng()) * 0.22
+      k.sphere(0.06, i % 3 ? 0xd3a066 : 0x9a6b3c, [0.12 + Math.cos(a) * d, y + 0.96 + rng() * 0.05, Math.sin(a) * d], [1.3, 0.8, 1])
+    }
+    for (let i = 0; i < 7; i++) {
+      k.sphere(0.06, i % 3 ? 0xd3a066 : 0x9a6b3c, [0.35 + rng() * 0.4, y + 0.04, -0.5 + rng() * 0.4], [1.3, 0.8, 1], [0, rng() * 3, 0])
+    }
+  },
+
+  // A slice of rainbow bread folded around a block of ice cream.
+  ice_cream_sandwich(k) {
+    const y = k.plate()
+    const bread = [0xf9a8d4, 0xfde68a, 0x86efac]
+    bread.forEach((c, i) => k.box(0.9, 0.03, 0.6, c, [0, y + 0.015 + i * 0.03, 0]))
+    const ice = [0x7c4a2a, 0xfef3c7, 0xf87171]
+    ice.forEach((c, i) => k.box(0.18, 0.26, 0.42, c, [-0.18 + i * 0.18, y + 0.22, 0]))
+    bread.forEach((c, i) => k.box(0.9, 0.03, 0.6, c, [0.05, y + 0.37 + i * 0.03, 0], [0, 0, -0.12]))
+  },
+
+  // Chewy pieces of glutinous rice in ground peanut and sugar, with toothpicks.
+  muah_chee(k, rng) {
+    const y = k.plate()
+    k.box(1.0, 0.03, 0.75, 0xf5efe0, [0, y + 0.015, 0], [0, 0.3, 0])
+    for (let i = 0; i < 8; i++) {
+      const p: Vec3 = [-0.35 + rng() * 0.7, y + 0.1, -0.25 + rng() * 0.5]
+      k.sphere(0.13, 0xd9b27c, p, [1.3, 0.7, 1], [0, rng() * 3, 0])
+      k.sprinkle(4, 0xa87444, p[0], p[2], 0.1, y + 0.17, 0.025)
+    }
+    k.sprinkle(30, 0xc99a5f, 0, 0, 0.5, y + 0.04, 0.03)
+    for (const [x, z, rz] of [[0.1, 0.05, 0.5], [-0.15, -0.1, -0.4]] as const) {
+      k.cyl(0.012, 0.012, 0.45, 0xe8d3a8, [x, y + 0.3, z], [0, 0, rz], 6)
+    }
+  },
+
+  // Small steamed rice flour cakes with a scalloped rim, each on a square of pandan leaf.
+  kueh_tutu(k) {
+    const y = k.plate()
+    for (const [x, z] of [[-0.3, -0.25], [0.3, -0.2], [-0.2, 0.32], [0.35, 0.35]] as const) {
+      k.box(0.42, 0.015, 0.42, 0x4d9a3c, [x, y + 0.01, z], [0, 0.4, 0])
+      k.cyl(0.13, 0.17, 0.12, 0xfbfaf5, [x, y + 0.08, z], [0, 0, 0], 20)
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        k.sphere(0.05, 0xfbfaf5, [x + Math.cos(a) * 0.15, y + 0.06, z + Math.sin(a) * 0.15], [1, 0.8, 1])
+      }
+      k.dome(0.12, 0xfdfcf8, [x, y + 0.14, z], [1, 0.6, 1])
+    }
+  },
 }
 
 export function buildFoodModel(THREE: Three, foodId: string): Group {

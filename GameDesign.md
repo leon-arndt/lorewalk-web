@@ -96,6 +96,16 @@ Each of these changes with the day, so a street that the player knows still hold
 - Up to 5 idle food nodes show near the player. The game takes the 10 nearest food spots within 1.5 km, and the date selects which of them hold food. The date also selects the dish.
 - A food spot gives one node in a day. After the creatures bring its food home, the spot stays empty until the next day.
 - A node with creatures on the way stays on the map, wherever the player goes.
+- **Food tiers**, added 2026-12-07: the XP of a dish sets the creature power that a trip needs. A creature has 5 power for each level, and a node takes 2 creatures at most. `foodPowerRequirement()` in `src/data/foods.ts` holds the table.
+
+  | Tier | XP | Power | Dishes |
+  |---|---|---|---|
+  | Snack | 10 | 5 | Curry Bun, Kacang Puteh, Ice Cream Sandwich, Muah Chee, Kueh Tutu |
+  | Basic | 20 | 8 | Kaya Toast, Roti Prata, Popiah, and 7 more |
+  | Main | 35 | 10 | Nasi Lemak, Chicken Rice, Laksa, and 8 more |
+  | Premium | 50 | 14 | Chilli Crab, Durian Pengat |
+
+  A snack is the only food that one level 1 creature gets alone. Before this change, the Basic tier needed 6 power, so it needed the same team as the Main tier.
 - **The creatures bring the food home by themselves.** When a food trip ends, the food goes to the pantry and the creatures get its XP, with no tap on the map. One reward screen shows every food that came home together. A trip that ended while the app was closed pays out when the app opens. Before 2026-11-29, the player had to tap the node and then Collect. `collectReturnedFood()` in `src/lib/profile.ts` holds the rule. Shrines and squad expeditions still need a tap.
 - Without a GPS fix, the middle of the map takes the place of the player.
 - 85% of the bus stops in Singapore have a POI or a food spot within 400 m.
