@@ -463,6 +463,40 @@ const DISHES: Record<string, (k: Kit, rng: () => number, THREE: Three) => void> 
     k.cyl(0.04, 0.05, 0.15, 0x6b4423, [c[0], c[1] + 0.52, c[2]], [0, 0, 0], 6)
   },
 
+  // Three glazed mid-joint wings with char marks, calamansi halves, and chilli dip.
+  bbq_chicken_wing(k, rng) {
+    const y = k.plate()
+    for (const [x, z, ry] of [[-0.3, -0.25, 0.4], [0.15, -0.05, -0.3], [-0.12, 0.35, 0.9]] as const) {
+      k.sphere(0.17, 0xa4501c, [x, y + 0.1, z], [2.2, 0.8, 1], [0, ry, 0])
+      for (let i = 0; i < 5; i++) {
+        const d = (rng() - 0.5) * 0.5
+        k.sphere(0.035, 0x3b1d0c, [x + Math.cos(ry) * d, y + 0.22, z - Math.sin(ry) * d], [1.6, 0.3, 0.8], [0, ry, 0])
+      }
+    }
+    k.lime([0.55, y + 0.02, 0.45])
+    k.lime([0.72, y + 0.02, 0.15])
+    k.cyl(0.16, 0.12, 0.07, 0xf1f5f9, [0.5, y + 0.04, -0.5])
+    k.cyl(0.14, 0.14, 0.01, 0xdc2626, [0.5, y + 0.08, -0.5])
+  },
+
+  // Rice cakes in yellow vegetable curry, with long beans, tofu, egg, and sambal.
+  lontong(k, rng) {
+    const { y, r } = k.bowl({ fill: 0xe8b84a, color: 0xf1f5f9 })
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + rng() * 0.5
+      const d = r * (0.2 + rng() * 0.35)
+      k.box(0.2, 0.16, 0.2, 0xf4f1e6, [Math.cos(a) * d - 0.1, y + 0.04, Math.sin(a) * d], [rng() * 0.3, rng() * 3, 0])
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = rng() * Math.PI * 2
+      k.cyl(0.025, 0.025, 0.25, 0x4d7c0f, [Math.cos(a) * r * 0.55, y + 0.03, Math.sin(a) * r * 0.55], [Math.PI / 2, 0, a], 6)
+    }
+    k.box(0.16, 0.12, 0.16, 0xd6a35c, [-0.35, y + 0.04, -0.3], [0, 0.5, 0])
+    k.eggHalf([0.3, y, -0.25])
+    k.dome(0.09, 0xb91c1c, [0.3, y, 0.3])
+    k.sprinkle(10, 0xa16207, -0.1, 0.1, 0.25, y + 0.1, 0.03)
+  },
+
   // A whole bun with sesame, and a half that shows the curry potato filling.
   curry_bun(k, rng) {
     const y = k.plate()

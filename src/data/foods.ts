@@ -13,7 +13,7 @@ export const FOODS: FoodDef[] = [
   { id: 'ban_mian',        name: 'Ban Mian',          emoji: '🍜', xp: 35 },
   { id: 'char_kway_teow',  name: 'Char Kway Teow',   emoji: '🥘', xp: 35 },
   { id: 'laksa',           name: 'Laksa',             emoji: '🍲', xp: 35 },
-  { id: 'satay',           name: 'Satay',             emoji: '🍢', xp: 35 },
+  { id: 'satay',           name: 'Satay',             emoji: '🍢', xp: 20 },
   { id: 'roti_prata',      name: 'Roti Prata',        emoji: '🫓', xp: 20 },
   { id: 'chilli_crab',     name: 'Chilli Crab',       emoji: '🦀', xp: 50 },
   { id: 'bak_kut_teh',     name: 'Bak Kut Teh',       emoji: '🫕', xp: 35 },
@@ -34,6 +34,8 @@ export const FOODS: FoodDef[] = [
   { id: 'ice_cream_sandwich', name: 'Ice Cream Sandwich', emoji: '🍦', xp: 10 },
   { id: 'muah_chee',       name: 'Muah Chee',         emoji: '🍡', xp: 10 },
   { id: 'kueh_tutu',       name: 'Kueh Tutu',         emoji: '🧁', xp: 10 },
+  { id: 'bbq_chicken_wing', name: 'BBQ Chicken Wing', emoji: '🍗', xp: 20 },
+  { id: 'lontong',         name: 'Lontong',           emoji: '🍛', xp: 20 },
 ]
 
 export function getFoodDef(id: string): FoodDef | undefined {
@@ -57,18 +59,19 @@ export function foodPowerRequirement(foodId: string): number {
   return POWER_BY_XP[def.xp] ?? Math.round(def.xp / 3.5)
 }
 
-// How often each dish of a tier comes up, against the other dishes. With 5 snacks,
-// 10 basic, 11 main, and 2 premium dishes, the tiers come up about 42%, 31%, 23%,
-// and 4% of the time.
-const WEIGHT_BY_XP: Record<number, number> = { [SNACK_XP]: 8, 20: 3, 35: 2, 50: 2 }
-const foodWeight = (f: FoodDef) => WEIGHT_BY_XP[f.xp] ?? 1
+// The share of picks, out of 100, that go to each tier. The dishes of a tier split
+// its share equally, so a new dish does not make its tier more common.
+const SHARE_BY_XP: Record<number, number> = { [SNACK_XP]: 42, 20: 31, 35: 23, 50: 4 }
+const DISHES_BY_XP = FOODS.reduce<Record<number, number>>((n, f) => ({ ...n, [f.xp]: (n[f.xp] ?? 0) + 1 }), {})
+const foodWeight = (f: FoodDef) => (SHARE_BY_XP[f.xp] ?? 1) / DISHES_BY_XP[f.xp]
 const TOTAL_WEIGHT = FOODS.reduce((sum, f) => sum + foodWeight(f), 0)
+const ROLL_STEPS = 1 << 20
 
 // A weighted dish for a whole number, such as a hash. The same number gives the
 // same dish, so a hash of the date gives every player the same food.
 export function pickFood(roll: number, pool: FoodDef[] = FOODS): FoodDef {
   const total = pool === FOODS ? TOTAL_WEIGHT : pool.reduce((sum, f) => sum + foodWeight(f), 0)
-  let r = Math.abs(Math.floor(roll)) % total
+  let r = ((Math.abs(Math.floor(roll)) % ROLL_STEPS) / ROLL_STEPS) * total
   for (const f of pool) {
     r -= foodWeight(f)
     if (r < 0) return f

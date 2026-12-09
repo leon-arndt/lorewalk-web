@@ -98,15 +98,15 @@ Each of these changes with the day, so a street that the player knows still hold
 - A node with creatures on the way stays on the map, wherever the player goes.
 - **Food tiers**, added 2026-12-07: the XP of a dish sets the creature power that a trip needs. A creature has 5 power for each level, and a node takes 2 creatures at most. `foodPowerRequirement()` in `src/data/foods.ts` holds the table.
 
-  | Tier | XP | Power | Weight of a dish | Share | Dishes |
-  |---|---|---|---|---|---|
-  | Snack | 10 | 5 | 8 | 42% | Curry Bun, Kacang Puteh, Ice Cream Sandwich, Muah Chee, Kueh Tutu |
-  | Basic | 20 | 8 | 3 | 31% | Kaya Toast, Roti Prata, Popiah, and 7 more |
-  | Main | 35 | 10 | 2 | 23% | Nasi Lemak, Chicken Rice, Laksa, and 8 more |
-  | Premium | 50 | 14 | 2 | 4% | Chilli Crab, Durian Pengat |
+  | Tier | XP | Power | Share | Dishes |
+  |---|---|---|---|---|
+  | Snack | 10 | 5 | 42% | Curry Bun, Kacang Puteh, Ice Cream Sandwich, Muah Chee, Kueh Tutu |
+  | Basic | 20 | 8 | 31% | Kaya Toast, Roti Prata, Satay, BBQ Chicken Wing, Lontong, and 8 more |
+  | Main | 35 | 10 | 23% | Nasi Lemak, Chicken Rice, Mee Rebus, Laksa, and 6 more |
+  | Premium | 50 | 14 | 4% | Chilli Crab, Durian Pengat |
 
-  A snack is the only food that one level 1 creature gets alone. Before this change, the Basic tier needed 6 power, so it needed the same team as the Main tier.
-- **Food weights**, added 2026-12-08: the hash of the date picks a dish by its weight, not with an equal chance for each dish. Low tier food is common and premium food is rare. The weights apply to a food node, a daily find, and the streak chest. `pickFood()` in `src/data/foods.ts` holds the weights. The "Share" column shows how often a tier comes up.
+  A snack is the only food that one level 1 creature gets alone. Before this change, the Basic tier needed 6 power, so it needed the same team as the Main tier. On 2026-12-09, Satay moved from Main to Basic.
+- **Food weights**, added 2026-12-08: the hash of the date picks a dish by weight, not with an equal chance for each dish. Low tier food is common and premium food is rare. The weights apply to a food node, a daily find, and the streak chest. `pickFood()` in `src/data/foods.ts` holds them. The "Share" column shows how often a tier comes up. The dishes of a tier split the share of the tier equally, so a new dish does not make its tier more common. Before 2026-12-09, each dish had a fixed weight, and a tier with more dishes came up more often.
 - **A snack for a new player**: a new player can have creatures that clear only a snack, such as the starter creature alone. If no idle node near this player holds a snack, the nearest idle node becomes a snack. The rule stops when the two strongest creatures together clear a Basic dish. `onlySnacksInReach()` in `src/lib/profile.ts` holds the test.
 - **The creatures bring the food home by themselves.** When a food trip ends, the food goes to the pantry and the creatures get its XP, with no tap on the map. One reward screen shows every food that came home together. A trip that ended while the app was closed pays out when the app opens. Before 2026-11-29, the player had to tap the node and then Collect. `collectReturnedFood()` in `src/lib/profile.ts` holds the rule. Shrines and squad expeditions still need a tap.
 - Without a GPS fix, the middle of the map takes the place of the player.
