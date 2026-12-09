@@ -58,7 +58,7 @@ const VISITED_COLOR = 0x4ade80
 const TEMPORARY_COLOR = 0xa855f7
 
 // Constant apparent size across zoom levels (same trick as companion characters).
-const PIN_SCALE = 2.8
+const PIN_SCALE = 3.2
 const SIZE_REF_ZOOM = 20
 const SIZE_COMP_MAX = 512
 // Above this zoom the pins grow on screen at half the rate of the map. At a

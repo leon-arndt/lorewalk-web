@@ -92,7 +92,7 @@ export interface MapViewState {
   zoom: number
 }
 
-const PIN_SCALE: Record<string, number> = { landmark: 1, marker: 0.62, spot: 0.5 }
+const PIN_SCALE: Record<string, number> = { landmark: 1, marker: 0.7, spot: 0.58 }
 
 function toPinSpec(p: Poi, visited: Set<string>) {
   return {
