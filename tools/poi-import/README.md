@@ -1,6 +1,6 @@
 # POI import
 
-`build_places.py` builds `public/pois/sg-places.json`, the file that holds every imported place of the game. The 117 curated landmarks are not in the file. They stay in `src/data/singapore-pois.ts`.
+`build_places.py` builds `public/pois/sg-places.json`, the file that holds every imported place of the game. The 148 curated landmarks are not in the file. They stay in `src/data/singapore-pois.ts`.
 
 ## Run
 

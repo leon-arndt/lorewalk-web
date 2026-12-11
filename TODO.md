@@ -6,7 +6,6 @@
   - Remaining steps:
     1. Read `public/pois/sg-places.json` and remove what does not fit. The import filters are heuristics.
     2. Test on a phone outdoors. Check the frame rate with 160 small pins, the pickup of a find at 50 m, and the food nodes while the player walks.
-    3. Run the import again with `--refresh` when the Wikidata query service is back. On 2026-11-27 it refused requests, so this build has no Wikidata descriptions.
   - Still open: the daily finds and the trail chip use emoji and no 3D icon. The achievements count a marker like a landmark, so 100 visits is easier now.
 - **steps**: the code landed on 2026-11-27 and the tests pass. Nobody has run it on a phone yet. The GPS step counter measures each leg from an anchor fix (`src/hooks/useStepCounter.ts`). On Android, `src/lib/health.ts` reads the phone's step count from Health Connect, and `PlayerLocationContext.tsx` takes the higher of the two counts. The "Steps" section of CLAUDE.md explains both sources.
   - Remaining steps, in order:
@@ -76,7 +75,7 @@
 ## Backlog
 
 - **profile saves**: a check-in can stay out of the saved profile. `syncFoodNodes()` and two more updates in `ProfileContext.tsx` save the profile inside a `setProfile` updater. React runs a queued updater again at the next render. If `addVisit()` saves between the two runs, the updater writes the older profile last. The screen then shows the check-in, but the save does not hold it, so a player who closes the app loses it. An e2e test found this on 2026-11-28: a tap on a pin in the first second after the map loads loses the check-in in about 1 of 4 runs. To fix it, move the save out of each updater.
-- **landmark follow-ups**: the 117 landmarks have new positions since 2026-11-27. The position of Pulau Ubin comes from memory, not from a dataset. Check it and the Istana gate on a map. Chinatown Heritage Centre and Dempsey Hill have no Wikipedia article, so they carry no link and show the written description. No landmark sets `premiumOnly`, so the free tier holds every POI.
+- **landmark follow-ups**: the first 117 landmarks have new positions since 2026-11-27. The pins of the 15 park landmarks from 2026-12-11 (sg-118 to sg-148) stand at an edge of the park near a bus stop, from OpenStreetMap. Walk to two of them and check in. The position of Pulau Ubin comes from memory, not from a dataset. Check it and the Istana gate on a map. Chinatown Heritage Centre and Dempsey Hill have no Wikipedia article, so they carry no link and show the written description. No landmark sets `premiumOnly`, so the free tier holds every POI.
 - **cat hats**: test the Party Cat and its party hat in the app, then give the hat to more cats. Add `hat: 'party'` to a `CreatureDef` in `src/data/creatures.ts`. `addCatHat()` in `src/lib/catModel.ts` builds the hat.
 - **haptics**: Settings has a Vibration toggle, but nothing vibrates yet. Call `vibrate()` from `src/lib/haptics.ts` on game events, such as check-in, hatch, and level-up. The function does nothing when the player turns the toggle off. iOS Safari does not vibrate.
 - **vfx**: play particle effects on game events, such as check-in, hatch, and level-up. Call `playMapVfx(id, [lng, lat])` from `src/lib/mapVfx.ts`. The Particle Editor in `tools/vscode-particles/` makes the effects.

@@ -7,21 +7,22 @@ This document records every game design decision for the Lorewalk PWA. Keep it c
 ## POI System
 
 ### Two modes
-- **Offline mode**: the map shows the 117 curated landmarks at once, and needs no GPS. A tap on a pin checks in. This mode serves local development and testing.
+- **Offline mode**: the map shows the 148 curated landmarks at once, and needs no GPS. A tap on a pin checks in. This mode serves local development and testing.
 - **Online mode**: the `get_pois_near` RPC fetches the landmarks from Supabase for the full island. The bundled list shows until the fetch returns rows. The player checks in by GPS.
 - Both modes add the imported places from `public/pois/sg-places.json`. See "POI tiers".
 
 ### POI tiers
-The goal: a player in any part of Singapore finds something to do within a 5-minute walk. A 5-minute walk is about 400 m on foot, or about 300 m in a straight line. The 117 landmarks put only 6% of the bus stops in Singapore within 300 m of a POI. Three tiers fill the map.
+The goal: a player in any part of Singapore finds something to do within a 5-minute walk. A 5-minute walk is about 400 m on foot, or about 300 m in a straight line. The first 117 landmarks put only 6% of the bus stops in Singapore within 300 m of a POI. Three tiers fill the map.
 
 | Tier | What it is | Count | XP | Egg chance | Pin |
 |---|---|---|---|---|---|
-| Landmark | A curated place with a written description | 117 | 5 to 10 | Always | Full size, always on the map |
-| Marker | A small heritage site: an NHB historic site, a national monument, a heritage tree, a memorial, a public artwork, a place with a Wikipedia article, or an NEA hawker centre | About 1,580 | 3 | 35% | 62% of full size |
+| Landmark | A curated place with a written description | 148 | 5 to 10 | Always | Full size, always on the map |
+| Marker | A small heritage site: an NHB historic site, a national monument, a heritage tree, a memorial, a public artwork, a place with a Wikipedia article, or an NEA hawker centre | About 1,550 | 3 | 35% | 62% of full size |
 | Spot | A local place: a park, a garden, a place of worship, a library, a community club, a food court, or a kopitiam | About 1,850 | 2 | 10% | 50% of full size |
 
 - **Coverage**: with all three tiers, 70% of the bus stops have a POI within 300 m, and 80% within 400 m. The daily finds cover the rest. See "Daily Activities".
 - **Pins**: a marker or a spot shows only within 1.3 km of the middle of the screen, and only from zoom 14. The map draws the nearest 160 of them. `poisInView()` in `src/lib/places.ts` holds the rule.
+- **Heartland landmarks**: the first 117 landmarks stood mostly in the city centre, so a player in a housing town had one landmark or none. On 2026-12-11, 31 more landmarks (sg-118 to sg-148) went into towns such as Sengkang, Yishun, Serangoon, and Choa Chu Kang. Every housing town except Tengah now has at least two landmarks. Each one is a known town park, a hawker centre, a place of worship, or a heritage site, so the town gets a mix of types. When a new town grows, give it landmarks too.
 - **Squads**: a squad goes on an expedition to a landmark only. A player cannot claim a marker or a spot. Shrines stand at landmarks only, and only at a Heritage, Religious, or Museums & Arts landmark.
 - **Progress**: a check-in at any tier counts for the streak, the achievements, and the visit history.
 - **Credit**: the panel names the publisher of an imported place, such as "Source: National Heritage Board". A place with a Wikipedia article shows the first lines of the article.

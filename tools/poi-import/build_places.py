@@ -123,10 +123,13 @@ OVERPASS_HOSTS = ("https://overpass-api.de/api/interpreter", "https://overpass.k
 
 def fetch_overpass(query):
     body = urllib.parse.urlencode({"data": query}).encode()
-    # The public servers answer 429, 502, or 504 when they are busy.
+    # The public servers answer 429, 502, or 504 when they are busy. A broken
+    # server can also answer 200 with an HTML error page.
     for attempt in range(6):
         try:
-            return http(OVERPASS_HOSTS[attempt % len(OVERPASS_HOSTS)], data=body)
+            blob = http(OVERPASS_HOSTS[attempt % len(OVERPASS_HOSTS)], data=body)
+            json.loads(blob)
+            return blob
         except Exception as err:
             print("  retry:", err, flush=True)
             time.sleep(10)
@@ -266,6 +269,14 @@ def norm_name(s):
 
 def exact_name(s):
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+def landmark_key(s):
+    # "Bedok Reservoir" and "Bedok Reservoir Park" are one place, and so are
+    # "Zhenghua Park" and "Zhenghua Nature Park", and "Merlion Park" and the
+    # STB page title "Merlion Park, Singapore: Attractions".
+    s = re.sub(r" singapore$", "", exact_name(s.split(":")[0]))
+    return re.sub(r" (nature )?park$", "", s)
 
 
 def slug(s):
@@ -584,7 +595,7 @@ def main():
     landmark_names = set()
     for name, lat, lon in curated_landmarks():
         taken.add(lat, lon, norm_name(name))
-        landmark_names.add(exact_name(name))
+        landmark_names.add(landmark_key(name))
 
     places, seen_ids = [], set()
     print(f"{'source':38} {'raw':>6} {'kept':>6}")
@@ -599,7 +610,7 @@ def main():
             key = norm_name(p["name"])
             # A landmark has its name to itself, at any distance. A source can
             # hold the same place at a wrong position, or at its centroid.
-            if exact_name(p["name"]) in landmark_names:
+            if landmark_key(p["name"]) in landmark_names:
                 continue
             if any(True for _ in taken.near(p["lat"], p["lon"], MERGE_M)):
                 continue
