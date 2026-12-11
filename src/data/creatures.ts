@@ -61,15 +61,19 @@ export const CREATURES: CreatureDef[] = [
   // Singapore critters: the backyard and park animals every Singaporean hears.
   { id: 'cicada',           species: 'Cicada',           emoji: '🦗',   color: 0x4d6b2f, color2: 0x1f2a14, type: 'critter',   rarity: 'common',    poiCategory: 'nature',    body: 'cicada' },
   { id: 'kampung_chicken',  species: 'Kampung Chicken',  emoji: '🐔',   color: 0xb45309, color2: 0x7c2d12, type: 'critter',   rarity: 'common',    poiCategory: 'heritage',  body: 'chicken' },
-  // The Asian koel: the brown, spotted female is common. The black male,
-  // whose call wakes the whole block at dawn, is the rarer find.
-  { id: 'asian_koel_female', species: 'Asian Koel ♀',    emoji: '🐦',   color: 0x7c5a3a, color2: 0xf5f0e1, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'koel' },
+  // The Asian koel, which every Singaporean knows as the uwu bird after its
+  // call. The brown, spotted female is common. The black male, whose call
+  // wakes the whole block at dawn, is the rarer find.
+  { id: 'asian_koel_female', species: 'Uwu-bird ♀',      emoji: '🐦',   color: 0x7c5a3a, color2: 0xf5f0e1, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'koel' },
   { id: 'red_junglefowl',   species: 'Red Junglefowl',   emoji: '🐓',   color: 0xd9631e, color2: 0x14532d, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'chicken' },
-  { id: 'asian_koel_male',  species: 'Asian Koel ♂',     emoji: '🐦',   color: 0x1f2937, color2: 0x1f2937, type: 'critter',   rarity: 'rare',      poiCategory: 'landmark',  body: 'koel' },
+  { id: 'asian_koel_male',  species: 'Uwu-bird ♂',       emoji: '🐦',   color: 0x1f2937, color2: 0x1f2937, type: 'critter',   rarity: 'rare',      poiCategory: 'landmark',  body: 'koel' },
   // The gecko: the cicak chirps on every HDB wall and ceiling. The tokay is
   // the big blue-grey one with orange spots, heard more than seen.
   { id: 'cicak',            species: 'Cicak',            emoji: '🦎',   color: 0xd9c4a6, color2: 0xd9c4a6, type: 'critter',   rarity: 'common',    poiCategory: 'heritage',  body: 'gecko' },
   { id: 'tokay_gecko',      species: 'Tokay Gecko',      emoji: '🦎',   color: 0x7f93ad, color2: 0xf28c38, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'gecko' },
+  // The Malayan water monitor, the big lizard that swims the canals and suns
+  // itself on the banks of Sungei Buloh and the Botanic Gardens.
+  { id: 'water_monitor',    species: 'Water Monitor',    emoji: '🦎',   color: 0x3b3a2c, color2: 0xd8c25e, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'monitor' },
   // The small-clawed otter, the smallest otter in Asia, along the mangroves of
   // Pulau Ubin: darker, with a pale throat.
   { id: 'small_clawed_otter', species: 'Small-clawed Otter', emoji: '🦦', color: 0x4a3428, color2: 0xe0cfb2, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'otter' },

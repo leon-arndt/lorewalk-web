@@ -161,21 +161,26 @@ test.describe('Creatures page', () => {
     const statue = { ...TEST_CREATURE, id: 'old-1', species: 'Stonewarden', emoji: '🗿', poiCategory: 'religious', level: 4 }
     await seedProfile(page, { hatchedCreatures: [statue] })
     await page.goto('/creatures')
-    await expect(page.getByText('Asian Koel ♀')).toBeVisible()
+    await expect(page.getByText('Uwu-bird ♀')).toBeVisible()
     await expect(page.getByText('Stonewarden')).toHaveCount(0)
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile')!).hatchedCreatures[0])
-    expect(saved).toMatchObject({ id: 'old-1', species: 'Asian Koel ♀', level: 4 })
+    expect(saved).toMatchObject({ id: 'old-1', species: 'Uwu-bird ♀', level: 4 })
   })
 
-  test('the koels of the first critter build get their new names', async ({ page }) => {
-    const male = { ...TEST_CREATURE, id: 'k-1', species: 'Asian Koel', emoji: '🐦', poiCategory: 'landmark', level: 2 }
-    const female = { ...TEST_CREATURE, id: 'k-2', species: 'Speckled Koel', emoji: '🐦', poiCategory: 'religious', level: 3 }
-    await seedProfile(page, { hatchedCreatures: [male, female] })
+  test('every older koel name becomes the uwu bird and keeps its level', async ({ page }) => {
+    const koel = (id: string, species: string, level: number) => ({ ...TEST_CREATURE, id, species, emoji: '🐦', poiCategory: 'landmark', level })
+    await seedProfile(page, {
+      hatchedCreatures: [koel('k-1', 'Asian Koel', 2), koel('k-2', 'Speckled Koel', 3), koel('k-3', 'Asian Koel ♂', 4), koel('k-4', 'Asian Koel ♀', 5)],
+    })
     await page.goto('/creatures')
+    await expect(page.getByText('Uwu-bird ♂')).toHaveCount(2)
+    await expect(page.getByText(/Koel/)).toHaveCount(0)
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile')!).hatchedCreatures)
     expect(saved).toMatchObject([
-      { id: 'k-1', species: 'Asian Koel ♂', level: 2 },
-      { id: 'k-2', species: 'Asian Koel ♀', level: 3 },
+      { id: 'k-1', species: 'Uwu-bird ♂', level: 2 },
+      { id: 'k-2', species: 'Uwu-bird ♀', level: 3 },
+      { id: 'k-3', species: 'Uwu-bird ♂', level: 4 },
+      { id: 'k-4', species: 'Uwu-bird ♀', level: 5 },
     ])
   })
 

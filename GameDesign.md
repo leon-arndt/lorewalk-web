@@ -186,12 +186,13 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 |---|---|---|---|
 | Cicada | cicada | Nature | Common |
 | Kampung Chicken | chicken | Heritage | Common |
-| Asian Koel ♀ (brown and spotted) | koel | Landmark | Common |
+| Uwu-bird ♀, the Asian koel (brown and spotted) | koel | Landmark | Common |
 | Red Junglefowl | chicken | Nature | Rare |
-| Asian Koel ♂ (black, with a red eye) | koel | Landmark | Rare |
+| Uwu-bird ♂, the Asian koel (black, with a red eye) | koel | Landmark | Rare |
 | Emperor Cicada | cicada | Nature | Epic |
 | Cicak, the house gecko on every HDB wall | gecko | Heritage | Common |
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
+| Water Monitor, the Malayan water monitor of Sungei Buloh and the canals (dark, with bands of pale yellow spots) | monitor | Nature | Rare |
 | Javan Myna (black, with white wing patches) | myna | Food | Common |
 | Common Myna (brown, with white wing patches) | myna | Food | Rare |
 | Tree Sparrow (Eurasian tree sparrow, with a chestnut cap and a black cheek spot) | sparrow | Food | Common |
@@ -205,7 +206,7 @@ A species can hatch in more than one category: `alsoIn` in `src/data/creatures.t
 
 **Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category.
 
-A critter has its own procedural model in `src/lib/animalModels.ts`. The cats share the rigged cat model. The first critter build named the male koel "Asian Koel" and the female "Speckled Koel". `normalizeProfile()` renames both.
+A critter has its own procedural model in `src/lib/animalModels.ts`. The cats share the rigged cat model. The first critter build named the male koel "Asian Koel" and the female "Speckled Koel". The next build named them "Asian Koel ♂" and "Asian Koel ♀". On 2026-12-11 the koels took the name "Uwu-bird", after the call. Many players do not know the official name, but every Singaporean knows the uwu bird. `normalizeProfile()` renames all four older names, and the creature keeps its level and XP.
 
 An older roster held species such as the Stonewarden (a statue) and the Luminary. `normalizeProfile()` turns each creature of a species that no longer exists into the critter of its POI category, and the creature keeps its level and XP. The four legendaries (Merlion, Stone Lion, White Tiger, Singa) are gone as well. None of them could hatch.
 

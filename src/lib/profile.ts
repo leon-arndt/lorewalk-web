@@ -652,18 +652,21 @@ const STORAGE_KEY = 'lorewalk_profile'
 // its id, level, XP, nickname, and shine.
 const RETIRED_SPECIES_TO: Record<string, string> = {
   heritage: 'Kampung Chicken',
-  landmark: 'Asian Koel ♀',
-  arts: 'Asian Koel ♀',
-  religious: 'Asian Koel ♀',
+  landmark: 'Uwu-bird ♀',
+  arts: 'Uwu-bird ♀',
+  religious: 'Uwu-bird ♀',
   nature: 'Cicada',
   food: 'Javan Myna',
 }
 
 // Species that only changed their name. The first critter build called the
-// black male koel "Asian Koel" and the brown female "Speckled Koel".
+// black male koel "Asian Koel" and the brown female "Speckled Koel". On
+// 2026-12-11 the koels took the name that Singaporeans use: the uwu bird.
 const RENAMED_SPECIES: Record<string, string> = {
-  'Asian Koel': 'Asian Koel ♂',
-  'Speckled Koel': 'Asian Koel ♀',
+  'Asian Koel': 'Uwu-bird ♂',
+  'Speckled Koel': 'Uwu-bird ♀',
+  'Asian Koel ♂': 'Uwu-bird ♂',
+  'Asian Koel ♀': 'Uwu-bird ♀',
 }
 
 function migrateRetiredSpecies(c: HatchedCreature): HatchedCreature {
