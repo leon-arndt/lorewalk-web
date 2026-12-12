@@ -88,11 +88,16 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
       const stored = raw ? (JSON.parse(raw) as StoredState) : null
-      if (stored && stored.date !== day) {
+      // A cached fix from before the stored day must not wipe today's count.
+      if (stored && stored.date > day) return
+      if (stored && stored.date < day) {
         // New day: zero the visible count and forget the anchor so the first
         // post-midnight move measures from here, not across the day boundary.
+        // Save the new day at once: without it, every later fix still saw the
+        // old date, reset the anchor again, and no step counted all day.
         base = { steps: 0, distanceM: 0 }
         setState(base)
+        save(base, day)
         anchorRef.current = null
         recentRef.current = []
       }
@@ -104,6 +109,9 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
 
     const recent = recentRef.current.filter((p) => position.timestamp - p.timestamp <= SPEED_WINDOW_MS)
     const previous = recent[recent.length - 1]
+    // A repeated or out-of-order fix has no time span, so its speed reads as
+    // infinite and reset the leg like a ride. Skip it.
+    if (previous && position.timestamp <= previous.timestamp) return
     recent.push(position)
     recentRef.current = recent
 
@@ -116,7 +124,7 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
     const oldest = recent[0]
     const from = position.timestamp - oldest.timestamp >= SPEED_MIN_SPAN_MS ? oldest : previous
     const dt = from ? (position.timestamp - from.timestamp) / 1000 : 0
-    const speed = position.speed ?? (from ? (dt > 0 ? metres(from, position) / dt : Infinity) : 0)
+    const speed = position.speed ?? (from ? metres(from, position) / dt : 0)
     if (speed > MAX_WALK_SPEED_MS) {
       // The ride ends here for the speed too, so the first walk after it counts.
       anchorRef.current = position

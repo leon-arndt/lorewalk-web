@@ -228,6 +228,7 @@ A player who signs in with Google gets a cloud save. `localStorage` stays the wo
 The step count has two sources. `PlayerLocationContext.tsx` takes the higher one, so no step counts two times.
 
 - **GPS**: `useStepCounter.ts` estimates steps from GPS distance while the app is open. A leg runs from an anchor fix to the first fix that clears the accuracy of both fixes. A phone reports about one fix each second, and a walker moves 1.4 m in that time. A leg between two neighbor fixes therefore never clears the floor, so do not measure from the previous fix.
+- **New day**: the `lorewalk.steps` key holds the count and its date. The first fix of a new day saves the new date at once. Before 2026-12-12 it did not, so each later fix reset the leg again, and no GPS step counted after the first day. A fix with an earlier date or an earlier time than the fix before it changes nothing.
 - **Vehicle**: a fix above 15 km/h starts the leg again and counts nothing. The speed comes from the phone. If the phone gives none, the hook uses the fixes of the last 20 seconds.
 - **Health Connect**: on Android, `src/lib/health.ts` reads the steps that the phone records, also while the app is closed. The app reads them when it opens, when it comes back to the foreground, and one time each minute. No code runs in the background.
 - **Plugin load**: do not return a Capacitor plugin from an `async` function. The plugin answers every property, `then` included, so the promise never settles. `health.ts` takes the plugin out of the module at each call.
@@ -391,7 +392,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - The suite covers the map render and nav routing, egg hatching, the pantry and feeding, dev cheats, squad management, expedition dispatch, and the shrine system.
 - `e2e/places.spec.ts` covers the imported places: food nodes at food spots, a daily find, rain finds, a check-in at a marker, a check-in at a hawker centre, and the trail of the week. It sets the sky with `_ambience()`, so it does not depend on the real weather.
 - `e2e/categories.spec.ts` covers the move of an older save from the Museum category to Museums & Arts.
-- `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. `e2e/steps-speed.spec.ts` covers the vehicle limit.
+- `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. It also covers a walk on the day after the last stored count. `e2e/steps-speed.spec.ts` covers the vehicle limit.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.
 - `e2e/music.spec.ts` covers the music stop in the background and the mute switch in Settings.
 - `e2e/step-tokens.spec.ts` covers the Monthly Step Goal and the Step Tokens: a month that counts only with Premium, the claim, the limit of one token each month, and the ladder after 12 months. It claims offline in the dev build, so it does not cover the `record_step_goal` and `claim_step_token` RPCs.

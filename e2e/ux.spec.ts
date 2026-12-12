@@ -68,6 +68,25 @@ test('the step counter counts a walk that arrives as one fix after another', asy
   expect(steps).toBeLessThanOrEqual(36)
 })
 
+test('the step counter counts on the day after the last count', async ({ page, context }) => {
+  // The count of an earlier day is in storage. The new day once reset the leg
+  // at every fix and never saved the date, so no step counted all day.
+  await page.addInitScript(() => {
+    localStorage.setItem('lorewalk.steps', JSON.stringify({ steps: 4000, distanceM: 3048, date: '2020-01-01' }))
+  })
+  await open(page, '/profile')
+  await page.waitForTimeout(500)
+  const metresPerDegree = 110_574
+  for (let i = 1; i <= 18; i++) {
+    await context.setGeolocation({ latitude: HERE.latitude + (i * 1.5) / metresPerDegree, longitude: HERE.longitude, accuracy: 5 })
+    await page.waitForTimeout(500)
+  }
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk.steps')!))
+  expect(stored.date).not.toBe('2020-01-01')
+  expect(stored.steps).toBeGreaterThanOrEqual(20)
+  expect(stored.steps).toBeLessThanOrEqual(36)
+})
+
 test('the character designer shows every tab without a sideways scroll', async ({ page }) => {
   await open(page, '/customize')
   const tabs = page.getByRole('tablist')
