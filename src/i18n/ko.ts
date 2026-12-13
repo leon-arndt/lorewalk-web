@@ -241,6 +241,8 @@ export const ko: Translations = {
   creature_hatched_from: '{place}에서',
   creature_found_at: '{place}에서 발견',
   creature_drag_food: '먹이를 생물에게 드래그하세요',
+  creature_about_hornbill: '동양얼룩코뿔새(Anthracoceros albirostris)입니다. 1800년대에 싱가포르에서 사라졌다가 1994년에 풀라우 우빈으로 돌아왔습니다. 둥지 상자 덕분에 퍼져서 지금은 섬 곳곳의 공원과 주택가에도 나타납니다. 부리 위의 커다란 투구는 속이 비어 있어 가볍습니다. 많은 사람이 투칸이라고 부르지만, 투칸은 아메리카 대륙에만 삽니다.',
+  creature_about_green_parrot: '긴꼬리앵무(Psittacula longicauda)는 싱가포르 토종 앵무새입니다. 해 질 녘이면 시끄러운 무리가 도시 위를 날아 높은 나무에서 함께 잠을 잡니다. 수컷은 장밋빛 뺨, 검은 턱줄, 빨간 윗부리를 가졌습니다. 꼬리가 몸보다 길 때도 있습니다.',
 
   weekly_walk_button: '파티 워크',
   weekly_walk_locked: '레벨 {level}에 해제',

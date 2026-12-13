@@ -1,4 +1,5 @@
 import type { AnimalBody } from '@/lib/animalModels'
+import type { Translations } from '@/i18n/types'
 
 // 'mythic' has no species left, but old saves can still hold one.
 export type CreatureType = 'stray' | 'community' | 'wild' | 'critter' | 'mythic'
@@ -21,6 +22,8 @@ export interface CreatureDef {
   color2?: number
   /** More POI categories whose eggs can hatch this species, next to poiCategory. */
   alsoIn?: string[]
+  /** A short field-guide text for the detail view: the real species and its story. */
+  about?: keyof Translations
 }
 
 export type CatHat = 'party' | 'sunglasses' | 'beads' | 'eyepatch' | 'bobtail' | 'kaya_toast' | 'teh_tarik' | 'brochure'
@@ -77,11 +80,12 @@ export const CREATURES: CreatureDef[] = [
   // The small-clawed otter, the smallest otter in Asia, along the mangroves of
   // Pulau Ubin: darker, with a pale throat.
   { id: 'small_clawed_otter', species: 'Small-clawed Otter', emoji: '🦦', color: 0x4a3428, color2: 0xe0cfb2, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'otter' },
-  // The long-tailed parakeet, the green parrot that flocks over the rain trees
-  // of the city, and the oriental pied hornbill, the big black-and-white bird
-  // with the ivory casque that many Singaporeans call a toucan.
-  { id: 'long_tailed_parakeet', species: 'Long-tailed Parakeet', emoji: '🦜', color: 0x4c9a2a, color2: 0x2f8f8a, type: 'critter', rarity: 'common',    poiCategory: 'landmark',  body: 'parakeet' },
-  { id: 'pied_hornbill',    species: 'Oriental Pied Hornbill', emoji: '🐦', color: 0x1c1c1f, color2: 0xf5f2ea, type: 'critter', rarity: 'epic',  poiCategory: 'nature',    body: 'hornbill', alsoIn: ['landmark'] },
+  // The Green Parrot is the long-tailed parakeet that flocks over the rain trees
+  // of the city. The Hornbill is the oriental pied hornbill, the big black-and-white
+  // bird with the ivory casque that many Singaporeans call a toucan. The `about`
+  // text names the real species.
+  { id: 'long_tailed_parakeet', species: 'Green Parrot', emoji: '🦜', color: 0x4c9a2a, color2: 0x2f8f8a, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'parakeet', about: 'creature_about_green_parrot' },
+  { id: 'pied_hornbill',    species: 'Hornbill',         emoji: '🐦',   color: 0x1c1c1f, color2: 0xf5f2ea, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'hornbill', alsoIn: ['landmark'], about: 'creature_about_hornbill' },
   { id: 'emperor_cicada',  species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
   // The rarer finds of each type, so that every type can hatch every tier.

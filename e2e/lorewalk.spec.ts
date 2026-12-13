@@ -157,6 +157,13 @@ test.describe('Creatures page', () => {
     await expect(page.getByText('Kaya Toast').last()).toBeVisible()
   })
 
+  test('the detail view of the Hornbill names its real species', async ({ page }) => {
+    await seedProfile(page, { hatchedCreatures: [{ ...TEST_CREATURE, species: 'Hornbill', emoji: '🐦', poiCategory: 'nature' }] })
+    await page.goto('/creatures')
+    await page.getByText('Hornbill').click()
+    await expect(page.getByText(/The Oriental Pied Hornbill \(Anthracoceros albirostris\)/)).toBeVisible()
+  })
+
   test('a creature of a retired species becomes a Singapore critter and keeps its level', async ({ page }) => {
     const statue = { ...TEST_CREATURE, id: 'old-1', species: 'Stonewarden', emoji: '🗿', poiCategory: 'religious', level: 4 }
     await seedProfile(page, { hatchedCreatures: [statue] })

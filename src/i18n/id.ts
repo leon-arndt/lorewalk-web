@@ -241,6 +241,8 @@ export const id: Translations = {
   creature_hatched_from: 'Dari {place}',
   creature_found_at: 'Ditemukan di {place}',
   creature_drag_food: 'Seret makanan ke makhluk',
+  creature_about_hornbill: 'Kangkareng Perut-putih (Anthracoceros albirostris). Burung ini hilang dari Singapura pada abad ke-19 dan kembali ke Pulau Ubin pada 1994. Kotak sarang membantunya menyebar, dan kini ia mengunjungi taman dan permukiman di seluruh pulau. Tanduk besar di paruhnya berongga dan ringan. Banyak orang menyebutnya tukan, padahal tukan hanya hidup di benua Amerika.',
+  creature_about_green_parrot: 'Betet Ekor-panjang (Psittacula longicauda), burung paruh bengkok asli Singapura. Saat senja, kawanan yang berisik terbang di atas kota dan tidur bersama di pohon-pohon tinggi. Burung jantan punya pipi merah muda, garis hitam di dagu, dan paruh atas merah. Ekornya bisa lebih panjang dari tubuhnya.',
 
   weekly_walk_button: 'Party Walk',
   weekly_walk_locked: 'Terbuka di level {level}',

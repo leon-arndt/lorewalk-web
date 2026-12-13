@@ -241,6 +241,8 @@ export const en: Translations = {
   creature_hatched_from: 'From {place}',
   creature_found_at: 'Found at {place}',
   creature_drag_food: 'Drag a food onto the creature',
+  creature_about_hornbill: 'The Oriental Pied Hornbill (Anthracoceros albirostris). It vanished from Singapore in the 1800s and came back to Pulau Ubin in 1994. Nest boxes helped it spread, and it now visits parks and estates across the island. The big casque on its bill is hollow and light. Many people call it a toucan, but toucans live only in the Americas.',
+  creature_about_green_parrot: 'The Long-tailed Parakeet (Psittacula longicauda), a parrot native to Singapore. Noisy flocks fly over the city at dusk and sleep together in tall trees. The male has a rose-pink cheek, a black chin stripe, and a red upper bill. Its tail can be longer than its body.',
 
   weekly_walk_button: 'Weekly Walk',
   weekly_walk_locked: 'Unlocks at level {level}',

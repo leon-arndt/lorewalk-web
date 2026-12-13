@@ -241,6 +241,8 @@ export const zh: Translations = {
   creature_hatched_from: '来自{place}',
   creature_found_at: '发现于{place}',
   creature_drag_food: '将食物拖到生物身上',
+  creature_about_hornbill: '冠斑犀鸟（Anthracoceros albirostris）。它在19世纪从新加坡消失，1994年重返乌敏岛。人工巢箱帮助它们繁衍，如今在全岛的公园和组屋区都能见到。它喙上的大盔突是空心的，很轻。很多人叫它巨嘴鸟，但巨嘴鸟只生活在美洲。',
+  creature_about_green_parrot: '长尾鹦鹉（Psittacula longicauda）是新加坡本土的鹦鹉。黄昏时，吵闹的鸟群飞过城市，在高大的树上一起过夜。雄鸟有玫瑰色的脸颊、黑色的颏纹和红色的上喙。它的尾巴可以比身体还长。',
 
   weekly_walk_button: '每周漫步',
   weekly_walk_locked: '{level} 级解锁',

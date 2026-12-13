@@ -241,6 +241,8 @@ export const de: Translations = {
   creature_hatched_from: 'Von {place}',
   creature_found_at: 'Gefunden bei {place}',
   creature_drag_food: 'Ziehe ein Futter auf das Wesen',
+  creature_about_hornbill: 'Der Orienthornvogel (Anthracoceros albirostris). Im 19. Jahrhundert verschwand er aus Singapur, 1994 kehrte er nach Pulau Ubin zurück. Nistkästen halfen ihm, sich auszubreiten, und heute besucht er Parks und Wohnviertel auf der ganzen Insel. Der große Aufsatz auf seinem Schnabel ist hohl und leicht. Viele nennen ihn Tukan, aber Tukane leben nur in Amerika.',
+  creature_about_green_parrot: 'Der Langschwanzsittich (Psittacula longicauda), ein Papagei, der in Singapur heimisch ist. In der Dämmerung fliegen laute Schwärme über die Stadt und schlafen gemeinsam in hohen Bäumen. Das Männchen hat eine rosa Wange, einen schwarzen Kinnstreif und einen roten Oberschnabel. Sein Schwanz kann länger sein als sein Körper.',
 
   weekly_walk_button: 'Party-Walk',
   weekly_walk_locked: 'Ab Level {level} freigeschaltet',

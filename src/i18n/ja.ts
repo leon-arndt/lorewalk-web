@@ -241,6 +241,8 @@ export const ja: Translations = {
   creature_hatched_from: '{place}から',
   creature_found_at: '{place}で発見',
   creature_drag_food: '食べ物をクリーチャーにドラッグ',
+  creature_about_hornbill: 'キタカササギサイチョウ（Anthracoceros albirostris）。1800年代にシンガポールから姿を消しましたが、1994年にプラウ・ウビンに戻ってきました。巣箱のおかげで数が増え、今では島中の公園や団地にも現れます。くちばしの上の大きな突起（カスク）は中が空洞で軽いです。オオハシと呼ぶ人も多いですが、オオハシはアメリカ大陸にしかいません。',
+  creature_about_green_parrot: '尾の長いホンセイインコの仲間（Psittacula longicauda）で、シンガポール在来のインコです。夕方になるとにぎやかな群れが街の上を飛び、高い木で一緒に眠ります。オスはバラ色のほお、黒いあごの線、赤い上くちばしを持っています。尾は体より長いこともあります。',
 
   weekly_walk_button: 'パーティーウォーク',
   weekly_walk_locked: 'レベル{level}で解放',

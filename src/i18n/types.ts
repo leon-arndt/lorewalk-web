@@ -239,6 +239,8 @@ export interface Translations {
   creature_hatched_from: string
   creature_found_at: string
   creature_drag_food: string
+  creature_about_hornbill: string
+  creature_about_green_parrot: string
 
   weekly_walk_button: string
   weekly_walk_locked: string

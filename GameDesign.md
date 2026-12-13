@@ -190,8 +190,8 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 | Uwu-bird ♀, the Asian koel (brown and spotted) | koel | Landmark | Common |
 | Red Junglefowl | chicken | Nature | Rare |
 | Uwu-bird ♂, the Asian koel (black, with a red eye) | koel | Landmark | Rare |
-| Long-tailed Parakeet, the green parrot that flocks over the rain trees (green, with a rose cheek, a red bill, and a long blue-green tail) | parakeet | Landmark | Common |
-| Oriental Pied Hornbill, the bird that many Singaporeans call a toucan (black and white, with an ivory bill and a yellow casque) | hornbill | Nature, and Landmark too | Epic |
+| Green Parrot, the long-tailed parakeet that flocks over the rain trees (green, with a rose cheek, a red bill, and a long blue-green tail) | parakeet | Landmark | Common |
+| Hornbill, the oriental pied hornbill that many Singaporeans call a toucan (black and white, with an ivory bill and a yellow casque) | hornbill | Nature, and Landmark too | Epic |
 | Emperor Cicada | cicada | Nature | Epic |
 | Cicak, the house gecko on every HDB wall | gecko | Heritage | Common |
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
@@ -205,9 +205,11 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 
 The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas and the sparrows pick at the trays. A myna or a sparrow hops with both feet together.
 
-A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too. The Oriental Pied Hornbill uses it the other way, so a landmark egg can hatch it too.
+A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too. The Hornbill uses it the other way, so a landmark egg can hatch it too.
 
 **Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category.
+
+A species can carry an `about` text, a short field-guide entry that the detail view shows. The text names the real species and its Latin name, so a short game name such as "Hornbill" or "Green Parrot" still tells the player which bird it is. The Hornbill and the Green Parrot have one. The text is an i18n key, so it needs a translation in each language.
 
 A critter has its own procedural model in `src/lib/animalModels.ts`. The cats share the rigged cat model. The first critter build named the male koel "Asian Koel" and the female "Speckled Koel". The next build named them "Asian Koel ♂" and "Asian Koel ♀". On 2026-12-11 the koels took the name "Uwu-bird", after the call. Many players do not know the official name, but every Singaporean knows the uwu bird. `normalizeProfile()` renames all four older names, and the creature keeps its level and XP.
 

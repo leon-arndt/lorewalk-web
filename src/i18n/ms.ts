@@ -241,6 +241,8 @@ export const ms: Translations = {
   creature_hatched_from: 'Dari {place}',
   creature_found_at: 'Ditemui di {place}',
   creature_drag_food: 'Seret makanan ke atas makhluk',
+  creature_about_hornbill: 'Enggang Kelingking (Anthracoceros albirostris). Burung ini hilang dari Singapura pada tahun 1800-an dan kembali ke Pulau Ubin pada tahun 1994. Kotak sarang membantunya membiak, dan kini ia mengunjungi taman dan kawasan perumahan di seluruh pulau. Topi besar pada paruhnya berongga dan ringan. Ramai orang memanggilnya burung toucan, tetapi toucan hanya hidup di benua Amerika.',
+  creature_about_green_parrot: 'Bayan Nuri (Psittacula longicauda), burung bayan asli Singapura. Pada waktu senja, kawanan yang bising terbang di atas bandar dan tidur bersama di pokok yang tinggi. Burung jantan mempunyai pipi merah jambu, jalur hitam di dagu, dan paruh atas yang merah. Ekornya boleh lebih panjang daripada badannya.',
 
   weekly_walk_button: 'Party Walk',
   weekly_walk_locked: 'Dibuka pada tahap {level}',

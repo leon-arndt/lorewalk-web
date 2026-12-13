@@ -300,6 +300,7 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
   const atCap = creature.level >= 20
   const typeColor = categoryCss(creature.poiCategory)
   const no = CREATURES.findIndex((c) => c.species === creature.species) + 1
+  const about = creatureDefBySpecies(creature.species)?.about
 
   function handleFed(foodItemId: string) {
     const def = getFoodDef(feedQueue.find((f) => f.id === foodItemId)?.foodId ?? '')
@@ -412,6 +413,10 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
           <Mono style={{ display: 'block', marginTop: 10 }}>
             {creature.poiOriginId === STARTER_EGG_ID ? t('creature_from_starter_egg') : t('creature_found_at', { place: creature.poiOriginName })}
           </Mono>
+
+          {about && (
+            <p style={{ margin: '12px 0 0', fontSize: 15, lineHeight: '21px', color: inkSoft }}>{t(about)}</p>
+          )}
 
           <div style={{ borderTop: `1px solid ${line}`, margin: '18px 0' }} />
 
