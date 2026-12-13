@@ -31,7 +31,8 @@ The output mixes OpenStreetMap data with the other sources, so the ODbL applies 
 4. It drops a place within 40 m of a place it already has, and a place with the same name within 500 m. It also drops a place with the exact name of a landmark, at any distance.
 5. It gives each place a tier (`marker` or `spot`), one of the 6 game categories, and its planning area. A hawker centre, a food court, or a kopitiam gets the `food` category. A museum gets the `arts` category. The OpenStreetMap food places go last in the merge, so a coffee shop never takes the place of a temple or a monument.
 6. It writes the food spots: the NEA hawker centres, and the OpenStreetMap food courts, markets, and kopitiams that have a name. A food spot gives food nodes. The same place is also a `food` place in `places`, where the merge kept it.
-7. It writes the anchors for the daily finds: bus stops, playgrounds, and fitness corners, at most one in each 120 m square.
+7. It adds the hand-picked places in `HAND_PICKED`. No source holds them, so somebody checked each one on site. A hand-picked place skips the merge rules, so it can stand near a landmark, and it pushes out no other place. Its id starts with `lw-`.
+8. It writes the anchors for the daily finds: bus stops, playgrounds, and fitness corners, at most one in each 120 m square.
 
 ## Output
 

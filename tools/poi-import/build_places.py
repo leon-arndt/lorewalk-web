@@ -78,7 +78,16 @@ SOURCES = {
     "nea": "National Environment Agency",
     "wd": "Wikidata",
     "osm": "OpenStreetMap contributors",
+    "lw": "Lorewalk",
 }
+
+# Places that no source holds, checked on site. They skip the merge, so one
+# can stand close to a landmark, and they push out no imported place.
+HAND_PICKED = [
+    ("lw-acm-cat-statue", "ACM Cat Statue", 1.29430, 103.84930, "marker", "arts", "artwork", "Museum",
+     "In memory of the cat that adopted this building and became the mascot of the Asian Civilisations "
+     "Museum, 1998-1999. The building is the Peranakan Museum now."),
+]
 
 MERGE_M = 40          # two places closer than this are one place
 SAME_NAME_M = 500     # two places with one name closer than this are one place
@@ -622,6 +631,11 @@ def main():
             places.append(p)
             kept += 1
         print(f"{label:38} {len(batch):6} {kept:6}")
+    for pid, name, lat, lon, tier, category, kind, area, desc in HAND_PICKED:
+        p = place(pid, name, lat, lon, tier, category, kind, "lw", desc=desc)
+        p["area"] = area
+        places.append(p)
+    print(f"{'Hand-picked':38} {len(HAND_PICKED):6} {len(HAND_PICKED):6}")
 
     spots, spot_grid = [], Grid(100)
     for s in food_spots(paths["hawker"], osm):

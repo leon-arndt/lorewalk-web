@@ -11,7 +11,8 @@
   "pa": "People's Association",
   "nea": "National Environment Agency",
   "wd": "Wikidata",
-  "osm": "OpenStreetMap contributors"
+  "osm": "OpenStreetMap contributors",
+  "lw": "Lorewalk"
  },
  "places": [
   {"id":"ht-2001-01","name":"Heritage Tree: Kapok Tree","lat":1.34381,"lon":103.85344,"tier":"marker","category":"nature","kind":"heritage_tree","src":"nparks","area":"Bishan","url":"https://heritagetrees.nparks.gov.sg/ht-2001-01/","desc":"Ceiba pentandra (L.) Gaertn. Found in Braddell Road, at Toa Payoh North Flyover Traffic Island"},
@@ -192,6 +193,7 @@
   {"id":"ht-2023-326","name":"Heritage Tree: Thai Bungor","lat":1.30813,"lon":103.81541,"tier":"marker","category":"nature","kind":"heritage_tree","src":"nparks","area":"Tanglin","url":"https://heritagetrees.nparks.gov.sg/ht-2023-326/","desc":"Lagerstroemia loudonii Teijsm. & Binn. Found in"},
   {"id":"ht-2024-328","name":"Heritage Tree: Common Pulai","lat":1.3456,"lon":103.78688,"tier":"marker","category":"nature","kind":"heritage_tree","src":"nparks","area":"Bukit Panjang","url":"https://heritagetrees.nparks.gov.sg/ht-2024-328/","desc":"Alstonia angustiloba Miq. Found in"},
   {"id":"ht-2024-329","name":"Heritage Tree: Indian Rubber Tree","lat":1.27696,"lon":103.8276,"tier":"marker","category":"nature","kind":"heritage_tree","src":"nparks","area":"Bukit Merah","url":"https://heritagetrees.nparks.gov.sg/ht-2024-329/","desc":"Ficus elastica Roxb. ex Hornem. Found in"},
+  {"id":"lw-acm-cat-statue","name":"ACM Cat Statue","lat":1.2943,"lon":103.8493,"tier":"marker","category":"arts","kind":"artwork","src":"lw","area":"Museum","desc":"In memory of the cat that adopted this building and became the mascot of the Asian Civilisations Museum, 1998-1999. The building is the Peranakan Museum now."},
   {"id":"nea-aljunied-ave-2-blk-117-blk-117-aljunied-market-and-food-centre","name":"Aljunied Ave 2 Blk 117 (Blk 117 Aljunied Market and Food Centre)","lat":1.32065,"lon":103.88702,"tier":"marker","category":"food","kind":"hawker","src":"nea","area":"Geylang","desc":"A hawker centre with 79 cooked food stalls."},
   {"id":"nea-ang-mo-kio-ave-1-blk-226d-kebun-baru-market-and-food-centre","name":"Ang Mo Kio Ave 1 Blk 226D (Kebun Baru Market and Food Centre)","lat":1.3668,"lon":103.83915,"tier":"marker","category":"food","kind":"hawker","src":"nea","area":"Ang Mo Kio","desc":"A hawker centre with 10 cooked food stalls."},
   {"id":"nea-ang-mo-kio-ave-1-blk-341-teck-ghee-court","name":"Ang Mo Kio Ave 1 Blk 341 (Teck Ghee Court)","lat":1.36411,"lon":103.84824,"tier":"marker","category":"food","kind":"hawker","src":"nea","area":"Ang Mo Kio","desc":"A hawker centre with 32 cooked food stalls, open since 1979."},
