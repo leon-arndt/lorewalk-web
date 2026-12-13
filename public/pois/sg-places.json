@@ -1228,7 +1228,7 @@
   {"id":"osm-n6954551292","name":"The Early Days mural","lat":1.28883,"lon":103.84924,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Singapore River"},
   {"id":"osm-n6954896685","name":"Progress and Advancement","lat":1.28481,"lon":103.85148,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Downtown Core"},
   {"id":"osm-n6959407687","name":"Sea of Learning - \"To Inspire\"","lat":1.29651,"lon":103.85031,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Museum"},
-  {"id":"osm-n6959736985","name":"Plaque explaining the restored First Botanic Garden 1822","lat":1.29779,"lon":103.84937,"tier":"marker","category":"heritage","kind":"memorial","src":"osm","area":"Museum"},
+  {"id":"osm-n6959736985","name":"First Botanic Garden","lat":1.29779,"lon":103.84937,"tier":"marker","category":"heritage","kind":"memorial","src":"osm","area":"Museum","desc":"Singapore's first botanic garden, 1822 to 1829. It grew nutmeg, clove, and other spices on 20 hectares, from Fort Canning to Mount Sophia."},
   {"id":"osm-n6961370785","name":"Nine-Dragon Screen","lat":1.30303,"lon":103.85296,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Rochor"},
   {"id":"osm-n6965603688","name":"Waterfall water garden sculpture","lat":1.35685,"lon":103.98914,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Changi"},
   {"id":"osm-n6970801498","name":"B1STRO 8","lat":1.31237,"lon":103.8602,"tier":"spot","category":"food","kind":"food","src":"osm","area":"Kallang"},

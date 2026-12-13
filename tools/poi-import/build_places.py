@@ -81,6 +81,16 @@ SOURCES = {
     "lw": "Lorewalk",
 }
 
+# Fixes to an imported place, checked on site: a clearer name or a description.
+# They apply after the merge, so the merge stays the same, and the id stays.
+CORRECTIONS = {
+    "osm-n6959736985": {
+        "name": "First Botanic Garden",
+        "desc": "Singapore's first botanic garden, 1822 to 1829. It grew nutmeg, clove, and other spices on "
+                "20 hectares, from Fort Canning to Mount Sophia.",
+    },
+}
+
 # Places that no source holds, checked on site. They skip the merge, so one
 # can stand close to a landmark, and they push out no imported place.
 HAND_PICKED = [
@@ -636,6 +646,11 @@ def main():
         p["area"] = area
         places.append(p)
     print(f"{'Hand-picked':38} {len(HAND_PICKED):6} {len(HAND_PICKED):6}")
+    for p in places:
+        fix = CORRECTIONS.get(p["id"])
+        if fix:
+            p.update(place(p["id"], fix.get("name", p["name"]), p["lat"], p["lon"], p["tier"], p["category"], p["kind"],
+                           p["src"], p["url"], fix.get("desc", p["desc"])) | {"area": p["area"]})
 
     spots, spot_grid = [], Grid(100)
     for s in food_spots(paths["hawker"], osm):
