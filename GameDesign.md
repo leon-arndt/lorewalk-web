@@ -190,6 +190,8 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 | Uwu-bird ♀, the Asian koel (brown and spotted) | koel | Landmark | Common |
 | Red Junglefowl | chicken | Nature | Rare |
 | Uwu-bird ♂, the Asian koel (black, with a red eye) | koel | Landmark | Rare |
+| Long-tailed Parakeet, the green parrot that flocks over the rain trees (green, with a rose cheek, a red bill, and a long blue-green tail) | parakeet | Landmark | Common |
+| Oriental Pied Hornbill, the bird that many Singaporeans call a toucan (black and white, with an ivory bill and a yellow casque) | hornbill | Nature, and Landmark too | Epic |
 | Emperor Cicada | cicada | Nature | Epic |
 | Cicak, the house gecko on every HDB wall | gecko | Heritage | Common |
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
@@ -203,7 +205,7 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 
 The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas and the sparrows pick at the trays. A myna or a sparrow hops with both feet together.
 
-A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too.
+A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too. The Oriental Pied Hornbill uses it the other way, so a landmark egg can hatch it too.
 
 **Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category.
 

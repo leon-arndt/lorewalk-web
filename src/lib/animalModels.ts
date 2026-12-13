@@ -3,17 +3,17 @@ import type * as T3 from 'three'
 type Three = typeof T3
 
 // Singapore critters built from three.js shapes: the kampung chicken and the red
-// junglefowl, the Asian koel, the myna, the sparrow, the cicada, the otter, the
-// tortoise, the gecko, and the water monitor. A creature with a `body` in
+// junglefowl, the Asian koel, the myna, the sparrow, the hornbill, the parakeet,
+// the cicada, the otter, the tortoise, the gecko, and the water monitor. A creature with a `body` in
 // data/creatures.ts uses one of these instead of the rigged cat. Each model faces
 // +z, stands on y = 0, and has named parts that animateAnimal() moves:
 // Legs (LegL, LegR, Leg*), wings (WingL, WingR), Head, Tail, and Body.
 
-export type AnimalBody = 'chicken' | 'cicada' | 'koel' | 'myna' | 'sparrow' | 'otter' | 'tortoise' | 'gecko' | 'monitor'
+export type AnimalBody = 'chicken' | 'cicada' | 'koel' | 'myna' | 'sparrow' | 'otter' | 'tortoise' | 'gecko' | 'monitor' | 'hornbill' | 'parakeet'
 
 // Height of each animal next to the cat, which creaturePreview and the map fit
 // to MODEL_FIT_HEIGHT. A real cicada is tiny; this one is toy-sized to read.
-const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, sparrow: 0.5, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26, monitor: 0.34 }
+const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, sparrow: 0.5, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26, monitor: 0.34, hornbill: 0.95, parakeet: 0.7 }
 
 interface Palette { main: number; second: number; shiny: boolean }
 
@@ -624,6 +624,138 @@ function buildMonitor(THREE: Three, p: Palette): T3.Group {
   return g
 }
 
+// The oriental pied hornbill, the "toucan" of Pulau Ubin, Changi, and Punggol:
+// a black bird with a white belly, white tips on a long tail, and a huge ivory
+// bill with a casque on top.
+function buildHornbill(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.45, emissive: p.shiny ? 0xfacc15 : undefined })
+  const white = makeMat(THREE, p.second, { rough: 0.6 })
+  const ivory = makeMat(THREE, 0xf3e6b0, { rough: 0.35 })
+  const yellow = makeMat(THREE, 0xf0c64a, { rough: 0.35 })
+  const legMat = makeMat(THREE, 0x334155)
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  // The hornbill stands low on short legs.
+  body.position.y = -0.12
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.26, 18, 14), main, [0, 0.55, 0])
+  torso.scale.set(0.85, 0.85, 1.3)
+  torso.rotation.x = -0.2
+  body.add(torso)
+  const belly = mesh(THREE, new THREE.SphereGeometry(0.2, 16, 12), white, [0, 0.46, 0.08])
+  belly.scale.set(0.9, 0.7, 1.1)
+  body.add(belly)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.52, -0.3)
+  const feathers = mesh(THREE, new THREE.BoxGeometry(0.18, 0.04, 0.56), main, [0, -0.093, -0.254])
+  feathers.rotation.x = -0.35
+  tail.add(feathers)
+  const tip = mesh(THREE, new THREE.BoxGeometry(0.182, 0.042, 0.14), white, [0, -0.171, -0.47])
+  tip.rotation.x = -0.35
+  tail.add(tip)
+  body.add(tail)
+
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group()
+    wing.name = side < 0 ? 'WingL' : 'WingR'
+    wing.position.set(side * 0.2, 0.58, -0.04)
+    const blade = mesh(THREE, new THREE.SphereGeometry(0.19, 12, 8), main, [0, 0, 0])
+    blade.scale.set(0.3, 0.65, 1.4)
+    wing.add(blade)
+    // The white edge shows as a band at the back of the folded wing.
+    const edge = mesh(THREE, new THREE.SphereGeometry(0.08, 8, 6), white, [side * 0.03, -0.04, -0.17])
+    edge.scale.set(0.5, 0.6, 1.3)
+    wing.add(edge)
+    body.add(wing)
+  }
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.84, 0.27)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.14, 16, 12), main, [0, 0, 0]))
+  const bill = mesh(THREE, new THREE.ConeGeometry(0.08, 0.42, 10), ivory, [0, -0.07, 0.3])
+  bill.rotation.x = Math.PI / 2 + 0.3
+  head.add(bill)
+  // The casque rides on top of the bill, as long as half of it.
+  const casque = mesh(THREE, new THREE.SphereGeometry(0.07, 12, 8), yellow, [0, 0.04, 0.2])
+  casque.scale.set(0.85, 0.85, 2.3)
+  casque.rotation.x = 0.15
+  head.add(casque)
+  // A pale blue ring of bare skin around each eye.
+  const ring = makeMat(THREE, 0xb7d3e8, { rough: 0.5 })
+  for (const side of [-1, 1]) head.add(mesh(THREE, new THREE.SphereGeometry(0.04, 10, 8), ring, [side * 0.1, 0.035, 0.08]))
+  eyes(THREE, head, 0x111827, 0.035, 0.105, 0.115, 0.022)
+  body.add(head)
+
+  g.add(body)
+  g.add(leg(THREE, 'LegL', legMat, [-0.09, 0.2, 0.03], 0.18, 0.028))
+  g.add(leg(THREE, 'LegR', legMat, [0.09, 0.2, 0.03], 0.18, 0.028))
+  return g
+}
+
+// The long-tailed parakeet, the green parrot that screeches in flocks over the
+// rain trees: green all over, a rose cheek, a black chin stripe, a red bill,
+// and a long, thin blue-green tail.
+function buildParakeet(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.4, emissive: p.shiny ? 0xfacc15 : undefined })
+  const tailMat = makeMat(THREE, p.second, { rough: 0.45 })
+  const rose = makeMat(THREE, 0xe8899a, { rough: 0.5 })
+  const black = makeMat(THREE, 0x1c1917, { rough: 0.5 })
+  const red = makeMat(THREE, 0xc0262d, { rough: 0.35 })
+  const legMat = makeMat(THREE, 0x8b8f98)
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  body.position.y = -0.08
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.22, 18, 14), main, [0, 0.48, 0])
+  torso.scale.set(0.85, 1, 1.05)
+  torso.rotation.x = -0.4
+  body.add(torso)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.4, -0.16)
+  const feathers = mesh(THREE, new THREE.BoxGeometry(0.08, 0.03, 0.85), tailMat, [0, -0.14, -0.4])
+  feathers.rotation.x = -0.35
+  tail.add(feathers)
+  body.add(tail)
+
+  for (const side of [-1, 1]) {
+    const wing = mesh(THREE, new THREE.SphereGeometry(0.17, 12, 8), main, [side * 0.16, 0.5, -0.04], side < 0 ? 'WingL' : 'WingR')
+    wing.scale.set(0.3, 0.75, 1.35)
+    wing.rotation.x = -0.4
+    body.add(wing)
+  }
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.76, 0.13)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.13, 16, 12), main, [0, 0, 0]))
+  for (const side of [-1, 1]) {
+    const cheek = mesh(THREE, new THREE.SphereGeometry(0.06, 10, 8), rose, [side * 0.09, -0.02, 0.03])
+    cheek.scale.set(0.5, 0.9, 1.2)
+    head.add(cheek)
+  }
+  const chin = mesh(THREE, new THREE.BoxGeometry(0.12, 0.03, 0.05), black, [0, -0.1, 0.07])
+  chin.rotation.x = 0.4
+  head.add(chin)
+  // A short, hooked bill that curves down.
+  const bill = mesh(THREE, new THREE.ConeGeometry(0.05, 0.12, 8), red, [0, -0.03, 0.14])
+  bill.rotation.x = Math.PI / 2 + 0.7
+  head.add(bill)
+  eyes(THREE, head, 0x111827, 0.03, 0.08, 0.09, 0.028)
+  body.add(head)
+
+  g.add(body)
+  g.add(leg(THREE, 'LegL', legMat, [-0.07, 0.22, 0.03], 0.2, 0.02))
+  g.add(leg(THREE, 'LegR', legMat, [0.07, 0.22, 0.03], 0.2, 0.02))
+  return g
+}
+
 const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   chicken: buildChicken,
   koel: buildKoel,
@@ -634,6 +766,8 @@ const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   cicada: buildCicada,
   gecko: buildGecko,
   monitor: buildMonitor,
+  hornbill: buildHornbill,
+  parakeet: buildParakeet,
 }
 
 // Returns a root whose child holds the model, scaled to its FIT height. The root
@@ -722,8 +856,8 @@ export function animateAnimal(root: T3.Object3D, walking: boolean, t: number) {
 
   const legL = part('LegL')
   const legR = part('LegR')
-  if (body === 'myna' || body === 'sparrow') {
-    // A myna or a sparrow hops with both feet together, and pecks at crumbs when idle.
+  if (body === 'myna' || body === 'sparrow' || body === 'hornbill') {
+    // A myna, a sparrow, or a hornbill hops with both feet together, and pecks at crumbs when idle.
     const hop = walking ? Math.abs(Math.sin(t * 9)) : 0
     const b = part('Body')
     if (b) b.position.y = hop * 0.12
@@ -754,7 +888,7 @@ export function animateAnimal(root: T3.Object3D, walking: boolean, t: number) {
     }
     if (tail) tail.rotation.x = Math.sin(t * 3) * 0.05
   } else {
-    // The koel pumps its long tail and looks around.
+    // The koel and the parakeet pump their long tails and look around.
     if (tail) tail.rotation.x = Math.sin(t * (walking ? 10 : 2.2)) * 0.18
     if (head) head.rotation.y = walking ? 0 : Math.sin(t * 0.7) * 0.5
   }

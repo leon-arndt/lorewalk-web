@@ -77,7 +77,12 @@ export const CREATURES: CreatureDef[] = [
   // The small-clawed otter, the smallest otter in Asia, along the mangroves of
   // Pulau Ubin: darker, with a pale throat.
   { id: 'small_clawed_otter', species: 'Small-clawed Otter', emoji: '🦦', color: 0x4a3428, color2: 0xe0cfb2, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'otter' },
-  { id: 'emperor_cicada',   species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
+  // The long-tailed parakeet, the green parrot that flocks over the rain trees
+  // of the city, and the oriental pied hornbill, the big black-and-white bird
+  // with the ivory casque that many Singaporeans call a toucan.
+  { id: 'long_tailed_parakeet', species: 'Long-tailed Parakeet', emoji: '🦜', color: 0x4c9a2a, color2: 0x2f8f8a, type: 'critter', rarity: 'common',    poiCategory: 'landmark',  body: 'parakeet' },
+  { id: 'pied_hornbill',    species: 'Oriental Pied Hornbill', emoji: '🐦', color: 0x1c1c1f, color2: 0xf5f2ea, type: 'critter', rarity: 'epic',  poiCategory: 'nature',    body: 'hornbill', alsoIn: ['landmark'] },
+  { id: 'emperor_cicada',  species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
   // The rarer finds of each type, so that every type can hatch every tier.
   { id: 'temple_cat',       species: 'Temple Cat',       emoji: '🐱',   color: 0xeadcc0, type: 'community', rarity: 'rare',      poiCategory: 'religious', hat: 'beads' },
