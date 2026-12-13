@@ -193,6 +193,12 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 | Green Parrot, the long-tailed parakeet that flocks over the rain trees (green, with a rose cheek, a red bill, and a long blue-green tail) | parakeet | Landmark | Common |
 | Hornbill, the oriental pied hornbill that many Singaporeans call a toucan (black and white, with an ivory bill and a yellow casque) | hornbill | Nature, and Landmark too | Epic |
 | Emperor Cicada | cicada | Nature | Epic |
+| Zebra Dove, the merbok of the old bird-singing corners (grey-brown, with dark bars) | koel | Heritage | Common |
+| Rock Pigeon, as in the temple forecourts (grey) | koel | Religious | Common |
+| House Crow, the raider of the hawker trays (black, with a grey collar) | koel | Food | Common |
+| Black-naped Oriole (bright yellow) | koel | Nature | Common |
+| Olive-backed Sunbird, in the gardens around the museums (olive, with a yellow belly) | myna | Museums & Arts | Common |
+| Changeable Lizard, the garden lizard (olive, with dark spots) | gecko | Nature | Common |
 | Cicak, the house gecko on every HDB wall | gecko | Heritage | Common |
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
 | Water Monitor, the Malayan water monitor of Sungei Buloh and the canals (dark, with bands of pale yellow spots) | monitor | Nature | Rare |
@@ -211,7 +217,7 @@ A species can hatch in more than one category: `alsoIn` in `src/data/creatures.t
 
 A species can carry an `about` text, a short field-guide entry that the detail view shows. The text names the real species and its Latin name, so a short game name such as "Hornbill" or "Green Parrot" still tells the player which bird it is. The Hornbill and the Green Parrot have one. The text is an i18n key, so it needs a translation in each language.
 
-A critter has its own procedural model in `src/lib/animalModels.ts`. The cats share the rigged cat model. The first critter build named the male koel "Asian Koel" and the female "Speckled Koel". The next build named them "Asian Koel ♂" and "Asian Koel ♀". On 2026-12-11 the koels took the name "Uwu-bird", after the call. Many players do not know the official name, but every Singaporean knows the uwu bird. `normalizeProfile()` renames all four older names, and the creature keeps its level and XP.
+A critter has its own procedural model in `src/lib/animalModels.ts`. Two species can share one model in different colours: the dove, the pigeon, the crow, and the oriole use the koel model. The cats share the rigged cat model. The first critter build named the male koel "Asian Koel" and the female "Speckled Koel". The next build named them "Asian Koel ♂" and "Asian Koel ♀". On 2026-12-11 the koels took the name "Uwu-bird", after the call. Many players do not know the official name, but every Singaporean knows the uwu bird. `normalizeProfile()` renames all four older names, and the creature keeps its level and XP.
 
 An older roster held species such as the Stonewarden (a statue) and the Luminary. `normalizeProfile()` turns each creature of a species that no longer exists into the critter of its POI category, and the creature keeps its level and XP. The four legendaries (Merlion, Stone Lion, White Tiger, Singa) are gone as well. None of them could hatch.
 

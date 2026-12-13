@@ -86,6 +86,15 @@ export const CREATURES: CreatureDef[] = [
   // text names the real species.
   { id: 'long_tailed_parakeet', species: 'Green Parrot', emoji: '🦜', color: 0x4c9a2a, color2: 0x2f8f8a, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'parakeet', about: 'creature_about_green_parrot' },
   { id: 'pied_hornbill',    species: 'Hornbill',         emoji: '🐦',   color: 0x1c1c1f, color2: 0xf5f2ea, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'hornbill', alsoIn: ['landmark'], about: 'creature_about_hornbill' },
+  // More neighbourhood animals. Each one reuses a model above with its own
+  // colours: the dove, the pigeon, the crow, and the oriole use the koel, the
+  // sunbird uses the myna, and the changeable lizard uses the gecko.
+  { id: 'zebra_dove',       species: 'Zebra Dove',       emoji: '🕊️',   color: 0xa89a8c, color2: 0x4b403a, type: 'critter',   rarity: 'common',    poiCategory: 'heritage',  body: 'koel' },
+  { id: 'rock_pigeon',      species: 'Rock Pigeon',      emoji: '🐦',   color: 0x8a8f99, color2: 0x8a8f99, type: 'critter',   rarity: 'common',    poiCategory: 'religious', body: 'koel' },
+  { id: 'house_crow',       species: 'House Crow',       emoji: '🐦‍⬛', color: 0x1f1f22, color2: 0x6b6b72, type: 'critter',   rarity: 'common',    poiCategory: 'food',      body: 'koel' },
+  { id: 'black_naped_oriole', species: 'Black-naped Oriole', emoji: '🐦', color: 0xf2c81c, color2: 0xf2c81c, type: 'critter', rarity: 'common',    poiCategory: 'nature',    body: 'koel' },
+  { id: 'olive_backed_sunbird', species: 'Olive-backed Sunbird', emoji: '🐦', color: 0x7a7a2e, color2: 0xf2d335, type: 'critter', rarity: 'common', poiCategory: 'arts',      body: 'myna' },
+  { id: 'changeable_lizard', species: 'Changeable Lizard', emoji: '🦎',  color: 0x8a8550, color2: 0x5d5a33, type: 'critter',   rarity: 'common',    poiCategory: 'nature',    body: 'gecko' },
   { id: 'emperor_cicada',  species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
   // The rarer finds of each type, so that every type can hatch every tier.
