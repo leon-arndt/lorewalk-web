@@ -95,6 +95,13 @@ export const CREATURES: CreatureDef[] = [
   { id: 'black_naped_oriole', species: 'Black-naped Oriole', emoji: '🐦', color: 0xf2c81c, color2: 0xf2c81c, type: 'critter', rarity: 'common',    poiCategory: 'nature',    body: 'koel' },
   { id: 'olive_backed_sunbird', species: 'Olive-backed Sunbird', emoji: '🐦', color: 0x7a7a2e, color2: 0xf2d335, type: 'critter', rarity: 'common', poiCategory: 'arts',      body: 'myna' },
   { id: 'changeable_lizard', species: 'Changeable Lizard', emoji: '🦎',  color: 0x8a8550, color2: 0x5d5a33, type: 'critter',   rarity: 'common',    poiCategory: 'nature',    body: 'gecko' },
+  // Mammals, a frog, and a kingfisher, each on its own model.
+  { id: 'palm_civet',       species: 'Common Palm Civet', emoji: '🦝',  color: 0x6b6158, color2: 0x2a2522, type: 'critter',   rarity: 'rare',      poiCategory: 'heritage',  body: 'civet' },
+  { id: 'banded_bullfrog',  species: 'Banded Bullfrog',  emoji: '🐸',   color: 0x5a3b2a, color2: 0xc9925a, type: 'critter',   rarity: 'common',    poiCategory: 'nature',    body: 'frog' },
+  { id: 'plantain_squirrel', species: 'Plantain Squirrel', emoji: '🐿️', color: 0x7a5230, color2: 0xc0562a, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'squirrel' },
+  { id: 'long_tailed_macaque', species: 'Long-tailed Macaque', emoji: '🐒', color: 0x8a7a62, color2: 0xd9b8a3, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'macaque' },
+  { id: 'collared_kingfisher', species: 'Collared Kingfisher', emoji: '🐦', color: 0x2a8fb8, color2: 0xf5f2ea, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'kingfisher' },
+  { id: 'sunda_pangolin',   species: 'Sunda Pangolin',   emoji: '🦔',   color: 0x7a6248, color2: 0xc9a98a, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'pangolin' },
   { id: 'emperor_cicada',  species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
   // The rarer finds of each type, so that every type can hatch every tier.

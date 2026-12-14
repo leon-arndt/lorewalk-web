@@ -4,16 +4,19 @@ type Three = typeof T3
 
 // Singapore critters built from three.js shapes: the kampung chicken and the red
 // junglefowl, the Asian koel, the myna, the sparrow, the hornbill, the parakeet,
-// the cicada, the otter, the tortoise, the gecko, and the water monitor. A creature with a `body` in
+// the kingfisher, the cicada, the otter, the civet, the squirrel, the macaque,
+// the pangolin, the tortoise, the bullfrog, the gecko, and the water monitor. A creature with a `body` in
 // data/creatures.ts uses one of these instead of the rigged cat. Each model faces
 // +z, stands on y = 0, and has named parts that animateAnimal() moves:
 // Legs (LegL, LegR, Leg*), wings (WingL, WingR), Head, Tail, and Body.
 
 export type AnimalBody = 'chicken' | 'cicada' | 'koel' | 'myna' | 'sparrow' | 'otter' | 'tortoise' | 'gecko' | 'monitor' | 'hornbill' | 'parakeet'
+  | 'civet' | 'frog' | 'squirrel' | 'macaque' | 'kingfisher' | 'pangolin'
 
 // Height of each animal next to the cat, which creaturePreview and the map fit
 // to MODEL_FIT_HEIGHT. A real cicada is tiny; this one is toy-sized to read.
-const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, sparrow: 0.5, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26, monitor: 0.34, hornbill: 0.95, parakeet: 0.7 }
+const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, sparrow: 0.5, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26, monitor: 0.34, hornbill: 0.95, parakeet: 0.7,
+  civet: 0.5, frog: 0.3, squirrel: 0.45, macaque: 0.8, kingfisher: 0.6, pangolin: 0.4 }
 
 interface Palette { main: number; second: number; shiny: boolean }
 
@@ -756,6 +759,341 @@ function buildParakeet(THREE: Three, p: Palette): T3.Group {
   return g
 }
 
+// The common palm civet, the musang that lives in the roofs of old shophouses:
+// a long grey-brown body, dark legs and tail, three dark stripes down the back,
+// and a dark mask with pale spots above and below each eye.
+function buildCivet(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.6, emissive: p.shiny ? 0xfacc15 : undefined })
+  const dark = makeMat(THREE, p.second, { rough: 0.6 })
+  const pale = makeMat(THREE, 0xe8e2d6, { rough: 0.6 })
+  const nose = makeMat(THREE, 0x1c1917, { rough: 0.3 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.CapsuleGeometry(0.15, 0.5, 6, 14), main, [0, 0.33, -0.02])
+  torso.rotation.x = Math.PI / 2
+  body.add(torso)
+  for (const x of [-0.07, 0, 0.07]) {
+    const stripe = mesh(THREE, new THREE.BoxGeometry(0.025, 0.02, 0.5), dark, [x, 0.475 - Math.abs(x) * 0.35, -0.04])
+    body.add(stripe)
+  }
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.32, -0.4)
+  const taper = mesh(THREE, new THREE.ConeGeometry(0.07, 0.7, 10), dark, [0, -0.17, -0.3])
+  taper.rotation.x = -Math.PI / 2 - 0.5
+  tail.add(taper)
+  body.add(tail)
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.43, 0.38)
+  const skull = mesh(THREE, new THREE.SphereGeometry(0.12, 16, 12), main, [0, 0, 0])
+  skull.scale.set(1, 0.9, 1.1)
+  head.add(skull)
+  const snout = mesh(THREE, new THREE.ConeGeometry(0.07, 0.16, 12), dark, [0, -0.03, 0.15])
+  snout.rotation.x = Math.PI / 2
+  head.add(snout)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.025, 8, 6), nose, [0, -0.03, 0.23], 'Nose'))
+  const mask = mesh(THREE, new THREE.SphereGeometry(0.11, 14, 10), dark, [0, 0.02, 0.03])
+  mask.scale.set(1.08, 0.45, 1)
+  head.add(mask)
+  for (const side of [-1, 1]) {
+    head.add(mesh(THREE, new THREE.SphereGeometry(0.022, 8, 6), pale, [side * 0.06, 0.07, 0.09]))
+    head.add(mesh(THREE, new THREE.SphereGeometry(0.022, 8, 6), pale, [side * 0.06, -0.035, 0.1]))
+    head.add(mesh(THREE, new THREE.SphereGeometry(0.035, 8, 6), dark, [side * 0.08, 0.1, -0.03]))
+  }
+  eyes(THREE, head, 0x111827, 0.025, 0.105, 0.055, 0.022)
+  body.add(head)
+
+  g.add(body)
+  fourLegs(THREE, g, dark, 0.09, 0.22, -0.24, 0.2, 0.18, 0.035)
+  return g
+}
+
+// The banded bullfrog, which moos like a cow from the drains after rain: a round,
+// fat brown body with a broad tan band down each side, and a small head.
+function buildFrog(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.35, emissive: p.shiny ? 0xfacc15 : undefined })
+  const band = makeMat(THREE, p.second, { rough: 0.45 })
+  const belly = makeMat(THREE, 0xd8c8a8, { rough: 0.6 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.25, 20, 14), main, [0, 0.2, -0.02])
+  torso.scale.set(1.1, 0.75, 1)
+  body.add(torso)
+  const under = mesh(THREE, new THREE.SphereGeometry(0.22, 16, 12), belly, [0, 0.15, 0.02])
+  under.scale.set(1, 0.55, 0.95)
+  body.add(under)
+  for (const side of [-1, 1]) {
+    const stripe = mesh(THREE, new THREE.SphereGeometry(0.06, 10, 8), band, [side * 0.2, 0.25, 0])
+    stripe.scale.set(0.5, 0.5, 3.6)
+    stripe.rotation.y = side * 0.25
+    body.add(stripe)
+  }
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.24, 0.2)
+  const skull = mesh(THREE, new THREE.SphereGeometry(0.13, 16, 12), main, [0, 0, 0])
+  skull.scale.set(1.2, 0.7, 0.9)
+  head.add(skull)
+  const throat = mesh(THREE, new THREE.SphereGeometry(0.07, 12, 8), band, [0, -0.07, 0.04], 'Throat')
+  throat.scale.set(1.2, 0.6, 1)
+  head.add(throat)
+  eyes(THREE, head, 0x111827, 0.05, 0.07, 0.08, 0.03)
+  body.add(head)
+
+  // The back legs fold beside the body. They push off on a hop.
+  for (const side of [-1, 1]) {
+    const back = new THREE.Group()
+    back.name = side < 0 ? 'LegL' : 'LegR'
+    back.position.set(side * 0.2, 0.12, -0.12)
+    const thigh = mesh(THREE, new THREE.SphereGeometry(0.08, 10, 8), main, [0, 0, 0.02])
+    thigh.scale.set(0.7, 0.6, 1.4)
+    back.add(thigh)
+    back.add(mesh(THREE, new THREE.BoxGeometry(0.1, 0.025, 0.16), main, [side * 0.02, -0.1, 0.06]))
+    body.add(back)
+    const front = mesh(THREE, new THREE.CylinderGeometry(0.025, 0.025, 0.13, 6), main, [side * 0.13, 0.07, 0.16])
+    front.rotation.z = side * 0.3
+    body.add(front)
+    body.add(mesh(THREE, new THREE.BoxGeometry(0.06, 0.02, 0.07), main, [side * 0.15, 0.01, 0.19]))
+  }
+
+  g.add(body)
+  return g
+}
+
+// The plantain squirrel of every park: a brown back, a rusty belly, a buff and
+// black stripe down each side, and a bushy tail that curls up behind it.
+function buildSquirrel(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.6, emissive: p.shiny ? 0xfacc15 : undefined })
+  const belly = makeMat(THREE, p.second, { rough: 0.6 })
+  const buff = makeMat(THREE, 0xd9c08f, { rough: 0.6 })
+  const black = makeMat(THREE, 0x1c1917, { rough: 0.5 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.16, 18, 14), main, [0, 0.27, 0])
+  torso.scale.set(0.85, 0.9, 1.3)
+  torso.rotation.x = -0.3
+  body.add(torso)
+  const front = mesh(THREE, new THREE.SphereGeometry(0.13, 14, 10), belly, [0, 0.23, 0.05])
+  front.scale.set(0.85, 0.85, 1.2)
+  front.rotation.x = -0.3
+  body.add(front)
+  for (const side of [-1, 1]) {
+    const light = mesh(THREE, new THREE.BoxGeometry(0.012, 0.03, 0.26), buff, [side * 0.135, 0.25, 0])
+    light.rotation.x = -0.3
+    body.add(light)
+    const dark = mesh(THREE, new THREE.BoxGeometry(0.012, 0.025, 0.26), black, [side * 0.13, 0.22, -0.01])
+    dark.rotation.x = -0.3
+    body.add(dark)
+  }
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.22, -0.18)
+  for (const [y, z, r] of [[0.03, -0.08, 0.075], [0.15, -0.15, 0.095], [0.29, -0.14, 0.1], [0.4, -0.06, 0.085]] as const) {
+    tail.add(mesh(THREE, new THREE.SphereGeometry(r, 12, 10), main, [0, y, z]))
+  }
+  body.add(tail)
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.42, 0.19)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.1, 16, 12), main, [0, 0, 0]))
+  const snout = mesh(THREE, new THREE.SphereGeometry(0.055, 12, 8), main, [0, -0.025, 0.08])
+  snout.scale.set(0.9, 0.8, 1)
+  head.add(snout)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.018, 8, 6), black, [0, -0.01, 0.13], 'Nose'))
+  for (const side of [-1, 1]) {
+    const ear = mesh(THREE, new THREE.ConeGeometry(0.03, 0.06, 6), main, [side * 0.06, 0.09, -0.02])
+    ear.rotation.z = -side * 0.3
+    head.add(ear)
+  }
+  eyes(THREE, head, 0x111827, 0.025, 0.06, 0.07, 0.024)
+  body.add(head)
+
+  g.add(body)
+  fourLegs(THREE, g, main, 0.07, 0.12, -0.1, 0.14, 0.12, 0.025)
+  return g
+}
+
+// The long-tailed macaque of MacRitchie and Bukit Timah: grey-brown fur, a pale
+// pink face with a short muzzle, a tuft of hair on the crown, and a long tail.
+function buildMacaque(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.7, emissive: p.shiny ? 0xfacc15 : undefined })
+  const face = makeMat(THREE, p.second, { rough: 0.6 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  body.position.y = -0.08
+  const torso = mesh(THREE, new THREE.CapsuleGeometry(0.15, 0.32, 6, 14), main, [0, 0.46, -0.02])
+  torso.rotation.x = Math.PI / 2 - 0.15
+  body.add(torso)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.48, -0.3)
+  const rope = mesh(THREE, new THREE.CylinderGeometry(0.018, 0.03, 0.6, 8), main, [0, -0.144, -0.264])
+  rope.rotation.x = -Math.PI / 2 - 0.5
+  tail.add(rope)
+  body.add(tail)
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.6, 0.3)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.13, 16, 12), main, [0, 0, 0]))
+  const disk = mesh(THREE, new THREE.SphereGeometry(0.1, 14, 10), face, [0, -0.01, 0.07])
+  disk.scale.set(0.85, 0.9, 0.6)
+  head.add(disk)
+  const muzzle = mesh(THREE, new THREE.SphereGeometry(0.05, 10, 8), face, [0, -0.05, 0.13])
+  muzzle.scale.set(1.1, 0.8, 0.9)
+  head.add(muzzle)
+  const tuft = mesh(THREE, new THREE.ConeGeometry(0.05, 0.08, 8), main, [0, 0.13, -0.01])
+  tuft.rotation.x = -0.3
+  head.add(tuft)
+  for (const side of [-1, 1]) {
+    const ear = mesh(THREE, new THREE.SphereGeometry(0.035, 8, 6), face, [side * 0.13, 0.01, 0])
+    ear.scale.set(0.5, 1, 1)
+    head.add(ear)
+  }
+  eyes(THREE, head, 0x5a3a1a, 0.025, 0.12, 0.04, 0.022)
+  body.add(head)
+
+  g.add(body)
+  fourLegs(THREE, g, main, 0.1, 0.18, -0.18, 0.32, 0.3, 0.035)
+  return g
+}
+
+// The collared kingfisher of the canals and the mangroves: turquoise-blue above,
+// white below with a white collar, a big head, and a long black bill.
+function buildKingfisher(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.3, emissive: p.shiny ? 0xfacc15 : undefined })
+  const white = makeMat(THREE, p.second, { rough: 0.6 })
+  const billMat = makeMat(THREE, 0x1c1917, { rough: 0.35 })
+  const legMat = makeMat(THREE, 0x3f3f46)
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.2, 18, 14), main, [0, 0.42, 0])
+  torso.scale.set(0.85, 0.95, 1.15)
+  torso.rotation.x = -0.5
+  body.add(torso)
+  const front = mesh(THREE, new THREE.SphereGeometry(0.17, 16, 12), white, [0, 0.4, 0.06])
+  front.scale.set(0.85, 1, 0.9)
+  front.rotation.x = -0.5
+  body.add(front)
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.32, -0.18)
+  const feathers = mesh(THREE, new THREE.BoxGeometry(0.11, 0.03, 0.24), main, [0, -0.07, -0.09])
+  feathers.rotation.x = -0.65
+  tail.add(feathers)
+  body.add(tail)
+
+  for (const side of [-1, 1]) {
+    const wing = mesh(THREE, new THREE.SphereGeometry(0.16, 12, 8), main, [side * 0.15, 0.45, -0.04], side < 0 ? 'WingL' : 'WingR')
+    wing.scale.set(0.3, 0.75, 1.3)
+    wing.rotation.x = -0.5
+    body.add(wing)
+  }
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.66, 0.1)
+  head.add(mesh(THREE, new THREE.SphereGeometry(0.15, 16, 12), main, [0, 0, 0]))
+  const collar = mesh(THREE, new THREE.SphereGeometry(0.14, 16, 10), white, [0, -0.1, -0.01])
+  collar.scale.set(1, 0.4, 1)
+  head.add(collar)
+  for (const side of [-1, 1]) {
+    head.add(mesh(THREE, new THREE.SphereGeometry(0.025, 8, 6), white, [side * 0.07, 0.02, 0.13]))
+  }
+  const bill = mesh(THREE, new THREE.ConeGeometry(0.045, 0.27, 8), billMat, [0, -0.02, 0.25])
+  bill.rotation.x = Math.PI / 2
+  head.add(bill)
+  eyes(THREE, head, 0x111827, 0.02, 0.09, 0.11, 0.028)
+  body.add(head)
+
+  g.add(body)
+  g.add(leg(THREE, 'LegL', legMat, [-0.06, 0.22, 0.02], 0.2, 0.018))
+  g.add(leg(THREE, 'LegR', legMat, [0.06, 0.22, 0.02], 0.2, 0.018))
+  return g
+}
+
+// The Sunda pangolin of the nature reserves: an arched body and a long tail
+// covered in rows of brown scales, a small pale face, and a pointed snout.
+function buildPangolin(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const main = makeMat(THREE, p.main, { rough: 0.5, emissive: p.shiny ? 0xfacc15 : undefined })
+  const skin = makeMat(THREE, p.second, { rough: 0.7 })
+  const scaleMat = makeMat(THREE, 0x5e4a36, { rough: 0.45 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const torso = mesh(THREE, new THREE.SphereGeometry(0.2, 20, 14), main, [0, 0.28, 0])
+  torso.scale.set(0.9, 0.85, 1.7)
+  body.add(torso)
+  // Rows of scales overlap down the back, each one a flat dome.
+  for (let row = 0; row < 6; row++) {
+    const z = 0.24 - row * 0.095
+    const spread = Math.sqrt(Math.max(0, 1 - (z / 0.34) ** 2))
+    for (const x of [-0.1, 0, 0.1]) {
+      const sx = x * spread
+      const y = 0.28 + 0.17 * spread - Math.abs(sx) * 0.4
+      const plate = mesh(THREE, new THREE.SphereGeometry(0.06, 10, 6), scaleMat, [sx, y, z])
+      plate.scale.set(1, 0.35, 0.9)
+      plate.rotation.x = -0.25
+      body.add(plate)
+    }
+  }
+
+  const tail = new THREE.Group()
+  tail.name = 'Tail'
+  tail.position.set(0, 0.26, -0.3)
+  const taper = mesh(THREE, new THREE.ConeGeometry(0.12, 0.55, 12), main, [0, -0.094, -0.26])
+  taper.rotation.x = -Math.PI / 2 - 0.35
+  tail.add(taper)
+  for (let i = 0; i < 4; i++) {
+    // Each plate sits on the top of the cone, which narrows toward the tip.
+    const d = 0.08 + i * 0.12
+    const r = 0.12 * (1 - d / 0.55) + 0.005
+    const plate = mesh(THREE, new THREE.SphereGeometry(0.06 - i * 0.01, 10, 6), scaleMat, [0, -d * 0.34 + r * 0.94, -d * 0.94 - r * 0.34])
+    plate.scale.set(1, 0.4, 0.9)
+    plate.rotation.x = 0.1
+    tail.add(plate)
+  }
+  body.add(tail)
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.25, 0.36)
+  const skull = mesh(THREE, new THREE.SphereGeometry(0.085, 14, 10), skin, [0, 0, 0])
+  skull.scale.set(0.9, 0.8, 1.2)
+  head.add(skull)
+  const snout = mesh(THREE, new THREE.ConeGeometry(0.05, 0.16, 10), skin, [0, -0.02, 0.12])
+  snout.rotation.x = Math.PI / 2
+  head.add(snout)
+  const cap = mesh(THREE, new THREE.SphereGeometry(0.07, 10, 6), scaleMat, [0, 0.05, -0.02])
+  cap.scale.set(1, 0.4, 1)
+  head.add(cap)
+  eyes(THREE, head, 0x111827, 0.02, 0.05, 0.06, 0.016)
+  body.add(head)
+
+  g.add(body)
+  fourLegs(THREE, g, skin, 0.12, 0.2, -0.18, 0.16, 0.14, 0.04)
+  return g
+}
+
 const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   chicken: buildChicken,
   koel: buildKoel,
@@ -768,6 +1106,12 @@ const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   monitor: buildMonitor,
   hornbill: buildHornbill,
   parakeet: buildParakeet,
+  civet: buildCivet,
+  frog: buildFrog,
+  squirrel: buildSquirrel,
+  macaque: buildMacaque,
+  kingfisher: buildKingfisher,
+  pangolin: buildPangolin,
 }
 
 // Returns a root whose child holds the model, scaled to its FIT height. The root
@@ -831,11 +1175,13 @@ export function animateAnimal(root: T3.Object3D, walking: boolean, t: number) {
     return
   }
 
-  if (body === 'otter' || body === 'tortoise') {
-    // Diagonal legs move together. The otter bounds and looks around. The
-    // tortoise plods and pushes its head out and back.
+  if (body === 'otter' || body === 'tortoise' || body === 'civet' || body === 'squirrel' || body === 'macaque' || body === 'pangolin') {
+    // Diagonal legs move together. The otter and the other mammals bound and look
+    // around, and the pangolin at half the pace. The tortoise plods and pushes
+    // its head out and back.
     const slow = body === 'tortoise'
-    const step = walking ? Math.sin(t * (slow ? 4 : 12)) * (slow ? 0.35 : 0.7) : 0
+    const rate = slow ? 4 : body === 'pangolin' ? 6 : 12
+    const step = walking ? Math.sin(t * rate) * (slow ? 0.35 : 0.7) : 0
     for (let i = 0; i < 4; i++) {
       const l = part(`Leg${i}`)
       if (l) l.rotation.x = i === 0 || i === 3 ? step : -step
@@ -847,10 +1193,24 @@ export function animateAnimal(root: T3.Object3D, walking: boolean, t: number) {
       if (head) head.position.z = 0.4 + Math.sin(t * (walking ? 4 : 0.8)) * 0.04
       if (tail) tail.rotation.y = Math.sin(t * 1.5) * 0.2
     } else {
-      if (b) b.rotation.x = walking ? Math.sin(t * 12) * 0.08 : 0
+      if (b) b.rotation.x = walking ? Math.sin(t * rate) * 0.08 : 0
       if (head) head.rotation.y = walking ? 0 : Math.sin(t * 0.8) * 0.6
-      if (tail) tail.rotation.y = Math.sin(t * (walking ? 12 : 2)) * 0.25
+      if (tail) tail.rotation.y = Math.sin(t * (walking ? rate : 2)) * 0.25
     }
+    return
+  }
+
+  if (body === 'frog') {
+    // The bullfrog hops on its back legs. At rest it puffs out its throat.
+    const hop = walking ? Math.max(0, Math.sin(t * 7)) : 0
+    const b = part('Body')
+    if (b) b.position.y = hop * 0.18
+    for (const name of ['LegL', 'LegR']) {
+      const l = part(name)
+      if (l) l.rotation.x = -hop * 0.9
+    }
+    const throat = part('Throat')
+    if (throat) throat.scale.y = 0.6 * (walking ? 1 : 1 + Math.max(0, Math.sin(t * 2.5)) * 0.8)
     return
   }
 
