@@ -176,12 +176,12 @@ Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` hold
 Every new profile starts with one free common egg. It hatches after 100 steps, so a player far from any place still gets a first creature on the first walk.
 
 - **Origin**: the egg card shows "Starter egg", and the creature shows "From your starter egg". The egg uses the id `starter` (`STARTER_EGG_ID` in `profile.ts`). It takes the first of the 3 egg slots.
-- **Category**: the egg gives a common creature of the Landmark category, such as the Orange Cat or the Tabby Cat.
+- **Category**: the egg gives a common creature of the Landmark category, such as the Orange Cat, the Uwu-bird ♀, or the Plantain Squirrel.
 - **One time only**: only `loadProfile()` adds the egg, for a profile that does not exist yet. A deleted account starts again as a new guest and gets a new starter egg.
 - **Cloud save**: the egg is not progress. A device that holds only the starter egg still takes the cloud save without a question on the first sign-in.
 
 ### Creatures by category
-`src/data/creatures.ts` holds the roster. Most species are cats: strays (common), community cats (rare), and wild cats (epic), each tied to a POI category. The **Singapore critters** are the animals that every Singaporean hears in the neighbourhood:
+`src/data/creatures.ts` holds the roster. The cats are strays (common), community cats (rare), and wild cats (epic), each tied to a POI category. Each category has one common cat: the Orange Cat (Landmark), the Grey Cat (Heritage), the Black Cat (Religious), the White Cat (Museums & Arts), the Striped Cat (Nature), and the Kopi Cat (Food). The common cats share one model and differ only in colour. On 2026-12-14 they went from 13 to 6, because a long list of cats in near colours crowded the collection. `normalizeProfile()` turns each cut cat into the kept cat closest to its colour, such as the Tuxedo Cat into the Black Cat, and the creature keeps its level and XP. The **Singapore critters** are the animals that every Singaporean hears in the neighbourhood:
 
 | Species | Model | Category | Tier |
 |---|---|---|---|

@@ -174,6 +174,19 @@ test.describe('Creatures page', () => {
     expect(saved).toMatchObject({ id: 'old-1', species: 'Uwu-bird ♀', level: 4 })
   })
 
+  test('a cut common cat becomes the nearest kept cat and keeps its level', async ({ page }) => {
+    const cat = (id: string, species: string, level: number) => ({ ...TEST_CREATURE, id, species, emoji: '🐈', creatureType: 'stray', poiCategory: 'religious', level })
+    await seedProfile(page, { hatchedCreatures: [cat('c-1', 'Tuxedo Cat', 3), cat('c-2', 'Calico Cat', 4), cat('c-3', 'Siamese Cat', 2)] })
+    await page.goto('/creatures')
+    await expect(page.getByText('Black Cat')).toBeVisible()
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile')!).hatchedCreatures)
+    expect(saved).toMatchObject([
+      { id: 'c-1', species: 'Black Cat', level: 3 },
+      { id: 'c-2', species: 'Orange Cat', level: 4 },
+      { id: 'c-3', species: 'White Cat', level: 2 },
+    ])
+  })
+
   test('every older koel name becomes the uwu bird and keeps its level', async ({ page }) => {
     const koel = (id: string, species: string, level: number) => ({ ...TEST_CREATURE, id, species, emoji: '🐦', poiCategory: 'landmark', level })
     await seedProfile(page, {

@@ -30,18 +30,14 @@ export type CatHat = 'party' | 'sunglasses' | 'beads' | 'eyepatch' | 'bobtail' |
 
 // ponytail: legendary excluded from hatch pool; add special event system when needed
 export const CREATURES: CreatureDef[] = [
-  // Stray - Common
+  // Stray - Common. One cat for each category, in colours that tell them apart.
+  // The common cats share one mesh and differ only in colour, so a longer list
+  // filled the collection with cats that look alike. The critters carry the
+  // variety now. normalizeProfile() merges each cut cat into the nearest of these.
   { id: 'orange_cat',       species: 'Orange Cat',       emoji: '🐈',   color: 0xf2984a, type: 'stray',     rarity: 'common',    poiCategory: 'landmark' },
   { id: 'grey_cat',         species: 'Grey Cat',         emoji: '🐱',   color: 0x9aa0ab, type: 'stray',     rarity: 'common',    poiCategory: 'heritage' },
   { id: 'black_cat',        species: 'Black Cat',        emoji: '🐈‍⬛', color: 0x2b2b2e, type: 'stray',     rarity: 'common',    poiCategory: 'religious' },
   { id: 'white_cat',        species: 'White Cat',        emoji: '🐱',   color: 0xf5f2ea, type: 'stray',     rarity: 'common',    poiCategory: 'arts' },
-  { id: 'brown_cat',        species: 'Brown Cat',        emoji: '🐱',   color: 0x8a5a35, type: 'stray',     rarity: 'common',    poiCategory: 'heritage' },
-  { id: 'cream_cat',        species: 'Cream Cat',        emoji: '🐱',   color: 0xf0dcb0, type: 'stray',     rarity: 'common',    poiCategory: 'arts' },
-  { id: 'tabby_cat',        species: 'Tabby Cat',        emoji: '🐈',   color: 0xc98f4e, type: 'stray',     rarity: 'common',    poiCategory: 'landmark' },
-  { id: 'tuxedo_cat',       species: 'Tuxedo Cat',       emoji: '🐱',   color: 0x232323, type: 'stray',     rarity: 'common',    poiCategory: 'arts' },
-  { id: 'calico_cat',       species: 'Calico Cat',       emoji: '🐈',   color: 0xe8b774, type: 'stray',     rarity: 'common',    poiCategory: 'religious' },
-  { id: 'tortoiseshell_cat',species: 'Tortoiseshell Cat',emoji: '🐈',   color: 0x6b4a30, type: 'stray',     rarity: 'common',    poiCategory: 'nature' },
-  { id: 'siamese_cat',      species: 'Siamese Cat',      emoji: '🐱',   color: 0xe9dcc3, type: 'stray',     rarity: 'common',    poiCategory: 'religious' },
   { id: 'striped_cat',      species: 'Striped Cat',      emoji: '🐈',   color: 0xb0895a, type: 'stray',     rarity: 'common',    poiCategory: 'nature' },
 
   // Community Cat - Rare

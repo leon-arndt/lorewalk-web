@@ -47,7 +47,7 @@ test('an expedition shows each level-up as a creature tile, and a tap skips the 
     hatchedAt: past, level: 1, xp: 99,
   })
   await seedProfile(page, {
-    hatchedCreatures: [cat('tux', 'Tuxedo Cat'), { ...cat('blk', 'Black Cat'), nickname: 'Midnight' }, cat('fat', 'Fat Cat'), cat('org', 'Orange Cat')],
+    hatchedCreatures: [cat('tux', 'White Cat'), { ...cat('blk', 'Black Cat'), nickname: 'Midnight' }, cat('fat', 'Fat Cat'), cat('org', 'Orange Cat')],
     squads: [
       { id: 'squad-1', name: 'Squad 1', slots: ['tux', 'blk', 'fat', 'org'], expedition: { poiId: 'x', poiName: 'Sultan Mosque', poiCategory: 'religious', lat: 1.3, lon: 103.8, startedAt: past, returnsAt: past } },
       { id: 'squad-2', name: 'Squad 2', slots: [null, null, null, null], expedition: null },
@@ -86,7 +86,7 @@ test('an expedition shows each level-up as a creature tile, and a tap skips the 
   await stepClock(page, 750)
   await expect(heading).toBeVisible()
   await expect(card.getByText('Level Up!')).toBeVisible()
-  await expect(card.getByText('Tuxedo Cat', { exact: true })).toBeVisible()
+  await expect(card.getByText('White Cat', { exact: true })).toBeVisible()
   await expect(card.getByText('Midnight', { exact: true })).toBeVisible()
   await expect(card.getByText(/^Lvl [2-9]$/)).toHaveCount(4)
   await page.clock.resume()
@@ -108,7 +108,7 @@ test('a player level-up plays the fanfare and buzzes', async ({ page }) => {
   })
   await seedProfile(page, {
     xp: 99999,
-    hatchedCreatures: [{ id: 'tux', species: 'Tuxedo Cat', emoji: '🐈', creatureType: 'stray', poiOriginId: 'p', poiOriginName: 'P', poiCategory: 'religious', hatchedAt: past, level: 1, xp: 0 }],
+    hatchedCreatures: [{ id: 'tux', species: 'White Cat', emoji: '🐈', creatureType: 'stray', poiOriginId: 'p', poiOriginName: 'P', poiCategory: 'religious', hatchedAt: past, level: 1, xp: 0 }],
     squads: [
       { id: 'squad-1', name: 'Squad 1', slots: ['tux', null, null, null], expedition: { poiId: 'x', poiName: 'Sultan Mosque', poiCategory: 'religious', lat: 1.3, lon: 103.8, startedAt: past, returnsAt: past } },
       { id: 'squad-2', name: 'Squad 2', slots: [null, null, null, null], expedition: null },

@@ -669,9 +669,22 @@ const RENAMED_SPECIES: Record<string, string> = {
   'Asian Koel ♀': 'Uwu-bird ♀',
 }
 
+// On 2026-12-14 the common cats went from 13 to 6, one for each category, so
+// the collection is not all cats. Each cut cat becomes the kept cat closest to
+// its colour, and keeps its level and XP.
+const MERGED_CATS: Record<string, string> = {
+  'Tabby Cat': 'Orange Cat',
+  'Calico Cat': 'Orange Cat',
+  'Brown Cat': 'Kopi Cat',
+  'Tortoiseshell Cat': 'Kopi Cat',
+  'Cream Cat': 'White Cat',
+  'Siamese Cat': 'White Cat',
+  'Tuxedo Cat': 'Black Cat',
+}
+
 function migrateRetiredSpecies(c: HatchedCreature): HatchedCreature {
   if (creatureDefBySpecies(c.species)) return c
-  const def = creatureDefBySpecies(RENAMED_SPECIES[c.species] ?? RETIRED_SPECIES_TO[c.poiCategory] ?? 'Cicada')
+  const def = creatureDefBySpecies(RENAMED_SPECIES[c.species] ?? MERGED_CATS[c.species] ?? RETIRED_SPECIES_TO[c.poiCategory] ?? 'Cicada')
   if (!def) return c
   return { ...c, species: def.species, emoji: def.emoji, creatureType: def.type }
 }
