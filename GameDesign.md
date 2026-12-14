@@ -215,7 +215,7 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 | Small-clawed Otter, along the mangroves of Pulau Ubin | otter | Nature | Rare |
 | Temple Tortoise, as in the temple ponds | tortoise | Religious | Epic |
 
-The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The mynas and the sparrows pick at the trays. A myna or a sparrow hops with both feet together.
+The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The Durian Cat holds a durian by its stem in its mouth. In the same way, the Fishing Cat of Nature holds a fish across its mouth. `src/lib/catModel.ts` builds both. The mynas and the sparrows pick at the trays. A myna or a sparrow hops with both feet together.
 
 A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too. The Hornbill uses it the other way, so a landmark egg can hatch it too.
 

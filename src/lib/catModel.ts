@@ -60,6 +60,8 @@ function addOne(THREE: typeof T3, root: T3.Object3D, hat: CatHat): { materials: 
   if (!head) return { materials: [], geometries: [] }
   if (hat === 'kaya_toast') return addKayaToast(THREE, root, head)
   if (hat === 'teh_tarik') return addTehTarik(THREE, root, head)
+  if (hat === 'durian') return addDurian(THREE, root, head)
+  if (hat === 'fish') return addFish(THREE, root, head)
   if (hat === 'brochure') return addBrochure(THREE, root, head)
   if (hat === 'sunglasses') return addSunglasses(THREE, root, head)
   if (hat === 'beads') return addBeads(THREE, root, head)
@@ -242,6 +244,95 @@ function addBobtail(THREE: typeof T3, root: T3.Object3D): { materials: T3.Materi
 // A kaya toast held crosswise in the mouth, in the colours of the kaya toast
 // dish in foodModels.ts: two slices with kaya and a slab of cold butter. The back
 // of it tucks under the muzzle, which reaches z 1.2 and comes down to y 0.56.
+// The mouth of cat.glb, where the kaya toast sits, in model units.
+const MOUTH = { y: 0.6, z: 1.18 }
+
+// A durian that hangs from the cat's mouth by its stem: an olive-green oval
+// covered in short thorns.
+function addDurian(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const huskMat = new THREE.MeshStandardMaterial({ color: 0x8f9b3c, roughness: 0.8 })
+  const thornMat = new THREE.MeshStandardMaterial({ color: 0x6e7a2c, roughness: 0.75 })
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.8 })
+  const husk = new THREE.SphereGeometry(0.2, 20, 14)
+  const thorn = new THREE.ConeGeometry(0.035, 0.08, 6)
+  const stem = new THREE.CylinderGeometry(0.022, 0.03, 0.2, 8)
+
+  const fruit = new THREE.Group()
+  fruit.add(new THREE.Mesh(husk, huskMat))
+  // One thorn at each vertex of an icosphere, pointing out from the centre.
+  const ico = new THREE.IcosahedronGeometry(0.2, 1)
+  const points = ico.attributes.position
+  const seen = new Set<string>()
+  const up = new THREE.Vector3(0, 1, 0)
+  for (let i = 0; i < points.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(points, i)
+    const key = v.toArray().map((n) => n.toFixed(3)).join()
+    if (seen.has(key)) continue
+    seen.add(key)
+    const t = new THREE.Mesh(thorn, thornMat)
+    t.position.copy(v).multiplyScalar(1.12)
+    t.quaternion.setFromUnitVectors(up, v.clone().normalize())
+    fruit.add(t)
+  }
+  ico.dispose()
+  fruit.scale.set(1, 1.15, 1)
+  fruit.position.y = -0.3
+
+  const group = new THREE.Group()
+  const s = new THREE.Mesh(stem, stemMat)
+  s.position.y = -0.08
+  group.add(s, fruit)
+  group.position.set(0.04, MOUTH.y, MOUTH.z + 0.06)
+  group.rotation.set(0.15, 0, 0.08)
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: [huskMat, thornMat, stemMat], geometries: [husk, thorn, stem] }
+}
+
+// A silver fish held across the mouth, its head to one side and its tail to the other.
+function addFish(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x9fb4c2, roughness: 0.3, metalness: 0.35 })
+  const backMat = new THREE.MeshStandardMaterial({ color: 0x4f6b80, roughness: 0.4, metalness: 0.2 })
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.2 })
+  const body = new THREE.SphereGeometry(0.15, 18, 12)
+  const fin = new THREE.ConeGeometry(0.13, 0.16, 4)
+  const dorsal = new THREE.ConeGeometry(0.05, 0.1, 4)
+  const eye = new THREE.SphereGeometry(0.025, 8, 6)
+
+  const group = new THREE.Group()
+  const b = new THREE.Mesh(body, bodyMat)
+  b.scale.set(2.6, 0.75, 0.45)
+  const back = new THREE.Mesh(body, backMat)
+  back.scale.set(2.4, 0.35, 0.42)
+  back.position.y = 0.06
+  const tail = new THREE.Mesh(fin, backMat)
+  tail.rotation.z = Math.PI / 2
+  tail.scale.set(1, 1, 0.3)
+  tail.position.x = -0.46
+  const top = new THREE.Mesh(dorsal, backMat)
+  top.scale.set(1, 1, 0.3)
+  top.position.set(-0.02, 0.14, 0)
+  group.add(b, back, tail, top)
+  for (const side of [-1, 1]) {
+    const e = new THREE.Mesh(eye, eyeMat)
+    e.position.set(0.28, 0.02, side * 0.06)
+    group.add(e)
+  }
+  group.position.set(0.06, MOUTH.y - 0.02, MOUTH.z + 0.04)
+  group.rotation.set(0, 0, -0.18)
+
+  root.updateMatrixWorld(true)
+  root.add(group)
+  group.updateMatrixWorld(true)
+  head.attach(group)
+
+  return { materials: [bodyMat, backMat, eyeMat], geometries: [body, fin, dorsal, eye] }
+}
+
 function addKayaToast(THREE: typeof T3, root: T3.Object3D, head: T3.Object3D): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
   const mats = [0x9a5b2a, 0xf0c987, 0xc28a2c, 0xfde68a].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 }))
   const [crustMat, breadMat, kayaMat, butterMat] = mats

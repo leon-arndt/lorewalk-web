@@ -26,7 +26,7 @@ export interface CreatureDef {
   about?: keyof Translations
 }
 
-export type CatHat = 'party' | 'sunglasses' | 'beads' | 'eyepatch' | 'bobtail' | 'kaya_toast' | 'teh_tarik' | 'brochure'
+export type CatHat = 'party' | 'sunglasses' | 'beads' | 'eyepatch' | 'bobtail' | 'kaya_toast' | 'teh_tarik' | 'brochure' | 'durian' | 'fish'
 
 // ponytail: legendary excluded from hatch pool; add special event system when needed
 export const CREATURES: CreatureDef[] = [
@@ -53,7 +53,7 @@ export const CREATURES: CreatureDef[] = [
   // Wild Cat - Epic
   { id: 'clouded_leopard',  species: 'Clouded Leopard',  emoji: '🐆',   color: 0xc9a15a, type: 'wild',      rarity: 'epic',      poiCategory: 'nature' },
   { id: 'malayan_tiger',    species: 'Malayan Tiger',    emoji: '🐯',   color: 0xe07a2c, type: 'wild',      rarity: 'epic',      poiCategory: 'nature' },
-  { id: 'fishing_cat',      species: 'Fishing Cat',      emoji: '🐱',   color: 0x8f8f7a, type: 'wild',      rarity: 'epic',      poiCategory: 'nature' },
+  { id: 'fishing_cat',      species: 'Fishing Cat',      emoji: '🐱',   color: 0x8f8f7a, type: 'wild',      rarity: 'epic',      poiCategory: 'nature', hat: 'fish' },
   { id: 'flat_headed_cat',  species: 'Flat-headed Cat',  emoji: '🐱',   color: 0x6b5a4a, type: 'wild',      rarity: 'epic',      poiCategory: 'nature' },
   { id: 'leopard_cat',      species: 'Leopard Cat',      emoji: '🐆',   color: 0xd1a662, type: 'wild',      rarity: 'epic',      poiCategory: 'nature' },
 
@@ -116,7 +116,7 @@ export const CREATURES: CreatureDef[] = [
   { id: 'tree_sparrow',     species: 'Tree Sparrow',     emoji: '🐦',   color: 0x8a5a33, color2: 0xd8cdb8, type: 'critter',   rarity: 'common',    poiCategory: 'food',      body: 'sparrow' },
   { id: 'teh_tarik_cat',    species: 'Teh Tarik Cat',    emoji: '🐱',   color: 0xd6b08a, type: 'community', rarity: 'rare',      poiCategory: 'food', hat: 'teh_tarik' },
   { id: 'common_myna',      species: 'Common Myna',      emoji: '🐦',   color: 0x6b4a2f, color2: 0xf5f5f4, type: 'critter',   rarity: 'rare',      poiCategory: 'food',      body: 'myna' },
-  { id: 'durian_cat',       species: 'Durian Cat',       emoji: '🐈',   color: 0xc9b04a, type: 'community', rarity: 'epic',      poiCategory: 'food' },
+  { id: 'durian_cat',       species: 'Durian Cat',       emoji: '🐈',   color: 0xc9b04a, type: 'community', rarity: 'epic',      poiCategory: 'food', hat: 'durian' },
 ]
 
 const BY_SPECIES = new Map(CREATURES.map((c) => [c.species, c]))
