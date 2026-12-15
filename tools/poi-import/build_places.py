@@ -89,6 +89,10 @@ CORRECTIONS = {
         "desc": "Singapore's first botanic garden, 1822 to 1829. It grew nutmeg, clove, and other spices on "
                 "20 hectares, from Fort Canning to Mount Sophia.",
     },
+    "wd-Q107145227": {
+        "desc": "Opened in 1929 as Maxwell Road Market. After World War II it sold 8-cent meals to the poor and the "
+                "displaced. In 1987 it became a food centre for the hawkers of China Square.",
+    },
 }
 
 # Places that no source holds, checked on site. They skip the merge, so one
