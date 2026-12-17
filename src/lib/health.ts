@@ -61,14 +61,21 @@ export async function requestStepsPermission(): Promise<boolean> {
   }
 }
 
-// The step total of each of the last days, oldest first, today last. Empty
-// when the app has no permission or Health Connect does not answer.
-export async function readRecentSteps(): Promise<DaySteps[]> {
-  if (!Capacitor.isNativePlatform()) return []
+// The result of one read: the step total of each of the last days, oldest
+// first and today last, or why there are none. The Settings page shows the
+// reason, because a read without steps looks the same as a day without a walk.
+export type HealthRead =
+  | { status: 'ok'; days: DaySteps[] }
+  | { status: 'no-permission' }
+  | { status: 'error'; message: string }
+
+export async function readRecentSteps(): Promise<HealthRead> {
+  if (!Capacitor.isNativePlatform()) return { status: 'ok', days: [] }
   try {
     const { HealthConnect } = await loadPlugin()
+    // The switch in Settings stays on when Android or the player takes the permission away.
     const { read } = await HealthConnect.getGrantedPermissions()
-    if (!read.includes('Steps')) return []
+    if (!read.includes('Steps')) return { status: 'no-permission' }
 
     // The plugin cuts the range into 24 hour blocks from the start, so a start
     // at local midnight gives one block for each local day.
@@ -81,8 +88,8 @@ export async function readRecentSteps(): Promise<DaySteps[]> {
       type: 'Steps',
       groupBy: 'day',
     })
-    return aggregates.map((a) => ({ date: localDateKey(new Date(a.startTime)), steps: Math.round(a.value) }))
-  } catch {
-    return []
+    return { status: 'ok', days: aggregates.map((a) => ({ date: localDateKey(new Date(a.startTime)), steps: Math.round(a.value) })) }
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : String(e) }
   }
 }

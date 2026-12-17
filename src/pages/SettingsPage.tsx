@@ -6,10 +6,11 @@ import { useMusic } from '@/contexts/MusicContext'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { useProfile } from '@/contexts/ProfileContext'
 import { usePlayerLocation } from '@/contexts/PlayerLocationContext'
+import { localDateKey } from '@/lib/profile'
 import type { NotificationPrefKey } from '@/types'
 import { forest, ink, inkHint, line, paperCard, paperLight, paperShade, stamp, edge } from '@/lib/theme'
 import { paperCardStyle, paperPage } from '@/lib/paper'
-import { BackButton, Mono, SectionTitle } from '@/components/UI/Journal'
+import { BackButton, InkButton, Mono, SectionTitle } from '@/components/UI/Journal'
 import { AccountSection } from '@/components/UI/AccountSection'
 import { ConnectionStatus } from '@/components/UI/ConnectionStatus'
 import { LanguageDropdown } from '@/components/UI/LanguageDropdown'
@@ -66,7 +67,7 @@ function Divider() {
 }
 
 export function SettingsPage() {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const { volume, setVolume, sfxVolume, setSfxVolume, muted, setMuted } = useMusic()
   const { profile, toggleNotificationPref } = useProfile()
   const { mode, setMode } = useConnectionMode()
@@ -79,6 +80,25 @@ export function SettingsPage() {
     const ok = await healthSteps.setEnabled(!healthSteps.enabled)
     setHealthDenied(!ok)
   }
+
+  async function handleAllowHealthAgain() {
+    setHealthDenied(!(await healthSteps.allowAgain()))
+  }
+
+  // Why the step count shows what it shows: a read without steps looks the
+  // same as a day without a walk, so the player needs the reason.
+  function healthStatus(): string | null {
+    const last = healthSteps.lastRead
+    if (!healthSteps.enabled || !last) return null
+    const r = last.result
+    if (r.status === 'no-permission') return t('settings_health_steps_lost')
+    if (r.status === 'error') return t('settings_health_steps_error', { message: r.message })
+    const today = r.days.find((d) => d.date === localDateKey(new Date()))
+    if (!today || today.steps === 0) return t('settings_health_steps_none')
+    const time = new Date(last.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+    return t('settings_health_steps_read', { steps: today.steps.toLocaleString(locale), time })
+  }
+  const healthNote = healthStatus()
 
   async function handleToggleNotifications(key: NotificationPrefKey) {
     const turningOn = !profile[key]
@@ -172,6 +192,18 @@ export function SettingsPage() {
                 </div>
                 <ToggleSwitch checked={healthSteps.enabled} onChange={handleToggleHealthSteps} />
               </div>
+              {healthNote && (
+                <div data-testid="health-steps-status" style={{ padding: '10px 0', borderTop: HAIRLINE, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <Mono style={{ ...rowNote, margin: 0, color: healthSteps.lastRead?.result.status === 'ok' ? undefined : stamp }}>
+                    {healthNote}
+                  </Mono>
+                  {healthSteps.lastRead?.result.status === 'no-permission' && (
+                    <InkButton variant="paper" onClick={handleAllowHealthAgain} style={{ alignSelf: 'flex-start' }}>
+                      {t('settings_health_steps_allow')}
+                    </InkButton>
+                  )}
+                </div>
+              )}
               {healthDenied && (
                 <Mono style={{ ...rowNote, margin: 0, padding: '10px 0', borderTop: HAIRLINE, color: stamp }}>
                   {t('settings_health_steps_denied')}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { STRIDE_M, useStepCounter } from '@/hooks/useStepCounter'
@@ -6,7 +6,7 @@ import { useProfile } from '@/contexts/ProfileContext'
 import { localDateKey } from '@/lib/profile'
 import {
   isHealthAvailable, isHealthStepsEnabled, readRecentSteps, requestStepsPermission, setHealthStepsEnabled,
-  type DaySteps,
+  type DaySteps, type HealthRead,
 } from '@/lib/health'
 import type { PlayerPosition } from '@/types'
 
@@ -26,6 +26,10 @@ interface PlayerLocationContextValue {
     enabled: boolean
     // Turning it on asks for the permission. False when the player refuses.
     setEnabled: (on: boolean) => Promise<boolean>
+    // The last read and when it ran, for the status line in Settings. Null until the first read.
+    lastRead: { result: HealthRead; at: number } | null
+    // Shows the permission prompt again, then reads. False when the player refuses.
+    allowAgain: () => Promise<boolean>
   }
 }
 
@@ -40,7 +44,10 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   const { applyTodaySteps } = useProfile()
   const [healthAvailable, setHealthAvailable] = useState(false)
   const [healthEnabled, setHealthEnabledState] = useState(isHealthStepsEnabled)
+  // The days of the last good read. A failed read keeps them, so the count does not drop to 0.
   const [healthDays, setHealthDays] = useState<DaySteps[]>([])
+  const [lastRead, setLastRead] = useState<{ result: HealthRead; at: number } | null>(null)
+  const readNowRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     let cancelled = false
@@ -56,8 +63,13 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     const read = () => {
       if (document.visibilityState !== 'visible') return
-      readRecentSteps().then((days) => { if (!cancelled) setHealthDays(days) })
+      readRecentSteps().then((result) => {
+        if (cancelled) return
+        setLastRead({ result, at: Date.now() })
+        if (result.status === 'ok') setHealthDays(result.days)
+      })
     }
+    readNowRef.current = read
     read()
     const timer = setInterval(read, HEALTH_READ_MS)
     document.addEventListener('visibilitychange', read)
@@ -72,7 +84,14 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
     if (on && !(await requestStepsPermission())) return false
     setHealthStepsEnabled(on)
     setHealthEnabledState(on)
+    if (!on) setLastRead(null)
     return true
+  }, [])
+
+  const allowAgain = useCallback(async () => {
+    const ok = await requestStepsPermission()
+    readNowRef.current()
+    return ok
   }, [])
 
   // The phone's count holds every step of the day, and the GPS estimate holds
@@ -90,7 +109,7 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   return (
     <PlayerLocationContext.Provider value={{
       position, gpsError: error, gpsLoading: loading, steps, distanceM, addDevSteps: addSteps,
-      healthSteps: { available: healthAvailable, enabled: healthEnabled, setEnabled },
+      healthSteps: { available: healthAvailable, enabled: healthEnabled, setEnabled, lastRead, allowAgain },
     }}>
       {children}
     </PlayerLocationContext.Provider>

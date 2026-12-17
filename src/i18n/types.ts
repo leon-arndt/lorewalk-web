@@ -403,6 +403,11 @@ export interface Translations {
   settings_health_steps: string
   settings_health_steps_desc: string
   settings_health_steps_denied: string
+  settings_health_steps_read: string
+  settings_health_steps_none: string
+  settings_health_steps_lost: string
+  settings_health_steps_allow: string
+  settings_health_steps_error: string
   profile_rename: string
   lore_kicker: string
   lore_summary: string
