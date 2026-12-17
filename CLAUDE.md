@@ -105,7 +105,8 @@ src/
   lib/
     supabase.ts            # Supabase client (env vars VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
     profile.ts             # profile persistence + game rules (achievements, XP, eggs)
-    nextGoal.ts            # picks the "next stop" bar on the map: a ready reward, or the nearest landmark
+    nextGoal.ts            # picks the "next stop" bar on the map: a ready reward, the guide's target, or the nearest place
+    guide.ts               # the first steps guide: what a new player sees on the map at each step
     places.ts              # imported places: POI tiers, pins near the camera, daily finds, trail of the week
     stepTokens.ts          # Monthly Step Goal and Step Tokens: goal months, the ladder, one token each month
     cloudSave.ts           # cloud save: sync rules + the engine that uploads and downloads
@@ -246,7 +247,7 @@ The 148 curated landmarks live in `src/data/singapore-pois.ts`. Every other plac
 - **Load**: `loadPlaces()` in `src/lib/places.ts` fetches the file one time. `usePlaces` gives it to React. If the file does not load, the game runs with the landmarks only and tries again 30 seconds later. The file is in the PWA precache.
 - **Ids**: a place id comes from its source, such as `nhb-hs-<slug>`, `wd-Q<number>`, or `osm-n<number>`. The visit history keys on the id, so do not change how the script makes it.
 - **Tier**: `Poi.tier` is `landmark`, `marker`, or `spot`. A POI without a tier is a landmark. `poiTier()` reads it.
-- **Pins**: `MapPage.tsx` gives `MapView` only the pins from `poisInView()`. The check-in rule and the next stop bar still use the full list.
+- **Pins**: `MapPage.tsx` gives `MapView` only the pins from `poisInView()`. The check-in rule still uses the full list. During the first steps guide, the pins and the next stop bar use only the landmarks within 1 km until the places open (`src/lib/guide.ts`).
 - **Same for every player**: the daily finds, the food of the day, and the trail of the week come from `hash()` of the date, not from `Math.random()`. Keep it that way, so two players at one place see the same things.
 - **One save for each GPS fix**: `MapPage.tsx` checks in or picks up a find, never both in one fix, and the food sync waits one task. Each of them saves the full profile from its own snapshot, so two saves in one fix lose the first one.
 - **Licenses**: the file carries data under the Singapore Open Data Licence, CC0 (Wikidata), and the ODbL (OpenStreetMap). The ODbL applies to the file as a whole. The panel shows the publisher of each place.
@@ -397,6 +398,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/categories.spec.ts` covers the move of an older save from the Museum category to Museums & Arts.
 - `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. It also covers a walk on the day after the last stored count. `e2e/steps-speed.spec.ts` covers the vehicle limit.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.
+- `e2e/guide.spec.ts` covers the first steps guide: each step, the card that must close first, the 25 power rule for lore, and an older save that skips the guide.
 - `e2e/lore.spec.ts` covers Lost Lore: the categories that hold lore, an old shrine at a place of worship, a team without the power, and a search that brings home a lore card.
 - `e2e/music.spec.ts` covers the music stop in the background and the mute switch in Settings.
 - `e2e/step-tokens.spec.ts` covers the Monthly Step Goal and the Step Tokens: a month that counts only with Premium, the claim, the limit of one token each month, and the ladder after 12 months. It claims offline in the dev build, so it does not cover the `record_step_goal` and `claim_step_token` RPCs.

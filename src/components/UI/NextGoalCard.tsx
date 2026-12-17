@@ -18,11 +18,21 @@ export function NextGoalCard({ goal, onAct }: { goal: NextGoal; onAct: () => voi
     sprite = 'item_compass'; emoji = '🧭'; title = t('goal_squad_title', { name: goal.name }); detail = null; action = t('goal_collect')
   } else if (goal.kind === 'chest') {
     sprite = 'item_chest'; emoji = '🎁'; title = t('goal_chest_title'); detail = null; action = t('goal_open')
+  } else if (goal.kind === 'hatch') {
+    sprite = 'item_egg'; emoji = '🥚'; title = t('goal_hatch_title'); action = t('goal_see')
+    detail = t('goal_steps_left', { steps: goal.steps.toLocaleString() })
+  } else if (goal.kind === 'food') {
+    sprite = `food_${goal.foodId}`; emoji = '🍜'; title = t('goal_food_title', { food: goal.name }); action = t('goal_go')
+    detail = goal.distanceM != null ? formatDistance(goal.distanceM) : null
+  } else if (goal.kind === 'lore') {
+    sprite = 'item_lore'; emoji = '📜'; title = t('goal_lore_title', { place: goal.name }); action = t('goal_go')
+    detail = goal.distanceM != null ? formatDistance(goal.distanceM) : null
   } else {
     sprite = 'item_pin'; emoji = '📍'; title = goal.poi.name; action = t('goal_go')
     detail = goal.distanceM != null ? formatDistance(goal.distanceM) : null
   }
-  const ready = goal.kind !== 'poi'
+  // A reward that waits shows in red ink. A place to go to shows in plain ink.
+  const ready = goal.kind === 'egg' || goal.kind === 'squad' || goal.kind === 'chest'
 
   return (
     <motion.button

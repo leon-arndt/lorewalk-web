@@ -1,6 +1,7 @@
+import { nextGuideStep } from '@/lib/guide'
 import { createContext, useContext, useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
+import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, GuideState, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { supabase, ensureSession } from '@/lib/supabase'
 import { useAccount, type Account } from '@/hooks/useAccount'
@@ -83,6 +84,7 @@ interface ProfileContextValue {
   openPostcard: (postcardId: string) => void
   seedMockPostcard: () => void
   syncShrineNodes: (pois: Poi[], focus: { lat: number; lon: number }) => void
+  closeGuideCard: () => void
   startShrineExpedition: (nodeId: string, creatureIds: string[], from?: TripOrigin) => void
   collectShrineNode: (nodeId: string) => ShrineCollectResult | null
   buyTicket: () => boolean
@@ -170,6 +172,32 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     saveOnCommit.delete(profile)
     saveProfile(profile)
   }, [profile])
+
+  // The first steps guide moves on when the player did what its step asks.
+  // The step follows from the profile, so it marks a housekeeping change.
+  useEffect(() => {
+    if (nextGuideStep(profile) === profile.guide.step) return
+    updateGuide((guide, prev) => {
+      const step = nextGuideStep(prev)
+      return step === guide.step ? guide : { step, seen: guide.seen, at: new Date().toISOString() }
+    })
+  }, [profile])
+
+  // Changes the guide on the latest profile, and saves it after the commit.
+  function updateGuide(change: (guide: GuideState, prev: PlayerProfile) => GuideState) {
+    setProfile((prev) => {
+      const guide = change(prev.guide, prev)
+      if (guide === prev.guide) return prev
+      const next = { ...prev, guide }
+      housekeeping.add(next)
+      saveOnCommit.add(next)
+      return next
+    })
+  }
+
+  function closeGuideCard() {
+    updateGuide((guide) => (guide.seen === guide.step ? guide : { ...guide, seen: guide.step }))
+  }
 
   useEffect(() => {
     cloudEngine.setUser(cloudUserId)
@@ -1089,7 +1117,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       syncFoodNodes, collectFind, startExpedition, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, busyCreatureIds, collectExpedition, recallSquad, collectClaim,
       releaseCreature, buyCreatureSlots, buyEggSlot, buyStreakFreeze, addCoins, feedCreature, addXp, addDevEgg, addDevStreakDays, openStreakChest, claimStepToken, addDevGoalMonths, toggleDevPremium, toggleNotificationPref, markNewsRead, subscribePremium, cancelPremium, 
       sendPostcard, openPostcard, seedMockPostcard,
-      syncShrineNodes, startShrineExpedition, collectShrineNode,
+      syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard,
       buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale,
       account, cloudSave, resolveCloudConflict, setCloudConflictOpen, signOut, deleteAccount,
       syncCoinGrants, coinsDelivered, clearCoinsDelivered,

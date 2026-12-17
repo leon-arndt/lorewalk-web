@@ -202,6 +202,22 @@ export interface Translations {
   goal_chest_title: string
   goal_open: string
   goal_distance: string
+  goal_hatch_title: string
+  goal_see: string
+  goal_steps_left: string
+  goal_food_title: string
+  goal_lore_title: string
+  guide_got_it: string
+  guide_egg_title: string
+  guide_egg_body: string
+  guide_food_title: string
+  guide_food_body: string
+  guide_places_title: string
+  guide_places_body: string
+  guide_lore_title: string
+  guide_lore_body: string
+  guide_shop_title: string
+  guide_shop_body: string
   journal_open: string
 
   news_title: string

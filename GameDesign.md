@@ -180,6 +180,24 @@ Every new profile starts with one free common egg. It hatches after 100 steps, s
 - **One time only**: only `loadProfile()` adds the egg, for a profile that does not exist yet. A deleted account starts again as a new guest and gets a new starter egg.
 - **Cloud save**: the egg is not progress. A device that holds only the starter egg still takes the cloud save without a question on the first sign-in.
 
+### First steps guide, added 2026-12-17
+A new player meets the game one part at a time, so the map is not full of icons on the first day. Each step shows one short card over the map, with a picture, two lines, and a "Got it" button. The next stop bar below the card points to the thing that the card is about.
+
+| Step | Opens when | What opens | Next stop bar |
+|---|---|---|---|
+| Egg | A new profile | The starter egg card. Only landmarks within 1 km show. | The nearest such landmark, else the steps that the egg needs |
+| Food | The first creature hatches | Food nodes at hawker centres | The nearest dish that the creatures can fetch, such as a snack |
+| Places | The first food trip goes out, or a day after the food step began | Every pin, the daily finds, and the trail of the week | The nearest place to check in at |
+| Lore | A creature has 25 power, which is level 5 | Lost Lore scrolls | The nearest lore scroll |
+| Shop | The first lore card comes home | A card that says what coins buy in the shop | As usual |
+
+- **Check-in works from the start**, at every step. A player who stands near a place checks in, also when its pin does not show yet. A landmark within 1 km shows from the start, so a player who makes an account near one can go there at once.
+- **One step at a time**: the guide moves on only after the player closed the card of the step, so no card is skipped. A player who hatches a creature before closing the egg card first sees the egg card, then the food card.
+- **The day rule** stops a player with no food nearby from waiting for ever. The places open a day after the food step began.
+- **Older saves**: a save from before the guide skips it. The profile field is `guide`, and `normalizeProfile()` sets an old save to `done`.
+- **Coins**: the coins from lore buy creature slots and egg slots in the shop. Avatar items stay free. A later change can give some of them a price in coins.
+- **Code**: `src/lib/guide.ts` holds the steps and the rules, `src/components/UI/GuideCard.tsx` holds the card, and `MapPage.tsx` hides what the guide has not opened. `e2e/guide.spec.ts` covers each step.
+
 ### Creatures by category
 `src/data/creatures.ts` holds the roster. The cats are strays (common), community cats (rare), and wild cats (epic), each tied to a POI category. Each category has one common cat: the Orange Cat (Landmark), the Grey Cat (Heritage), the Black Cat (Religious), the White Cat (Museums & Arts), the Striped Cat (Nature), and the Kopi Cat (Food). The common cats share one model and differ only in colour. On 2026-12-14 they went from 13 to 6, because a long list of cats in near colours crowded the collection. `normalizeProfile()` turns each cut cat into the kept cat closest to its colour, such as the Tuxedo Cat into the Black Cat, and the creature keeps its level and XP. The **Singapore critters** are the animals that every Singaporean hears in the neighbourhood:
 
@@ -525,7 +543,7 @@ Creatures search a landmark for its story, and they bring the story home as a **
 
 - **Where**: at every landmark except a Religious one. A Religious landmark holds no lore, because the game sends no creatures to search a real place of worship. Until 2026-12-11 only Heritage and Museums & Arts held lore. 38 of those 63 landmarks stand within 4 km of the CBD, so a player in a housing town found almost none. With Nature, Food, and Landmark too, 121 landmarks hold lore, and every housing town has 5 to 13 of them within 5 km.
 - **The map**: up to 8 lore nodes show at the landmarks nearest the player, within 5 km (`LORE_RADIUS_M`), and at least 300 m apart. A landmark whose card the player lacks comes first. An idle node more than 5 km from the player goes away, so the lore moves with the player. The sync follows the focus in steps of about 500 m. Each node is an open scroll that floats and turns in a soft glow, under a beam of gold light. No other icon on the map moves like this, so a search reads as something to find.
-- **Power**: a Museums & Arts or a Food search needs 20 power, a Nature or a Landmark search needs 25, and a Heritage search needs 30. A creature has 5 power for each level, and a team holds up to 4 creatures. The Search button stays off until the team has the power. A search cannot fail.
+- **Power**: a Museums & Arts or a Food search needs 20 power, a Nature or a Landmark search needs 25, and a Heritage search needs 30. A creature has 5 power for each level, and a team holds up to 4 creatures. The Search button stays off until the team has the power. A search cannot fail. For a new player, the lore scrolls show only when one creature has 25 power. See "First steps guide".
 - **The search**: it takes 2 hours, or 1 minute in a dev build. The creatures walk there and back on the map, as on every trip.
 - **The reward**: every search that returns pays 40 to 80 coins, 50 XP, 20 creature XP for each member, and a 60% chance of an egg if an egg slot is free. The first search at a landmark also adds its lore card.
 - **After the search**: the node shows as found for 24 hours, then it goes away. The next sync puts a new node at another landmark.

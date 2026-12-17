@@ -6,6 +6,7 @@ import { hash, poiTier } from '@/lib/places'
 import { creatureDefBySpecies, drawCreature, rollEggTier } from '@/data/creatures'
 import { DEFAULT_APPEARANCE } from '@/data/cosmetics'
 import { withStepGoalMonths } from '@/lib/stepTokens'
+import { GUIDE_DONE } from '@/lib/guide'
 export { rollEggTier }
 
 // XP needed to go from level N to level N+1
@@ -319,8 +320,13 @@ const MIN_DISH_POWER = Math.min(...FOODS.filter((f) => !isSnack(f.id)).map((f) =
 // True for a new player whose best team clears only a snack, such as a player
 // with the starter creature only. spawnFoodNodes then keeps a snack near them.
 export function onlySnacksInReach(creatures: HatchedCreature[]): boolean {
+  return bestFoodTeamPower(creatures) < MIN_DISH_POWER
+}
+
+// The power of the strongest team that a food node takes.
+export function bestFoodTeamPower(creatures: HatchedCreature[]): number {
   const best = creatures.map(creaturePower).sort((a, b) => b - a).slice(0, MAX_FOOD_CREATURES)
-  return best.reduce((sum, p) => sum + p, 0) < MIN_DISH_POWER
+  return best.reduce((sum, p) => sum + p, 0)
 }
 
 // More creatures finish the trip faster: full duration solo, halved with two, etc.
@@ -772,6 +778,8 @@ function normalizeFields(saved: any): PlayerProfile {
     claims: parsed.claims ?? [],
     postcards: parsed.postcards ?? [],
     loreCards: Array.isArray(parsed.loreCards) ? parsed.loreCards : [],
+    // A save from before the guide belongs to a player who knows the game.
+    guide: parsed.guide?.step ? parsed.guide : GUIDE_DONE,
     outbox: parsed.outbox ?? [],
     weeklyWalk: parsed.weeklyWalk ?? null,
     dailySteps: parsed.dailySteps ?? {},
@@ -843,6 +851,7 @@ export function loadProfile(): PlayerProfile {
     claims: [],
     postcards: [],
     loreCards: [],
+    guide: { step: 'egg', seen: null, at: new Date().toISOString() },
     outbox: [],
     weeklyWalk: null,
     dailySteps: {},

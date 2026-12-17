@@ -178,6 +178,16 @@ export interface NewsPost {
   body: Record<string, string>
 }
 
+// The first steps guide: a new player meets one part of the game at a time.
+// `step` is the part that is open now. `seen` is the last step whose card the
+// player closed, and `at` is when the step began.
+export type GuideStep = 'egg' | 'food' | 'places' | 'lore' | 'shop' | 'done'
+export interface GuideState {
+  step: GuideStep
+  seen: GuideStep | null
+  at: string
+}
+
 export interface PlayerProfile {
   id: string
   displayName: string
@@ -198,6 +208,7 @@ export interface PlayerProfile {
   foodNodes: FoodNode[]
   shrineNodes: ShrineNode[]   // the Lost Lore searches. The name stays for older saves.
   loreCards: LoreCard[]
+  guide: GuideState      // the first steps guide for a new player. See src/lib/guide.ts.
   maxEggSlots: number
   bonusCreatureSlots: number   // extra creature storage bought in the shop
   squads: Squad[]

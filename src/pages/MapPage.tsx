@@ -10,6 +10,8 @@ import { LorePanel } from '@/components/UI/LorePanel'
 import { LORE_STORIES } from '@/data/lore'
 import { WeeklyWalkPanel } from '@/components/UI/WeeklyWalkPanel'
 import { NextGoalCard } from '@/components/UI/NextGoalCard'
+import { GuideCard } from '@/components/UI/GuideCard'
+import { GUIDE_LANDMARK_RADIUS_M, guideCardOpen, guideReached } from '@/lib/guide'
 import { pickNextGoal } from '@/lib/nextGoal'
 import { JournalOverlay } from '@/components/UI/JournalOverlay'
 import { NewsOverlay } from '@/components/UI/NewsOverlay'
@@ -87,7 +89,7 @@ export function MapPage() {
   const { position, gpsError, gpsLoading, steps, distanceM } = usePlayerLocation()
   const { pois, places } = usePois()
   const { posts: newsPosts } = useNews()
-  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, syncShrineNodes, startShrineExpedition, collectShrineNode } = useProfile()
+  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard } = useProfile()
   const { showReward, showToast, pendingReward } = useReward()
   const { mode } = useConnectionMode()
   const navigate = useNavigate()
@@ -196,8 +198,15 @@ export function MapPage() {
     return ids.map((id) => characterSpec(id, byId.get(id)))
   }, [profile.squads, profile.activeSquadId, profile.hatchedCreatures, trips])
 
+  // The first steps guide opens the map one part at a time. Check-in works
+  // from the start, also at a place whose pin does not show yet.
+  const foodOpen = guideReached(profile, 'food')
+  const placesOpen = guideReached(profile, 'places')
+  const loreOpen = guideReached(profile, 'lore')
+
   const foodNodeMarkers = useMemo(
     () => {
+      if (!foodOpen) return []
       return profile.foodNodes.map((n) => {
         const def = getFoodDef(n.foodId)
         const state: 'idle' | 'busy' | 'ready' = !n.expedition
@@ -206,7 +215,7 @@ export function MapPage() {
         return { id: n.id, foodId: n.foodId, emoji: def?.emoji ?? '🍜', name: def?.name ?? 'Food', lat: n.lat, lon: n.lon, state }
       })
     },
-    [profile.foodNodes, returned], // eslint-disable-line react-hooks/exhaustive-deps
+    [profile.foodNodes, returned, foodOpen], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   const selectedFoodNode = useMemo(
@@ -216,6 +225,7 @@ export function MapPage() {
 
   const shrineNodeMarkers = useMemo(
     () => {
+      if (!loreOpen) return []
       const now = Date.now()
       // A found node leaves the map when its time is up. The next sync puts a new one elsewhere.
       return profile.shrineNodes.filter((n) => !n.clearedUntil || now < new Date(n.clearedUntil).getTime()).map((n) => {
@@ -228,7 +238,7 @@ export function MapPage() {
         return { id: n.id, name: n.poiName, lat: n.lat, lon: n.lon, state }
       })
     },
-    [profile.shrineNodes, returned], // eslint-disable-line react-hooks/exhaustive-deps
+    [profile.shrineNodes, returned, loreOpen], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   const selectedShrineNode = useMemo(
@@ -265,8 +275,8 @@ export function MapPage() {
   }, [foodSpots, focus, sky.day, foodDone])
 
   const finds = useMemo(
-    () => (places && focus ? dailyFinds(places, focus, sky.day, sky, dailyFor(profile, sky.day).finds) : []),
-    [places, focus, sky, profile.daily], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (places && focus && placesOpen ? dailyFinds(places, focus, sky.day, sky, dailyFor(profile, sky.day).finds) : []),
+    [places, focus, sky, profile.daily, placesOpen], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const findMarkers = useMemo(
     () => finds.map((f) => ({ id: f.id, emoji: FIND_EMOJI[f.kind], name: t(FIND_LABEL[f.kind]), lat: f.lat, lon: f.lon })),
@@ -372,9 +382,17 @@ export function MapPage() {
 
   // The "next stop" bar: a ready reward first, then the nearest open landmark.
   const readySquadName = squadMarkers.find((m) => m.ready)?.name ?? null
+  // Before the places open, only the landmarks near the player show.
+  const near = position ? { lat: position.latitude, lon: position.longitude } : focus
+  const mapPois = useMemo(() => {
+    if (placesOpen) return pois
+    if (!near) return []
+    return pois.filter((p) => poiTier(p) === 'landmark'
+      && haversineDistance(near.lat, near.lon, p.lat, p.lon) <= GUIDE_LANDMARK_RADIUS_M)
+  }, [pois, placesOpen, near?.lat, near?.lon]) // eslint-disable-line react-hooks/exhaustive-deps
   const nextGoal = useMemo(
-    () => pickNextGoal({ profile, readySquadName, pois, visitedPois, position }),
-    [profile, readySquadName, pois, visitedPois, position],
+    () => pickNextGoal({ profile, readySquadName, pois: mapPois, visitedPois, position }),
+    [profile, readySquadName, mapPois, visitedPois, position],
   )
   const walkLocked = isWeeklyWalkLocked(profile)
   const panelOpen = !!selectedPoi || !!selectedFoodNodeId || !!selectedShrineNodeId || weeklyWalkOpen
@@ -385,7 +403,7 @@ export function MapPage() {
   // The pins on the map: every landmark, plus the small places near the middle
   // of the screen. The next stop and the open place always keep their pin.
   const pinnedPoi = selectedPoi ?? goalPoi
-  const visiblePois = useMemo(() => poisInView(pois, view, pinnedPoi), [pois, view, pinnedPoi])
+  const visiblePois = useMemo(() => poisInView(mapPois, view, pinnedPoi), [mapPois, view, pinnedPoi])
 
   // The trail of the week: its area, and how many of its stops the player has.
   const trail = useMemo(() => {
@@ -409,21 +427,6 @@ export function MapPage() {
     setSelectedFoodNodeId(null)
     setSelectedShrineNodeId(null)
   }, [trail, visitedPois, position])
-
-  const handleGoal = useCallback(() => {
-    if (!nextGoal) return
-    if (nextGoal.kind === 'egg') navigate('/creatures')
-    else if (nextGoal.kind === 'squad') navigate('/squads')
-    else if (nextGoal.kind === 'chest') navigate('/profile')
-    else {
-      // Shows the landmark and its panel. It does not check in, in any mode:
-      // the player still has to walk there, or tap the pin in offline mode.
-      focusRef.current?.(nextGoal.poi.lat, nextGoal.poi.lon)
-      if (panelCloseTimer.current) { clearTimeout(panelCloseTimer.current); panelCloseTimer.current = null }
-      setIsPanelClosing(false)
-      setSelectedPoi(nextGoal.poi)
-    }
-  }, [nextGoal, navigate])
 
   const handleClose = useCallback(() => {
     setIsPanelClosing(true)
@@ -471,6 +474,29 @@ export function MapPage() {
     setSelectedPoi(null)
     setSelectedFoodNodeId(null)
   }, [])
+
+  const handleGoal = useCallback(() => {
+    if (!nextGoal) return
+    if (nextGoal.kind === 'egg' || nextGoal.kind === 'hatch') navigate('/creatures')
+    else if (nextGoal.kind === 'squad') navigate('/squads')
+    else if (nextGoal.kind === 'chest') navigate('/profile')
+    else if (nextGoal.kind === 'food' || nextGoal.kind === 'lore') {
+      // The guide points at a dish or a lore scroll: show it and open its panel.
+      const node = nextGoal.kind === 'food'
+        ? profile.foodNodes.find((n) => n.id === nextGoal.id)
+        : profile.shrineNodes.find((n) => n.id === nextGoal.id)
+      if (node) focusRef.current?.(node.lat, node.lon)
+      if (nextGoal.kind === 'food') handleFoodNodeClick(nextGoal.id)
+      else handleShrineNodeClick(nextGoal.id)
+    } else {
+      // Shows the landmark and its panel. It does not check in, in any mode:
+      // the player still has to walk there, or tap the pin in offline mode.
+      focusRef.current?.(nextGoal.poi.lat, nextGoal.poi.lon)
+      if (panelCloseTimer.current) { clearTimeout(panelCloseTimer.current); panelCloseTimer.current = null }
+      setIsPanelClosing(false)
+      setSelectedPoi(nextGoal.poi)
+    }
+  }, [nextGoal, navigate, profile.foodNodes, profile.shrineNodes, handleFoodNodeClick, handleShrineNodeClick])
 
   const handleShrinePanelClose = useCallback(() => {
     setIsShrinePanelClosing(true)
@@ -631,7 +657,7 @@ export function MapPage() {
                 {t('hud_gps_unavailable')}
               </div>
             )}
-            {trail && trail.done < trail.stops.length && (
+            {trail && placesOpen && trail.done < trail.stops.length && (
               <button
                 type="button"
                 data-testid="trail-chip"
@@ -735,6 +761,16 @@ export function MapPage() {
           bottom: 'calc(env(safe-area-inset-bottom) + 140px)',
         }}>
           <NextGoalCard goal={nextGoal} onAct={handleGoal} />
+        </div>
+      )}
+
+      {/* The first steps guide: a short note on what just opened, above the next stop bar. */}
+      {guideCardOpen(profile) && !panelOpen && (
+        <div style={{
+          position: 'absolute', left: 16, right: 16, zIndex: 9,
+          bottom: 'calc(env(safe-area-inset-bottom) + 196px)',
+        }}>
+          <GuideCard profile={profile} onClose={closeGuideCard} />
         </div>
       )}
 
