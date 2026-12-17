@@ -19,7 +19,7 @@ import { categoryCss, forest, indigo, ink, inkSoft, line, ochre, ochreInk, paper
 // Header emojis that have a 3D icon, for callers that pass no spriteId.
 const HEADER_SPRITES: Record<string, string> = {
   '🎁': 'item_chest', '🧭': 'item_compass', '📍': 'item_pin', '🎉': 'item_trophy',
-  '🏅': 'item_badge', '⛩️': 'item_shrine', '🪙': 'item_coins', '⭐': 'item_xp', '🥚': 'item_egg',
+  '🏅': 'item_badge', '📜': 'item_lore', '🪙': 'item_coins', '⭐': 'item_xp', '🥚': 'item_egg',
 }
 
 const ITEM_ICON: Record<RewardItemType, string> = {
@@ -349,7 +349,7 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
   const { pendingReward } = useReward()
   const { t } = useLocale()
   const listRef = useRef<HTMLDivElement>(null)
-  const { emoji, spriteId, title, subtitle, items, stepToken } = pendingReward!
+  const { emoji, spriteId, title, subtitle, story, items, stepToken } = pendingReward!
   const loot = items.filter((i) => i.type !== 'level_up')
   const levelUps = items.filter((i) => i.type === 'level_up')
 
@@ -402,6 +402,14 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
         </p>
       )}
       {!subtitle && <div style={{ height: 12 }} />}
+      {story && (
+        <p data-testid="reward-story" style={{
+          position: 'relative', margin: '0 0 16px', padding: '8px 12px', textAlign: 'left',
+          fontSize: 13, lineHeight: '19px', color: inkSoft, background: paperLight, borderLeft: `3px solid ${ochre}`, borderRadius: 4,
+        }}>
+          {story}
+        </p>
+      )}
 
       {items.length > 0 && (
         <div ref={listRef} style={{

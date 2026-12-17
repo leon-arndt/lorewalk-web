@@ -6,9 +6,11 @@ import { creaturePower, creatureName, MAX_SHRINE_CREATURES, SHRINE_DURATION_MS }
 import { paperCardStyle, paperSheet, paperTag } from '@/lib/paper'
 import { CreaturePreview } from '@/components/UI/CreaturePreview'
 import type { HatchedCreature, ShrineNode, PlayerPosition } from '@/types'
-import { categoryCss, forest, ink, inkHint, inkSoft, paperLight, stamp, edge } from '@/lib/theme'
+import { categoryCss, forest, ink, inkHint, inkSoft, paperLight, edge } from '@/lib/theme'
 import { CloseButton, InkButton, Mono, Stamp } from '@/components/UI/Journal'
+import type { Translations } from '@/i18n/types'
 import { motion } from 'motion/react'
+import { LORE_STORIES } from '@/data/lore'
 import { panelMotion } from '@/lib/motion'
 
 function formatDuration(ms: number) {
@@ -20,17 +22,11 @@ function formatDuration(ms: number) {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-const DIFFICULTY_LABELS: Record<number, string> = {
-  20: 'Easy',
-  30: 'Medium',
-  50: 'Hard',
-}
-
 type SortKey = 'power' | 'name' | 'recent'
-const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'power', label: 'Power' },
-  { key: 'name', label: 'Name' },
-  { key: 'recent', label: 'Newest' },
+const SORTS: { key: SortKey; label: keyof Translations }[] = [
+  { key: 'power', label: 'lore_power' },
+  { key: 'name', label: 'lore_sort_name' },
+  { key: 'recent', label: 'lore_sort_newest' },
 ]
 
 interface Props {
@@ -66,7 +62,9 @@ function InkBar({ value }: { value: number }) {
   )
 }
 
-export function ShrinePanel({ node, position: _position, onStart, onCollect, onClose, isClosing = false }: Props) {
+// Lost Lore: creatures search a landmark for its story. A team without the
+// power cannot set out, so a search never fails.
+export function LorePanel({ node, position: _position, onStart, onCollect, onClose, isClosing = false }: Props) {
   const { t } = useLocale()
   const { profile, busyCreatureIds } = useProfile()
   const [now, setNow] = useState(Date.now())
@@ -93,10 +91,11 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
     return sorted
   }, [profile.hatchedCreatures, busyCreatureIds, sortKey])
 
-  const isCleared = node.clearedUntil && Date.now() < new Date(node.clearedUntil).getTime()
+  const isFound = !!node.clearedUntil
   const exp = node.expedition
   const expReady = exp && now >= new Date(exp.returnsAt).getTime()
-  const difficultyLabel = DIFFICULTY_LABELS[node.difficulty] ?? 'Unknown'
+  const hasCard = profile.loreCards.some((c) => c.poiId === node.poiId)
+  const story = LORE_STORIES[node.poiId]
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -110,7 +109,7 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
     const c = byId.get(id)
     return sum + (c ? creaturePower(c) : 0)
   }, 0)
-  const canSend = selected.length > 0
+  const canSend = selected.length > 0 && selectedPower >= node.difficulty
 
   const header = (
     <>
@@ -119,31 +118,39 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
     </>
   )
 
-  // The shrine sprite on a wash of the landmark's category colour.
-  const shrineTile = (size: number) => (
+  // The scroll sprite on a wash of the landmark's category colour.
+  const loreTile = (size: number) => (
     <div style={{
       flexShrink: 0, padding: 4, borderRadius: 6,
       background: `${categoryCss(node.poiCategory)}40`, border: `1px solid ${edge}`,
     }}>
-      <EmojiSprite id="item_shrine" emoji="⛩️" size={size} />
+      <EmojiSprite id="item_lore" emoji="📜" size={size} />
     </div>
   )
 
-  // ── Cleared (held) ───────────────────────────────────────────────────────────
-  if (isCleared) {
-    const clearedMs = new Date(node.clearedUntil!).getTime() - now
+  // ── Found ────────────────────────────────────────────────────────────────────
+  if (isFound) {
+    const nextMs = new Date(node.clearedUntil!).getTime() - now
     return (
       <motion.div {...panelMotion(isClosing)} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '8px 0 20px' }}>
-          <div style={{ marginBottom: 10 }}>{shrineTile(60)}</div>
-          <Mono style={kicker}>{t('shrine_held')}</Mono>
+          <div style={{ marginBottom: 10 }}>{loreTile(60)}</div>
+          <Mono style={kicker}>{t('lore_found_kicker')}</Mono>
           <h2 style={{ ...titleStyle, margin: '0 0 14px' }}>
             {node.poiName}
           </h2>
+          {story && (
+            <p data-testid="lore-story" style={{
+              ...paperCardStyle, margin: '0 0 14px', padding: '10px 12px', textAlign: 'left',
+              fontSize: 13, lineHeight: 1.55, color: inkSoft,
+            }}>
+              {story}
+            </p>
+          )}
           <div style={{ ...paperTag, display: 'inline-block', padding: '8px 16px' }}>
             <Mono style={{ fontSize: 13, lineHeight: '18px', fontWeight: 500, color: ink }}>
-              Replenishes in {formatDuration(clearedMs)}
+              {t('lore_next_in', { time: formatDuration(nextMs) })}
             </Mono>
           </div>
         </div>
@@ -154,16 +161,15 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
   // ── Expedition in progress / ready ──────────────────────────────────────────
   if (exp) {
     const members = exp.creatureIds.map((id) => byId.get(id)).filter(Boolean) as HatchedCreature[]
-    const willWin = exp.power >= node.difficulty
     const startedMs = new Date(exp.startedAt).getTime()
     const returnsMs = new Date(exp.returnsAt).getTime()
     return (
       <motion.div {...panelMotion(isClosing)} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, paddingRight: 40 }}>
-          {shrineTile(48)}
+          {loreTile(48)}
           <div style={{ minWidth: 0 }}>
-            <Mono style={kicker}>{t('shrine_guardian_shrine')}</Mono>
+            <Mono style={kicker}>{t('lore_kicker')}</Mono>
             <h2 style={titleStyle}>
               {node.poiName}
             </h2>
@@ -182,23 +188,19 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
         {expReady ? (
           <>
             <div style={{ textAlign: 'center', marginBottom: 14 }}>
-              <Stamp color={willWin ? forest : stamp} tilt={-3} style={{ fontSize: 13, lineHeight: '18px', padding: '5px 12px' }}>
-                {willWin ? '⚔️ Victory!' : '💀 Defeated - too weak'}
+              <Stamp color={forest} tilt={-3} style={{ fontSize: 13, lineHeight: '18px', padding: '5px 12px' }}>
+                {t('lore_ready_stamp')}
               </Stamp>
             </div>
-            <InkButton
-              variant={willWin ? 'ink' : 'paper'}
-              onClick={onCollect}
-              style={{ width: '100%', minHeight: 48, fontSize: 15 }}
-            >
-              {willWin ? 'Claim Shrine 🏆' : 'Return home'}
+            <InkButton onClick={onCollect} style={{ width: '100%', minHeight: 48, fontSize: 15 }}>
+              {t('lore_bring_home')}
             </InkButton>
           </>
         ) : (
           <div>
             <InkBar value={(now - startedMs) / Math.max(1, returnsMs - startedMs)} />
             <Mono style={{ ...typed, marginTop: 8, textAlign: 'center' }}>
-              Battle in progress. Back in {formatDuration(returnsMs - now)}
+              {t('lore_searching', { time: formatDuration(returnsMs - now) })}
             </Mono>
           </div>
         )}
@@ -214,14 +216,14 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
         {header}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10, paddingRight: 40 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-            {shrineTile(40)}
+            {loreTile(40)}
             <div style={{ minWidth: 0 }}>
-              <h2 style={{ ...titleStyle, fontSize: 19, lineHeight: '24px' }}>{t('shrine_battle_squad')}</h2>
-              <Mono style={{ display: 'block' }}>Up to {MAX_SHRINE_CREATURES} creatures</Mono>
+              <h2 style={{ ...titleStyle, fontSize: 19, lineHeight: '24px' }}>{t('lore_team_title')}</h2>
+              <Mono style={{ display: 'block' }}>{t('lore_up_to', { n: MAX_SHRINE_CREATURES })}</Mono>
             </div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <Mono style={kicker}>Power</Mono>
+            <Mono style={kicker}>{t('lore_power')}</Mono>
             <div style={{ fontSize: 24, fontWeight: 600, color: enough ? forest : ink, lineHeight: '24px' }}>
               {selectedPower} <Mono style={{ fontSize: 13 }}>/ {node.difficulty}</Mono>
             </div>
@@ -244,7 +246,7 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
                 background: sortKey === s.key ? ink : paperTag.background,
                 color: sortKey === s.key ? paperLight : ink,
               }}>
-                {s.label}
+                {t(s.label)}
               </span>
             </button>
           ))}
@@ -252,7 +254,7 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
 
         {available.length === 0 ? (
           <p style={{ margin: '20px 0', fontSize: 13, color: inkHint, textAlign: 'center' }}>
-            No creatures available.
+            {t('lore_no_creatures')}
           </p>
         ) : (
           <div style={{
@@ -295,16 +297,15 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
         )}
 
         <InkButton
-          variant={canSend && !enough ? 'paper' : 'ink'}
           onClick={() => canSend && onStart(selected)}
           disabled={!canSend}
           style={{ width: '100%', minHeight: 48, fontSize: 15 }}
         >
           {selected.length === 0
-            ? 'Select creatures'
-            : selectedPower < node.difficulty
-              ? `Send anyway (may lose) - ${formatDuration(SHRINE_DURATION_MS)}`
-              : `Challenge! - ${formatDuration(SHRINE_DURATION_MS)}`}
+            ? t('lore_select')
+            : !enough
+              ? t('lore_need_more', { n: node.difficulty - selectedPower })
+              : t('lore_send', { time: formatDuration(SHRINE_DURATION_MS) })}
         </InkButton>
       </motion.div>
     )
@@ -315,17 +316,14 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
     <motion.div {...panelMotion(isClosing)} style={panelStyle}>
       {header}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14, paddingRight: 40 }}>
-        {shrineTile(56)}
+        {loreTile(56)}
         <div style={{ minWidth: 0 }}>
-          <Mono style={kicker}>{t('shrine_guardian_shrine')}</Mono>
+          <Mono style={kicker}>{t('lore_kicker')}</Mono>
           <h2 style={{ ...titleStyle, margin: '0 0 4px' }}>
             {node.poiName}
           </h2>
-          <Mono style={{ ...typed, color: ink }}>
-            {difficultyLabel} - {node.difficulty} power
-          </Mono>
           <Mono style={typed}>
-            Win: coins + egg
+            {t('lore_rewards')}
           </Mono>
         </div>
       </div>
@@ -335,14 +333,16 @@ export function ShrinePanel({ node, position: _position, onStart, onCollect, onC
         padding: '10px 12px', marginBottom: 14,
         fontSize: 13, color: inkSoft, lineHeight: 1.5,
       }}>
-        Send creatures to challenge this shrine. If your squad's power reaches {node.difficulty}, you claim it for 24h and earn coins and a rare egg.
+        {t('lore_summary', { power: node.difficulty })}
+        {hasCard && <span style={{ display: 'block', marginTop: 6, color: ink }}>{t('lore_card_owned')}</span>}
+        {hasCard && story && <span data-testid="lore-story" style={{ display: 'block', marginTop: 6 }}>{story}</span>}
       </div>
 
       <InkButton
         onClick={() => setSelecting(true)}
         style={{ width: '100%', minHeight: 48, fontSize: 15 }}
       >
-        ⚔️ Challenge shrine
+        {t('lore_search_button')}
       </InkButton>
     </motion.div>
   )

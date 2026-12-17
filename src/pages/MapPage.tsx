@@ -6,7 +6,8 @@ import type { CharacterSpec, TripSpec } from '@/lib/mapCharacters'
 import { creatureSpriteKey } from '@/lib/creaturePreview'
 import { PoiDetailPanel } from '@/components/UI/PoiDetailPanel'
 import { FoodNodePanel } from '@/components/UI/FoodNodePanel'
-import { ShrinePanel } from '@/components/UI/ShrinePanel'
+import { LorePanel } from '@/components/UI/LorePanel'
+import { LORE_STORIES } from '@/data/lore'
 import { WeeklyWalkPanel } from '@/components/UI/WeeklyWalkPanel'
 import { NextGoalCard } from '@/components/UI/NextGoalCard'
 import { pickNextGoal } from '@/lib/nextGoal'
@@ -40,6 +41,9 @@ const CHECKIN_RADIUS_M = 50
 // of about 110 m, so the nearby pins, finds, and food do not change on each frame.
 const VIEW_STEP_DEG = 0.003
 const FOCUS_STEP_DEG = 0.001
+// Lore follows the focus in steps of about 500 m, a tenth of its radius.
+const LORE_FOCUS_STEP_DEG = 0.005
+const LORE_SYNC_DELAY_MS = 400
 function snap(value: number, step: number): number {
   return Math.round(value / step) * step
 }
@@ -212,10 +216,11 @@ export function MapPage() {
 
   const shrineNodeMarkers = useMemo(
     () => {
-      return profile.shrineNodes.map((n) => {
-        const now = Date.now()
+      const now = Date.now()
+      // A found node leaves the map when its time is up. The next sync puts a new one elsewhere.
+      return profile.shrineNodes.filter((n) => !n.clearedUntil || now < new Date(n.clearedUntil).getTime()).map((n) => {
         const state: 'idle' | 'busy' | 'ready' | 'cleared' =
-          n.clearedUntil && now < new Date(n.clearedUntil).getTime()
+          n.clearedUntil
             ? 'cleared'
             : !n.expedition
               ? 'idle'
@@ -231,11 +236,20 @@ export function MapPage() {
     [profile.shrineNodes, selectedShrineNodeId],
   )
 
-  // Shrines stand at landmarks only, not at a marker or a spot.
+  // Lost Lore stands at landmarks only, not at a marker or a spot, and near the
+  // player. It follows the focus on a coarse grid, so a walk does not move it
+  // each step. The sync waits until the food sync of the same fix has saved:
+  // each sync saves the full profile from its own snapshot.
   const landmarks = useMemo(() => pois.filter((p) => poiTier(p) === 'landmark' && p.kind === 'permanent'), [pois])
+  const syncLoreRef = useRef(syncShrineNodes)
+  useEffect(() => { syncLoreRef.current = syncShrineNodes })
+  const loreLat = focus ? snap(focus.lat, LORE_FOCUS_STEP_DEG) : null
+  const loreLon = focus ? snap(focus.lon, LORE_FOCUS_STEP_DEG) : null
   useEffect(() => {
-    if (landmarks.length > 0) syncShrineNodes(landmarks)
-  }, [landmarks]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (landmarks.length === 0 || loreLat == null || loreLon == null) return
+    const timer = setTimeout(() => syncLoreRef.current(landmarks, { lat: loreLat, lon: loreLon }), LORE_SYNC_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [landmarks, loreLat, loreLon])
 
   // Food shows at the hawker centres and kopitiams near the focus, and the set
   // changes each day. The sync waits one task: a check-in in the same GPS fix
@@ -483,12 +497,17 @@ export function MapPage() {
       ]
       if (result.egg) items.push({ type: 'egg' })
       result.levelUps.forEach((lu) => items.push({ type: 'level_up', amount: lu.newLevel, label: lu.species, creatureId: lu.creatureId, fromLevel: lu.fromLevel }))
-      showReward(result.won
-        ? { emoji: '⛩️', spriteId: 'item_shrine', title: t('shrine_claimed_title'), subtitle: t('shrine_claimed_subtitle'), items }
-        : { emoji: '⛩️', spriteId: 'item_shrine', title: t('shrine_defeated_title'), subtitle: t('shrine_defeated_subtitle'), items })
+      const node = profile.shrineNodes.find((n) => n.id === selectedShrineNodeId)
+      const place = node?.poiName ?? ''
+      showReward({
+        emoji: '📜', spriteId: 'item_lore', title: t('lore_found_title'),
+        subtitle: t(result.newCard ? 'lore_found_subtitle' : 'lore_found_again_subtitle', { place }),
+        story: node ? LORE_STORIES[node.poiId] : undefined,
+        items,
+      })
     }
     handleShrinePanelClose()
-  }, [selectedShrineNodeId, collectShrineNode, handleShrinePanelClose, showReward, t])
+  }, [selectedShrineNodeId, collectShrineNode, handleShrinePanelClose, showReward, t, profile.shrineNodes])
 
   const handleWeeklyWalkOpen = useCallback(() => {
     if (weeklyWalkCloseTimer.current) { clearTimeout(weeklyWalkCloseTimer.current); weeklyWalkCloseTimer.current = null }
@@ -793,7 +812,7 @@ export function MapPage() {
       </motion.button>
 
       {selectedShrineNode && (
-        <ShrinePanel
+        <LorePanel
           node={selectedShrineNode}
           position={position}
           onStart={handleStartShrine}

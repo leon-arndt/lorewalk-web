@@ -155,35 +155,31 @@ function buildFoodNodeElement(node: FoodNodeMarker, onClick: () => void) {
   return shell
 }
 
+// A Lost Lore node. The 3D scroll in the pins layer draws it. This tag is only
+// the tap area and the state badge, lifted to cover the floating scroll. The
+// code still calls a node a shrine.
 function buildShrineElement(node: ShrineNodeMarker, onClick: () => void) {
   const { shell, button: outer } = markerShell(onClick)
   outer.setAttribute('aria-label', node.name)
-  const borderColor = node.state === 'ready' ? '#2F6B4F' : node.state === 'cleared' ? '#2E4A7D' : '#33281E'
+  outer.dataset.loreNode = node.id
   const inner = document.createElement('div')
-  inner.style.cssText = `
-    width:42px;height:42px;border-radius:10px;box-sizing:border-box;
-    background:${node.state === 'cleared' ? '#2E4A7D' : '#FBF6E9'};
-    border:${node.state === 'ready' ? 2.5 : 1.5}px solid ${borderColor};
-    display:flex;align-items:center;justify-content:center;
-    font-size:24px;line-height:1;
-    box-shadow:1px 2px 0 rgba(51,40,30,0.3);
-    opacity:${node.state === 'busy' ? '0.6' : '1'};
-  `
-  inner.appendChild(spriteEl('⛩️', 28, 'item_shrine'))
+  inner.style.cssText = 'width:48px;height:60px;'
+  outer.style.top = '-30px'
+  const badgeCss = 'position:absolute;top:-6px;right:-6px;font-size:12px;background:#FBF6E9;border:1px solid #33281E;box-sizing:border-box;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;'
   if (node.state === 'ready') {
     const badge = document.createElement('div')
-    badge.textContent = '⚔️'
-    badge.style.cssText = 'position:absolute;top:-8px;right:-8px;font-size:13px;background:#FBF6E9;border:1px solid #33281E;box-sizing:border-box;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;'
+    badge.appendChild(spriteEl('🎁', 16, 'item_chest'))
+    badge.style.cssText = badgeCss
     outer.appendChild(badge)
   } else if (node.state === 'busy') {
     const badge = document.createElement('div')
     badge.textContent = '⏳'
-    badge.style.cssText = 'position:absolute;top:-8px;right:-8px;font-size:12px;background:#FBF6E9;border:1px solid #33281E;box-sizing:border-box;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;'
+    badge.style.cssText = badgeCss
     outer.appendChild(badge)
   } else if (node.state === 'cleared') {
     const badge = document.createElement('div')
-    badge.textContent = '🏆'
-    badge.style.cssText = 'position:absolute;top:-8px;right:-8px;font-size:13px;background:#FBF6E9;border:1px solid #33281E;box-sizing:border-box;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;'
+    badge.textContent = '✓'
+    badge.style.cssText = badgeCss + 'font-weight:600;color:#2E4A7D;'
     outer.appendChild(badge)
   }
   const tooltip = document.createElement('div')
@@ -400,6 +396,7 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
 
   const claimsRef = useRef<ClaimMarker[]>(claimMarkers)
   const foodsRef = useRef<FoodNodeMarker[]>(foodNodeMarkers)
+  const loreRef = useRef<ShrineNodeMarker[]>(shrineNodeMarkers)
   const visitedPoisRef = useRef<Set<string>>(visitedPois)
   visitedPoisRef.current = visitedPois
   const onPoiClickRef = useRef(onPoiClick)
@@ -571,6 +568,7 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
       poiPinsRef.current = handle
       handle.updateClaims(claimsRef.current)
       handle.updateFoods(foodsRef.current)
+      handle.updateLore(loreRef.current)
       // POIs that arrived while the layer was loading had no handle to update.
       if (poisRef.current !== initial) handle.updatePins(specs())
     }
@@ -759,6 +757,8 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
   }, [foodNodeMarkers])
 
   useEffect(() => {
+    loreRef.current = shrineNodeMarkers
+    poiPinsRef.current?.updateLore(shrineNodeMarkers)
     if (mapRef.current) syncMarkers(mapRef.current, shrineMarkersRef.current, shrineNodeMarkers, (n) => buildShrineElement(n, () => clicksRef.current.onShrineNodeClick?.(n.id)))
   }, [shrineNodeMarkers])
 

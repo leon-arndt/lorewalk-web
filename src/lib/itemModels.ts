@@ -2,7 +2,7 @@ import type { Group, Shape } from 'three'
 
 type Three = typeof import('three')
 
-// Reward and map icons (coins, XP, medal, level-up, slots, shrine, claim flag)
+// Reward and map icons (coins, XP, medal, level-up, slots, lore scroll, claim flag)
 // built from three.js shapes.
 // creaturePreview.ts renders them to cached PNG thumbnails, like the dishes.
 
@@ -290,31 +290,35 @@ const UPRIGHT: Record<string, (THREE: Three, g: Group) => void> = {
     }
   },
 
-  shrine(THREE, g) {
-    const red = mat(THREE, 0xdc2626, 0.5, 0)
-    const black = mat(THREE, 0x1f2937, 0.6, 0)
-    for (const x of [-0.42, 0.42]) {
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 1.2, 16), red)
-      pillar.position.set(x, 0.6, 0)
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 16), black)
-      foot.position.set(x, 0.05, 0)
-      g.add(pillar, foot)
+  // A hanging scroll: the lore that creatures bring home from a landmark.
+  lore(THREE, g) {
+    const paper = mat(THREE, 0xf1e3bd, 0.85, 0)
+    const wood = mat(THREE, 0x7a4a24, 0.6, 0)
+    const inkMat = mat(THREE, 0x33281e, 0.9, 0)
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.0, 0.03), paper)
+    sheet.position.y = 0.74
+    g.add(sheet)
+    for (const y of [0.22, 1.27]) {
+      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.04, 18), wood)
+      roller.rotation.z = Math.PI / 2
+      roller.position.y = y
+      g.add(roller)
+      for (const side of [-1, 1]) {
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), wood)
+        knob.position.set(side * 0.55, y, 0)
+        g.add(knob)
+      }
     }
-    const nuki = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 0.1), red)
-    nuki.position.y = 0.92
-    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.08), red)
-    tie.position.y = 1.08
-    const shimaki = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.1, 0.16), red)
-    shimaki.position.y = 1.22
-    const kasagi = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.2), black)
-    kasagi.position.y = 1.31
-    for (const side of [-1, 1]) {
-      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.2), black)
-      tip.position.set(side * 0.82, 1.34, 0)
-      tip.rotation.z = side * 0.25
-      g.add(tip)
-    }
-    g.add(nuki, tie, shimaki, kasagi)
+    // Lines of writing, and a red seal in the corner.
+    const widths = [0.62, 0.5, 0.62, 0.42, 0.56]
+    widths.forEach((w, i) => {
+      const lineMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.01), inkMat)
+      lineMesh.position.set(-0.05 + (0.62 - w) / -2, 1.08 - i * 0.12, 0.02)
+      g.add(lineMesh)
+    })
+    const seal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.012), mat(THREE, 0xb8432f, 0.7, 0))
+    seal.position.set(0.26, 0.42, 0.022)
+    g.add(seal)
   },
 
   claim(THREE, g) {

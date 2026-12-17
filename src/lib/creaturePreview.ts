@@ -427,7 +427,7 @@ export function creatureSpriteKey(species: string, isShiny = false): string {
 }
 
 // Sprite keys: food_<id> for a dish, item_<type> for an icon (coins, xp, egg,
-// badge, level_up, egg_slot, creature_slots, shrine, claim, and the coin packs
+// badge, level_up, egg_slot, creature_slots, lore, claim, and the coin packs
 // coins_few, coins_stack, coins_bag, coins_chest), and
 // creatureSpriteKey() for a creature. Any other key has no model, and the
 // caller keeps its emoji.

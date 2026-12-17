@@ -258,11 +258,6 @@ export interface Translations {
   friends_tap_to_copy: string
   friend_total_steps: string
 
-  shrine_held: string
-  shrine_guardian_shrine: string
-  shrine_battle_squad: string
-  shrine_claimed_title: string
-  shrine_claimed_subtitle: string
 
   token_claim_failed: string
 
@@ -305,8 +300,6 @@ export interface Translations {
   toast_egg_ready_many: string
   toast_coins_collected: string
   food_expedition_complete_subtitle: string
-  shrine_defeated_title: string
-  shrine_defeated_subtitle: string
   squads_expedition_reward_title: string
   squads_expedition_reward_subtitle: string
   reward_item_xp: string
@@ -395,4 +388,30 @@ export interface Translations {
   settings_health_steps_desc: string
   settings_health_steps_denied: string
   profile_rename: string
+  lore_kicker: string
+  lore_summary: string
+  lore_rewards: string
+  lore_card_owned: string
+  lore_search_button: string
+  lore_team_title: string
+  lore_up_to: string
+  lore_power: string
+  lore_sort_name: string
+  lore_sort_newest: string
+  lore_no_creatures: string
+  lore_select: string
+  lore_need_more: string
+  lore_send: string
+  lore_searching: string
+  lore_ready_stamp: string
+  lore_bring_home: string
+  lore_found_kicker: string
+  lore_next_in: string
+  lore_found_title: string
+  lore_found_subtitle: string
+  lore_found_again_subtitle: string
+  lore_section_title: string
+  lore_section_empty: string
+  lore_found_on: string
+  lore_read_more: string
 }

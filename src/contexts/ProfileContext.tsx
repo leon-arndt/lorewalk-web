@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { createContext, useContext, useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
@@ -23,7 +23,7 @@ import {
   rollEggTier,
   levelRewardsFor, applyLevelRewards, type LevelReward,
   spawnFoodNodes, onlySnacksInReach, makeFoodItem, collectReturnedFood, POSTCARD_DELIVERY_MS,
-  spawnShrineNodes, solveShrineResult, SHRINE_DURATION_MS,
+  spawnShrineNodes, solveLoreResult, SHRINE_DURATION_MS, LORE_FOUND_MS, LORE_CREATURE_XP, creaturePower,
   TICKET_COST_COINS, buildWeeklyWalk, isWalkExpired,
 } from '@/lib/profile'
 import { currentMonthKey, openGoalMonths, withStepGoalMonths, pendingStepToken, collectedStepTokenThisMonth } from '@/lib/stepTokens'
@@ -82,7 +82,7 @@ interface ProfileContextValue {
   sendPostcard: (toPlayerId: string, toName: string, poi: { id: string; name: string; category: string }) => void
   openPostcard: (postcardId: string) => void
   seedMockPostcard: () => void
-  syncShrineNodes: (pois: Poi[]) => void
+  syncShrineNodes: (pois: Poi[], focus: { lat: number; lon: number }) => void
   startShrineExpedition: (nodeId: string, creatureIds: string[], from?: TripOrigin) => void
   collectShrineNode: (nodeId: string) => ShrineCollectResult | null
   buyTicket: () => boolean
@@ -114,6 +114,11 @@ const ProfileContext = createContext<ProfileContextValue | null>(null)
 // spawning nodes, the account id, the server entitlement. The cloud save does
 // not count them as unsaved progress. See CloudSaveEngine.profileChanged.
 const housekeeping = new WeakSet<PlayerProfile>()
+
+// Profile objects that a state updater made and that wait for a save. React
+// can run an updater after a direct save, and a save inside the updater could
+// then write an older copy over it. The profile saves once React commits it.
+const saveOnCommit = new WeakSet<PlayerProfile>()
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<PlayerProfile>(loadProfile)
@@ -158,6 +163,13 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [cloudEngine])
 
   useEffect(() => { cloudEngine.profileChanged(profile, housekeeping.has(profile)) }, [cloudEngine, profile])
+
+  // A layout effect runs inside the commit, so no tap can save between them.
+  useLayoutEffect(() => {
+    if (!saveOnCommit.has(profile)) return
+    saveOnCommit.delete(profile)
+    saveProfile(profile)
+  }, [profile])
 
   useEffect(() => {
     cloudEngine.setUser(cloudUserId)
@@ -516,11 +528,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   function persist(updated: PlayerProfile) {
     setProfile(updated)
     saveProfile(updated)
-  }
-
-  function persistHousekeeping(updated: PlayerProfile) {
-    housekeeping.add(updated)
-    persist(updated)
   }
 
   // If the player crossed a level boundary, collect rewards for every new level,
@@ -958,24 +965,36 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     persist({ ...profile, postcards: [...profile.postcards, card] })
   }
 
-  function syncShrineNodes(pois: Poi[]) {
-    const updated = spawnShrineNodes(pois, profile.shrineNodes)
-    const changed =
-      updated.length !== profile.shrineNodes.length ||
-      updated.some((n, i) => n.id !== profile.shrineNodes[i]?.id)
-    if (changed) persistHousekeeping({ ...profile, shrineNodes: updated })
+  function syncShrineNodes(pois: Poi[], focus: { lat: number; lon: number }) {
+    // Build on the latest profile. A copy from the last render can miss a
+    // change of the same moment, such as food that a trip brought home.
+    setProfile((prev) => {
+      const owned = new Set(prev.loreCards.map((c) => c.poiId))
+      const updated = spawnShrineNodes(pois, prev.shrineNodes, owned, focus)
+      const changed =
+        updated.length !== prev.shrineNodes.length ||
+        updated.some((n, i) => n.id !== prev.shrineNodes[i]?.id)
+      if (!changed) return prev
+      const next = { ...prev, shrineNodes: updated }
+      housekeeping.add(next)
+      saveOnCommit.add(next)
+      return next
+    })
   }
 
   function startShrineExpedition(nodeId: string, creatureIds: string[], from?: TripOrigin) {
     const node = profile.shrineNodes.find((n) => n.id === nodeId)
-    if (!node || node.expedition) return
+    if (!node || node.expedition || node.clearedUntil) return
+    const power = creatureIds.reduce((sum, id) => {
+      const c = profile.hatchedCreatures.find((x) => x.id === id)
+      return sum + (c ? creaturePower(c) : 0)
+    }, 0)
+    // A search cannot fail, so a team without the power does not set out.
+    if (power < node.difficulty) return
     const now = Date.now()
     const expedition = {
       creatureIds,
-      power: creatureIds.reduce((sum, id) => {
-        const c = profile.hatchedCreatures.find((x) => x.id === id)
-        return sum + (c ? c.level * 5 : 0)
-      }, 0),
+      power,
       startedAt: new Date(now).toISOString(),
       returnsAt: new Date(now + SHRINE_DURATION_MS).toISOString(),
       ...originFields(from),
@@ -993,28 +1012,33 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const participants = exp.creatureIds
       .map((id) => profile.hatchedCreatures.find((c) => c.id === id))
       .filter((c): c is NonNullable<typeof c> => !!c)
-    const result = solveShrineResult(exp.power, node!.difficulty, participants)
+    // A search from an older build can be short of power. It pays all the same.
+    const result = solveLoreResult(participants)
     const { level, xp: newXp } = applyXp(profile.level, profile.xp, result.xp)
     const hatchedCreatures = profile.hatchedCreatures.map((c) => {
       if (!exp.creatureIds.includes(c.id)) return c
-      return applyCreatureXp(c, result.won ? 20 : 5)
+      return applyCreatureXp(c, LORE_CREATURE_XP)
     })
-    const eggs = result.egg
+    // The egg uses the egg slots like every other reward.
+    const egg = result.egg && profile.eggs.length < profile.maxEggSlots
+    const eggs = egg
       ? [...profile.eggs, createEggFor(node!.poiId, node!.poiName, node!.poiCategory)]
       : profile.eggs
-    const clearedUntil = result.won
-      ? new Date(Date.now() + 24 * 3_600_000).toISOString()
-      : null
+    const clearedUntil = new Date(Date.now() + LORE_FOUND_MS).toISOString()
     const shrineNodes = profile.shrineNodes.map((n) =>
       n.id === nodeId ? { ...n, expedition: null, clearedUntil } : n,
     )
+    const newCard = !profile.loreCards.some((c) => c.poiId === node!.poiId)
+    const loreCards = newCard
+      ? [...profile.loreCards, { poiId: node!.poiId, poiName: node!.poiName, poiCategory: node!.poiCategory, foundAt: new Date().toISOString() }]
+      : profile.loreCards
     const built: PlayerProfile = {
-      ...profile, shrineNodes, hatchedCreatures, eggs,
+      ...profile, shrineNodes, loreCards, hatchedCreatures, eggs,
       level, xp: newXp, totalXp: profile.totalXp + result.xp,
       coins: profile.coins + result.coins,
     }
     persist(withLevelUpRewards(profile, built))
-    return { ...result, levelUps: result.levelUps }
+    return { ...result, egg, newCard }
   }
 
   // ─── Ticket economy ────────────────────────────────────────────────────────

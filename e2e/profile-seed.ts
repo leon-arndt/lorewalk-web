@@ -31,6 +31,7 @@ export function makeProfile(overrides: Record<string, unknown> = {}) {
     foodInventory: [],
     foodNodes: [],
     shrineNodes: [],
+    loreCards: [],
     maxEggSlots: 3,
     bonusCreatureSlots: 0,
     squads: DEFAULT_SQUADS,

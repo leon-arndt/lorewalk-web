@@ -396,37 +396,6 @@ function deterministicOffset(seed: string): { dlat: number; dlon: number } {
   }
 }
 
-// Pick up to `count` POIs spread across the island instead of clustered together.
-// POIs are bucketed into a coarse geographic grid and chosen round-robin across
-// cells, so nodes don't all pile up in the dense CBD. Deterministic given the input.
-const SPREAD_CELL_DEG = 0.03   // ≈ 3 km
-function pickSpread(pois: Poi[], count: number): Poi[] {
-  if (count <= 0 || pois.length === 0) return []
-  const cells = new Map<string, Poi[]>()
-  for (const p of pois) {
-    const key = `${Math.round(p.lat / SPREAD_CELL_DEG)}_${Math.round(p.lon / SPREAD_CELL_DEG)}`
-    const arr = cells.get(key)
-    if (arr) arr.push(p)
-    else cells.set(key, [p])
-  }
-  const cellKeys = [...cells.keys()].sort()
-  for (const k of cellKeys) cells.get(k)!.sort((a, b) => a.id.localeCompare(b.id))
-  const picked: Poi[] = []
-  for (let round = 0; picked.length < count; round++) {
-    let addedThisRound = false
-    for (const k of cellKeys) {
-      const arr = cells.get(k)!
-      if (round < arr.length) {
-        picked.push(arr[round])
-        addedThisRound = true
-        if (picked.length >= count) break
-      }
-    }
-    if (!addedThisRound) break   // every cell exhausted
-  }
-  return picked
-}
-
 // How many idle food nodes show near the player.
 export const LOCAL_FOOD_NODES = 5
 const FOOD_RADIUS_M = 1500
@@ -492,73 +461,111 @@ function withSnack(nodes: FoodNode[], away: (p: { lat: number; lon: number }) =>
   return nodes.map((n) => (n === nearest ? { ...n, foodId } : n))
 }
 
-// ─── Guardian Shrines (boss fights) ──────────────────────────────────────────
+// ─── Lost Lore ───────────────────────────────────────────────────────────────
+// Creatures search a landmark for its story and bring home a lore card. There
+// is no battle and no fail: a team without the power cannot set out, and every
+// search that returns pays. The code and the save still call a search node a
+// shrine, after the Guardian Shrine that it replaced on 2026-12-11.
 
-// Categories that can host a shrine, and their difficulty (power required to win).
-const SHRINE_CATEGORIES: Record<string, number> = {
-  heritage: 30,
-  religious: 50,
+// The categories that hold lore, and the power that a search needs. Every
+// landmark has a written story, so a town park or a hawker centre holds lore
+// too, and the heartlands get as much as the city centre. A place of worship
+// holds none: the game sends no creatures to search a real one.
+const LORE_CATEGORIES: Record<string, number> = {
   arts: 20,
+  food: 20,
+  nature: 25,
+  landmark: 25,
+  heritage: 30,
 }
+// Lore shows near the player: within this distance of the focus, and no two
+// nodes closer than LORE_SPACING_M, so one street does not take every node.
+export const LORE_RADIUS_M = 5000
+const LORE_SPACING_M = 300
 export const MAX_SHRINE_NODES = 8
 export const MAX_SHRINE_CREATURES = 4
 export const SHRINE_DURATION_MS = import.meta.env.DEV ? 60_000 : 2 * 3_600_000
+// A found lore node stays on the map for this long, then a new one appears.
+export const LORE_FOUND_MS = 24 * 3_600_000
+export const LORE_COINS_MIN = 40
+export const LORE_COINS_MAX = 80
+export const LORE_XP = 50
+export const LORE_CREATURE_XP = 20
+export const LORE_EGG_CHANCE = 0.6
+
+export function isLoreCategory(category: string | undefined): boolean {
+  return !!category && category in LORE_CATEGORIES
+}
 
 export function shrineDifficulty(category: string): number {
-  return SHRINE_CATEGORIES[category] ?? 30
+  return LORE_CATEGORIES[category] ?? 30
 }
 
-export function solveShrineResult(
-  power: number,
-  difficulty: number,
+export function solveLoreResult(
   creatures: HatchedCreature[],
-): { won: boolean; coins: number; xp: number; egg: boolean; levelUps: CreatureLevelUp[] } {
-  const won = power >= difficulty
-  const coins = won ? Math.round(40 + Math.random() * 40) : 5
-  const xp = won ? 50 : 10
-  const egg = won && Math.random() < 0.6
-  // Creature XP for participants
+): { coins: number; xp: number; egg: boolean; levelUps: CreatureLevelUp[] } {
+  const coins = Math.round(LORE_COINS_MIN + Math.random() * (LORE_COINS_MAX - LORE_COINS_MIN))
+  const egg = Math.random() < LORE_EGG_CHANCE
   const levelUps: CreatureLevelUp[] = []
   for (const c of creatures) {
-    const gained = won ? 20 : 5
-    const updated = applyCreatureXp(c, gained)
+    const updated = applyCreatureXp(c, LORE_CREATURE_XP)
     if (updated.level > c.level) levelUps.push({ creatureId: c.id, species: c.species, fromLevel: c.level, newLevel: updated.level })
   }
-  return { won, coins, xp, egg, levelUps }
+  return { coins, xp: LORE_XP, egg, levelUps }
 }
 
-export function spawnShrineNodes(pois: Poi[], existing: ShrineNode[]): ShrineNode[] {
+// A node keeps its place while creatures are on the way. Otherwise it goes away
+// when its lore was found more than LORE_FOUND_MS ago, when its landmark no
+// longer holds lore, or when the player is more than LORE_RADIUS_M away. New
+// nodes go to the nearest landmarks around the focus, and a landmark whose
+// card the player lacks comes first.
+export function spawnShrineNodes(
+  pois: Poi[],
+  existing: ShrineNode[],
+  ownedCards: Set<string> = new Set(),
+  focus: { lat: number; lon: number } | null = null,
+  now = Date.now(),
+): ShrineNode[] {
   const poiById = new Map(pois.map((p) => [p.id, p]))
-  const eligibleCategories = new Set(Object.keys(SHRINE_CATEGORIES))
+  const away = (p: { lat: number; lon: number }) => (focus ? haversineDistance(focus.lat, focus.lon, p.lat, p.lon) : 0)
   const kept: ShrineNode[] = []
   for (const node of existing) {
-    const poi = poiById.get(node.poiId)
-    if (!poi) {
-      if (node.expedition) kept.push(node)
+    if (node.expedition) {
+      kept.push(node)
       continue
     }
+    const found = node.clearedUntil != null
+    if (found && now >= new Date(node.clearedUntil!).getTime()) continue
+    if (!found && !isLoreCategory(node.poiCategory)) continue
+    const poi = poiById.get(node.poiId)
+    if (!poi) continue
+    if (!found && away(poi) > LORE_RADIUS_M) continue
     const { dlat, dlon } = deterministicOffset(poi.id + '_shrine')
     kept.push({ ...node, lat: poi.lat + dlat, lon: poi.lon + dlon, poiName: poi.name })
   }
-  if (kept.length >= MAX_SHRINE_NODES) return kept
-  const occupiedPoiIds = new Set(kept.map((n) => n.poiId))
-  const available = pois.filter(
-    (p) => !occupiedPoiIds.has(p.id) && eligibleCategories.has(p.category ?? ''),
-  )
-  const chosen = pickSpread(available, MAX_SHRINE_NODES - kept.length)
+  if (kept.length >= MAX_SHRINE_NODES || !focus) return kept
+
+  const occupied = new Set(kept.map((n) => n.poiId))
+  const candidates = pois
+    .filter((p) => !occupied.has(p.id) && isLoreCategory(p.category) && away(p) <= LORE_RADIUS_M)
+    .map((p) => ({ p, owned: ownedCards.has(p.id) ? 1 : 0, d: away(p) }))
+    .sort((a, b) => a.owned - b.owned || a.d - b.d)
+  const taken: { lat: number; lon: number }[] = kept.map((n) => poiById.get(n.poiId) ?? n)
   const newNodes: ShrineNode[] = []
-  for (let i = 0; i < chosen.length; i++) {
-    const poi = chosen[i]
+  for (const { p: poi } of candidates) {
+    if (kept.length + newNodes.length >= MAX_SHRINE_NODES) break
+    if (taken.some((t) => haversineDistance(t.lat, t.lon, poi.lat, poi.lon) < LORE_SPACING_M)) continue
+    taken.push(poi)
     const { dlat, dlon } = deterministicOffset(poi.id + '_shrine')
     newNodes.push({
-      id: `sn_${poi.id}_${Date.now() + i}`,
+      id: `sn_${poi.id}_${now + newNodes.length}`,
       poiId: poi.id,
       poiName: poi.name,
       poiCategory: poi.category ?? 'heritage',
       lat: poi.lat + dlat,
       lon: poi.lon + dlon,
       difficulty: shrineDifficulty(poi.category ?? ''),
-      spawnedAt: new Date().toISOString(),
+      spawnedAt: new Date(now).toISOString(),
     })
   }
   return [...kept, ...newNodes]
@@ -764,6 +771,7 @@ function normalizeFields(saved: any): PlayerProfile {
     tickets: parsed.tickets ?? 0,
     claims: parsed.claims ?? [],
     postcards: parsed.postcards ?? [],
+    loreCards: Array.isArray(parsed.loreCards) ? parsed.loreCards : [],
     outbox: parsed.outbox ?? [],
     weeklyWalk: parsed.weeklyWalk ?? null,
     dailySteps: parsed.dailySteps ?? {},
@@ -796,7 +804,14 @@ function normalizeFields(saved: any): PlayerProfile {
 export function loadProfile(): PlayerProfile {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return normalizeProfile(JSON.parse(raw))
+    if (raw) {
+      // A save from an older build comes back in its current form, such as a
+      // renamed species. Write that form back, so the stored copy matches.
+      const profile = normalizeProfile(JSON.parse(raw))
+      const current = JSON.stringify(profile)
+      if (current !== raw && !saveLocked) localStorage.setItem(STORAGE_KEY, current)
+      return profile
+    }
   } catch { /* ignore */ }
 
   return {
@@ -827,6 +842,7 @@ export function loadProfile(): PlayerProfile {
     tickets: 0,
     claims: [],
     postcards: [],
+    loreCards: [],
     outbox: [],
     weeklyWalk: null,
     dailySteps: {},

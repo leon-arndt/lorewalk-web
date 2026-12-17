@@ -34,6 +34,15 @@ export interface PoiPinsHandle {
   updatePins: (specs: PoiPinSpec[]) => void
   updateClaims: (specs: ClaimFlagSpec[]) => void
   updateFoods: (specs: FoodTableSpec[]) => void
+  updateLore: (specs: LoreScrollSpec[]) => void
+}
+
+// Lost Lore: a scroll that floats in a beam of light at a landmark.
+export interface LoreScrollSpec {
+  id: string
+  lat: number
+  lon: number
+  state: 'idle' | 'busy' | 'ready' | 'cleared'
 }
 
 // Food at a hawker centre: the dish on a round hawker table.
@@ -191,6 +200,10 @@ const PIN_MODELS: Record<string, PinModelSource> = {
   food:      { build: buildHawkerTable },
 }
 
+// A category model that draws smaller than PIN_HEIGHT. The heritage
+// shophouse is a wide block, and at full size it hid the icons near it.
+const PIN_MODEL_SIZE: Partial<Record<string, number>> = { heritage: 0.75 }
+
 // Placeholder primitive per category, used until the category has a model.
 function buildPinGeometry(THREE: typeof T3, category: string): T3.BufferGeometry {
   switch (category) {
@@ -288,15 +301,19 @@ function buildPin(THREE: typeof T3, spec: PoiPinSpec, models: Map<string, T3.Obj
 
   // Category-shaped body - unvisited = category color, visited = green (VISITED_COLOR).
   const model = models.get(spec.category)
+  const size = PIN_MODEL_SIZE[spec.category] ?? 1
   if (model) {
-    group.add(buildModelBody(THREE, model, color, spec.visited))
+    const body = buildModelBody(THREE, model, color, spec.visited)
+    body.scale.multiplyScalar(size)
+    group.add(body)
   } else {
     const bodyGeo = buildPinGeometry(THREE, spec.category)
     const bodyMat = new THREE.MeshPhongMaterial({
       color, shininess: 80, transparent: true, opacity: 0.62,
     })
     const cone = new THREE.Mesh(bodyGeo, bodyMat)
-    cone.position.y = PIN_HEIGHT / 2
+    cone.scale.setScalar(size)
+    cone.position.y = (PIN_HEIGHT / 2) * size
     group.add(cone)
   }
 
@@ -509,11 +526,298 @@ function disposeFoodTable(food: FoodObjects) {
   })
 }
 
+// ─── Lost Lore scrolls ───────────────────────────────────────────────────────
+
+// An open hanging scroll that floats and turns slowly in a soft glow, under a
+// beam of light with motes that drift up through it. No other icon on the map
+// moves like this, so a lore search reads as something to find. The map is
+// light, so every glow uses normal blending: additive blending washes out by day.
+const LORE_FLOAT_Y = 1.25
+const LORE_SHEET_W = 1.0
+const LORE_SHEET_H = 0.66
+const LORE_BEAM_HEIGHT = 3.2
+const LORE_MOTES = 8
+const LORE_GOLD = 0xffd98a
+
+interface LoreAssets {
+  // Loaded with three.js, not at the top of the file: a static import would
+  // put all of three.js in the first bundle and slow the start of the app.
+  mergeGeometries: (geos: T3.BufferGeometry[]) => T3.BufferGeometry | null
+  parchment: T3.CanvasTexture
+  glow: T3.CanvasTexture
+  beam: T3.CanvasTexture
+  mote: T3.CanvasTexture
+}
+
+interface LoreObjects {
+  group: T3.Group
+  scroll: T3.Group
+  glow: T3.Sprite | null
+  beams: T3.Mesh[]
+  ground: T3.Mesh | null
+  motes: T3.Points | null
+  phase: number
+  state: LoreScrollSpec['state']
+}
+
+function canvasTexture(THREE: typeof T3, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  draw(canvas.getContext('2d')!)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function buildLoreAssets(THREE: typeof T3, mergeGeometries: LoreAssets['mergeGeometries']): LoreAssets {
+  // A fixed seed, so every scroll carries the same lines of writing.
+  let seed = 7
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+
+  const parchment = canvasTexture(THREE, 256, 170, (c) => {
+    c.fillStyle = '#f1e2b8'
+    c.fillRect(0, 0, 256, 170)
+    // Darker, aged edges.
+    const edge = c.createRadialGradient(128, 85, 50, 128, 85, 150)
+    edge.addColorStop(0, 'rgba(160,110,50,0)')
+    edge.addColorStop(1, 'rgba(160,110,50,0.45)')
+    c.fillStyle = edge
+    c.fillRect(0, 0, 256, 170)
+    c.strokeStyle = '#a8742f'
+    c.lineWidth = 3
+    c.strokeRect(14, 12, 228, 146)
+    // Lines of brush writing, as short strokes of ink.
+    c.fillStyle = '#3a2a1c'
+    for (let row = 0; row < 6; row++) {
+      let x = 28
+      const end = row === 5 ? 140 : 214
+      while (x < end) {
+        const w = 6 + rand() * 18
+        c.fillRect(x, 30 + row * 19, w, 5 + rand() * 3)
+        x += w + 4 + rand() * 6
+      }
+    }
+    // A red seal in the corner.
+    c.fillStyle = '#b8432f'
+    c.fillRect(186, 118, 30, 30)
+    c.fillStyle = '#f1e2b8'
+    c.fillRect(193, 125, 16, 4)
+    c.fillRect(199, 125, 4, 16)
+  })
+
+  const glow = canvasTexture(THREE, 128, 128, (c) => {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+    g.addColorStop(0, 'rgba(255,226,150,0.95)')
+    g.addColorStop(0.35, 'rgba(255,206,110,0.5)')
+    g.addColorStop(1, 'rgba(255,200,100,0)')
+    c.fillStyle = g
+    c.fillRect(0, 0, 128, 128)
+  })
+
+  // Soft vertical streaks that fade to nothing at the top of the beam. The
+  // beam turns, so the streaks drift like rays through dust.
+  const beam = canvasTexture(THREE, 128, 128, (c) => {
+    const img = c.createImageData(128, 128)
+    for (let y = 0; y < 128; y++) {
+      const up = y / 127
+      const fade = Math.pow(up, 1.6) * Math.min(1, (1 - up) * 8)
+      for (let x = 0; x < 128; x++) {
+        const u = (x / 128) * Math.PI * 2
+        const streak = 0.45 + 0.55 * Math.max(0, Math.sin(u * 3) * 0.6 + Math.sin(u * 7 + 1.3) * 0.4)
+        const i = (y * 128 + x) * 4
+        // A deeper gold than sunlight, so the beam still shows on the pale map by day.
+        img.data[i] = 255
+        img.data[i + 1] = 206
+        img.data[i + 2] = 110
+        img.data[i + 3] = Math.round(255 * 0.7 * fade * streak)
+      }
+    }
+    c.putImageData(img, 0, 0)
+  })
+
+  const mote = canvasTexture(THREE, 32, 32, (c) => {
+    const g = c.createRadialGradient(16, 16, 0, 16, 16, 16)
+    g.addColorStop(0, 'rgba(255,244,210,1)')
+    g.addColorStop(0.4, 'rgba(255,214,120,0.8)')
+    g.addColorStop(1, 'rgba(255,200,100,0)')
+    c.fillStyle = g
+    c.fillRect(0, 0, 32, 32)
+  })
+
+  return { mergeGeometries, parchment, glow, beam, mote }
+}
+
+function buildScrollModel(THREE: typeof T3, assets: LoreAssets, faded: boolean): T3.Group {
+  const scroll = new THREE.Group()
+  const lambert = (opts: T3.MeshLambertMaterialParameters) => new THREE.MeshLambertMaterial({
+    ...opts, transparent: faded, opacity: faded ? 0.55 : 1,
+  })
+
+  // The sheet has a gentle wave, as paper that hangs between two rollers.
+  const sheetGeo = new THREE.PlaneGeometry(LORE_SHEET_W, LORE_SHEET_H, 24, 1)
+  const pos = sheetGeo.attributes.position as T3.BufferAttribute
+  for (let i = 0; i < pos.count; i++) {
+    pos.setZ(i, Math.sin((pos.getX(i) / LORE_SHEET_W) * Math.PI * 2) * 0.045)
+  }
+  sheetGeo.computeVertexNormals()
+  scroll.add(new THREE.Mesh(sheetGeo, lambert({ map: assets.parchment, side: THREE.DoubleSide })))
+
+  // The rollers, caps, and tassel merge into one mesh for each material, so a
+  // scroll costs four draw calls, not fifteen.
+  const parts: Record<'wood' | 'gold' | 'red', T3.BufferGeometry[]> = { wood: [], gold: [], red: [] }
+  const add = (kind: keyof typeof parts, geo: T3.BufferGeometry, x: number, y: number) => {
+    geo.translate(x, y, 0)
+    parts[kind].push(geo)
+  }
+  const rollerH = LORE_SHEET_H + 0.12
+  const rollerX = LORE_SHEET_W / 2 + 0.03
+  for (const side of [-1, 1]) {
+    add('wood', new THREE.CylinderGeometry(0.05, 0.05, rollerH, 16), side * rollerX, 0)
+    for (const end of [-1, 1]) {
+      add('gold', new THREE.CylinderGeometry(0.07, 0.07, 0.045, 18), side * rollerX, end * (rollerH / 2))
+      add('gold', new THREE.SphereGeometry(0.042, 14, 10), side * rollerX, end * (rollerH / 2 + 0.045))
+    }
+  }
+  // A red tassel hangs from the right roller.
+  add('red', new THREE.CylinderGeometry(0.008, 0.008, 0.14, 6), rollerX, -rollerH / 2 - 0.13)
+  add('red', new THREE.ConeGeometry(0.035, 0.11, 10), rollerX, -rollerH / 2 - 0.24)
+  const colors = { wood: { color: 0x6b3f1f }, gold: { color: 0xd9a441, emissive: 0x5a3a08 }, red: { color: 0xb8432f } }
+  for (const kind of ['wood', 'gold', 'red'] as const) {
+    const merged = assets.mergeGeometries(parts[kind])
+    for (const geo of parts[kind]) geo.dispose()
+    if (merged) scroll.add(new THREE.Mesh(merged, lambert(colors[kind])))
+  }
+  return scroll
+}
+
+function buildLoreScroll(THREE: typeof T3, spec: LoreScrollSpec, assets: LoreAssets): LoreObjects {
+  const group = new THREE.Group()
+  const { x, z } = toLocalXZ(spec.lat, spec.lon)
+  group.position.set(x, 0, z)
+  // Creatures on the way, or lore already found: the scroll waits, dim and still.
+  const quiet = spec.state === 'busy' || spec.state === 'cleared'
+
+  const scroll = buildScrollModel(THREE, assets, quiet)
+  scroll.position.y = LORE_FLOAT_Y
+  group.add(scroll)
+
+  const glowMat = (map: T3.Texture, opacity: number) => new THREE.SpriteMaterial({
+    map, transparent: true, opacity, depthWrite: false, color: LORE_GOLD,
+  })
+
+  let glow: T3.Sprite | null = null
+  const beams: T3.Mesh[] = []
+  let ground: T3.Mesh | null = null
+  let motes: T3.Points | null = null
+
+  if (!quiet) {
+    glow = new THREE.Sprite(glowMat(assets.glow, 0.7))
+    glow.scale.setScalar(1.9)
+    glow.position.y = LORE_FLOAT_Y
+    group.add(glow)
+
+    // Two beams that turn against each other, a wide soft one and a narrow
+    // bright one. Open cones, so the light has no lid.
+    for (const [top, bottom, opacity] of [[0.32, 0.75, 0.75], [0.16, 0.42, 0.95]] as const) {
+      const geo = new THREE.CylinderGeometry(top, bottom, LORE_BEAM_HEIGHT, 28, 1, true)
+      geo.translate(0, LORE_BEAM_HEIGHT / 2, 0)
+      const beam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        map: assets.beam, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
+      }))
+      // Light falls from above, so the cone widens down. The texture is
+      // brightest low, where the light meets the scroll, and fades up.
+      beams.push(beam)
+      group.add(beam)
+    }
+
+    // A pool of light on the ground under the scroll.
+    const groundGeo = new THREE.CircleGeometry(0.8, 40)
+    groundGeo.rotateX(-Math.PI / 2)
+    ground = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({
+      map: assets.glow, color: LORE_GOLD, transparent: true, opacity: 0.6, depthWrite: false,
+    }))
+    ground.position.y = 0.04
+    group.add(ground)
+
+    // The motes are one point cloud: one draw call. Their size stays fixed on
+    // the screen, like the pins.
+    const moteGeo = new THREE.BufferGeometry()
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LORE_MOTES * 3), 3))
+    moteGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(LORE_MOTES * 4).fill(1), 4))
+    motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+      map: assets.mote, color: LORE_GOLD, size: 7 * Math.min(2, window.devicePixelRatio || 1), sizeAttenuation: false,
+      vertexColors: true, transparent: true, depthWrite: false,
+    }))
+    motes.frustumCulled = false
+    group.add(motes)
+  }
+
+  // A search that is back waits for the player: a closed green ring, like a food node.
+  if (spec.state === 'ready') {
+    const ringGeo = new THREE.RingGeometry(0.62, 0.74, 64)
+    ringGeo.rotateX(-Math.PI / 2)
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(forest), side: THREE.DoubleSide, depthWrite: false }))
+    ring.position.y = 0.05
+    group.add(ring)
+  }
+
+  return { group, scroll, glow, beams, ground, motes, phase: Math.random() * Math.PI * 2, state: spec.state }
+}
+
+function animateLore(lore: LoreObjects, t: number) {
+  const { scroll, phase } = lore
+  const quiet = lore.state === 'busy' || lore.state === 'cleared'
+  scroll.position.y = LORE_FLOAT_Y + Math.sin(t * 1.1 + phase) * (quiet ? 0.03 : 0.09)
+  scroll.rotation.y = quiet ? phase : t * 0.55 + phase
+  scroll.rotation.z = Math.sin(t * 0.8 + phase) * 0.05
+  if (lore.glow) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.6 + phase)
+    ;(lore.glow.material as T3.SpriteMaterial).opacity = 0.5 + pulse * 0.3
+    lore.glow.scale.setScalar(1.8 + pulse * 0.25)
+    lore.glow.position.y = scroll.position.y
+  }
+  lore.beams.forEach((beam, i) => {
+    beam.rotation.y = (i === 0 ? 1 : -1.6) * t * 0.25 + phase
+  })
+  if (lore.ground) {
+    ;(lore.ground.material as T3.MeshBasicMaterial).opacity = 0.45 + 0.2 * Math.sin(t * 1.6 + phase)
+  }
+  if (lore.motes) {
+    const pos = lore.motes.geometry.attributes.position as T3.BufferAttribute
+    const col = lore.motes.geometry.attributes.color as T3.BufferAttribute
+    for (let i = 0; i < LORE_MOTES; i++) {
+      // Each mote rises on its own clock and turns slowly round the beam.
+      const speed = 0.12 + ((i * 53) % 7) / 70
+      const life = (t * speed + i / LORE_MOTES) % 1
+      const angle = (i / LORE_MOTES) * Math.PI * 2 + t * 0.4
+      const radius = 0.15 + ((i * 37) % 10) / 30
+      pos.setXYZ(i, Math.cos(angle) * radius, 0.15 + life * (LORE_BEAM_HEIGHT * 0.75), Math.sin(angle) * radius)
+      col.setW(i, Math.sin(life * Math.PI) * 0.9)
+    }
+    pos.needsUpdate = true
+    col.needsUpdate = true
+  }
+}
+
+function disposeLoreScroll(lore: LoreObjects) {
+  // The textures are shared by every scroll, so they stay.
+  lore.group.traverse((o) => {
+    const obj = o as T3.Mesh
+    if (obj.geometry && !(o as T3.Sprite).isSprite) obj.geometry.dispose()
+    const mat = obj.material as T3.Material | undefined
+    mat?.dispose()
+  })
+}
+
 export async function addPoiPinsLayer(
   map: maplibregl.Map,
   initial: PoiPinSpec[],
 ): Promise<PoiPinsHandle> {
-  const THREE = await import('three')
+  const [THREE, { mergeGeometries }] = await Promise.all([
+    import('three'),
+    import('three/examples/jsm/utils/BufferGeometryUtils.js'),
+  ])
 
   const scene = new THREE.Scene()
   const camera = new THREE.Camera()
@@ -527,6 +831,8 @@ export async function addPoiPinsLayer(
   const pinsMap = new Map<string, PinObjects>()
   const claimsMap = new Map<string, ClaimObjects>()
   const foodsMap = new Map<string, FoodObjects>()
+  const loreMap = new Map<string, LoreObjects>()
+  let loreAssets: LoreAssets | null = null
   const models = buildProceduralPinModels(THREE)
   let currentSpecs = initial
 
@@ -564,6 +870,20 @@ export async function addPoiPinsLayer(
     }
   }
 
+  function rebuildLore(specs: LoreScrollSpec[]) {
+    for (const lore of loreMap.values()) {
+      scene.remove(lore.group)
+      disposeLoreScroll(lore)
+    }
+    loreMap.clear()
+    if (specs.length > 0) loreAssets ??= buildLoreAssets(THREE, mergeGeometries)
+    for (const spec of specs) {
+      const lore = buildLoreScroll(THREE, spec, loreAssets!)
+      scene.add(lore.group)
+      loreMap.set(spec.id, lore)
+    }
+  }
+
   // Pins show their primitive at once, then swap to the downloaded model once it loads.
   rebuild(initial)
   void loadPinModels(THREE).then((loaded) => {
@@ -596,9 +916,9 @@ export async function addPoiPinsLayer(
     const hidden: T3.Object3D[] = []
     const swap = (group: T3.Group, mat: T3.Material) => group.traverse((o) => {
       const mesh = o as T3.Mesh
-      if (!mesh.isMesh || !mesh.visible) return
-      // A flat ground ring writes no depth. Behind a building it adds nothing.
-      if (!(mesh.material as T3.Material).depthWrite) {
+      if (!mesh.material || !mesh.visible) return
+      // A flat ground ring, a glow, or a beam writes no depth. Behind a building it adds nothing.
+      if (!(mesh.material as T3.Material).depthWrite || !mesh.isMesh) {
         mesh.visible = false
         hidden.push(mesh)
         return
@@ -609,6 +929,7 @@ export async function addPoiPinsLayer(
     for (const pin of pinsMap.values()) swap(pin.group, xrayMaterial(pin.color))
     for (const claim of claimsMap.values()) swap(claim.group, xrayMaterial(claim.color))
     for (const food of foodsMap.values()) swap(food.group, xrayMaterial(ochre))
+    for (const lore of loreMap.values()) swap(lore.group, xrayMaterial(ochre))
     r.render(scene, camera)
     for (const [mesh, mat] of swapped) mesh.material = mat
     for (const o of hidden) o.visible = true
@@ -625,7 +946,7 @@ export async function addPoiPinsLayer(
       renderer.autoClear = false
     },
     render(_gl, options) {
-      if (!renderer || (pinsMap.size === 0 && claimsMap.size === 0 && foodsMap.size === 0)) return
+      if (!renderer || (pinsMap.size === 0 && claimsMap.size === 0 && foodsMap.size === 0 && loreMap.size === 0)) return
 
       const t = performance.now() / 1000
       lightScene(ambient, dirLight, 1.0, 1.8)
@@ -652,6 +973,10 @@ export async function addPoiPinsLayer(
         waveCloth(claim, t)
       }
       for (const { group } of foodsMap.values()) group.scale.setScalar(pinScale)
+      for (const lore of loreMap.values()) {
+        lore.group.scale.setScalar(pinScale)
+        animateLore(lore, t)
+      }
 
       const origin = maplibregl.MercatorCoordinate.fromLngLat([SG_CENTER.lng, SG_CENTER.lat], 0)
       const s = origin.meterInMercatorCoordinateUnits()
@@ -670,6 +995,10 @@ export async function addPoiPinsLayer(
       requestMapFrame(map)
     },
     onRemove() {
+      for (const lore of loreMap.values()) disposeLoreScroll(lore)
+      loreMap.clear()
+      if (loreAssets) for (const tex of Object.values(loreAssets)) tex.dispose()
+      loreAssets = null
       for (const mat of xrayMaterials.values()) mat.dispose()
       xrayMaterials.clear()
       renderer?.dispose()
@@ -687,5 +1016,6 @@ export async function addPoiPinsLayer(
     updatePins(specs) { rebuild(specs); map.triggerRepaint() },
     updateClaims(specs) { rebuildClaims(specs); map.triggerRepaint() },
     updateFoods(specs) { rebuildFoods(specs); map.triggerRepaint() },
+    updateLore(specs) { rebuildLore(specs); map.triggerRepaint() },
   }
 }

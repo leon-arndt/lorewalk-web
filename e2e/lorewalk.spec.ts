@@ -371,15 +371,15 @@ test.describe('Squads page', () => {
   })
 })
 
-// ── Shrine system (map page) ──────────────────────────────────────────────────
+// ── Lost Lore (map page) ──────────────────────────────────────────────────────
 
-test.describe('Shrine system', () => {
-  test('map page renders without error when shrine nodes exist in profile', async ({ page }) => {
+test.describe('Lost Lore', () => {
+  test('map page renders without error when lore nodes exist in profile', async ({ page }) => {
     const shrineNode = {
       id: 'shrine-1',
       poiId: 'poi-shrine',
-      poiName: 'Dragon Temple',
-      poiCategory: 'religious',
+      poiName: 'Old Fort Gate',
+      poiCategory: 'heritage',
       lat: 1.2935,
       lon: 103.8445,
       difficulty: 15,

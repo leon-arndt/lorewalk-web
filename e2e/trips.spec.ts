@@ -85,8 +85,9 @@ test('a trip that came home while the app was closed brings its food without a t
 })
 
 test('a trip that comes home while the app is open brings its food without a tap', async ({ page }) => {
-  // 17 seconds into a trip of 20: home in 3 seconds.
-  await open(page, { hatchedCreatures: [CREATURE], foodNodes: [foodTrip(17_000, 20_000)] })
+  // 14 seconds into a trip of 20: home in 6 seconds. The app can take more
+  // than 3 seconds to start when the whole suite runs at once.
+  await open(page, { hatchedCreatures: [CREATURE], foodNodes: [foodTrip(14_000, 20_000)] })
   await expect(page.locator('[data-food-node="fn-1"]')).toBeVisible()
   await expect(page.getByText('Expedition Complete!')).toBeVisible({ timeout: 10_000 })
   await expect.poll(async () => (await savedProfile(page)).foodInventory.length).toBe(1)

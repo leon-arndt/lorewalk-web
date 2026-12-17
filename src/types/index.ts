@@ -196,7 +196,8 @@ export interface PlayerProfile {
   hatchedCreatures: HatchedCreature[]
   foodInventory: FoodItem[]
   foodNodes: FoodNode[]
-  shrineNodes: ShrineNode[]
+  shrineNodes: ShrineNode[]   // the Lost Lore searches. The name stays for older saves.
+  loreCards: LoreCard[]
   maxEggSlots: number
   bonusCreatureSlots: number   // extra creature storage bought in the shop
   squads: Squad[]
@@ -312,7 +313,7 @@ export interface FoodCollectResult {
 
 export interface ShrineExpedition {
   creatureIds: string[]
-  power: number       // total power sent, determines win/loss on collect
+  power: number       // total power sent
   startedAt: string
   returnsAt: string
   fromLat?: number    // where the creatures set out, see SquadExpedition
@@ -329,11 +330,19 @@ export interface ShrineNode {
   difficulty: number   // power required to win
   spawnedAt: string
   expedition?: ShrineExpedition | null
-  clearedUntil?: string | null  // ISO — shrine is "held" until this time after a win
+  clearedUntil?: string | null  // ISO. The lore is found, and the node stays until this time
+}
+
+// A story that creatures found at a landmark. The text is the landmark's description.
+export interface LoreCard {
+  poiId: string
+  poiName: string
+  poiCategory: string
+  foundAt: string
 }
 
 export interface ShrineCollectResult {
-  won: boolean
+  newCard: boolean
   coins: number
   egg: boolean
   xp: number
@@ -388,6 +397,7 @@ export interface RewardConfig {
   spriteId?: string
   title: string
   subtitle?: string
+  story?: string          // a short text under the subtitle, such as the story on a lore card
   items: RewardItem[]
   stepToken?: number      // when set, renders StepTokenSvg instead of the emoji header
 }

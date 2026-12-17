@@ -23,7 +23,7 @@ The goal: a player in any part of Singapore finds something to do within a 5-min
 - **Coverage**: with all three tiers, 70% of the bus stops have a POI within 300 m, and 80% within 400 m. The daily finds cover the rest. See "Daily Activities".
 - **Pins**: a marker or a spot shows only within 1.3 km of the middle of the screen, and only from zoom 14. The map draws the nearest 160 of them. `poisInView()` in `src/lib/places.ts` holds the rule.
 - **Heartland landmarks**: the first 117 landmarks stood mostly in the city centre, so a player in a housing town had one landmark or none. On 2026-12-11, 31 more landmarks (sg-118 to sg-148) went into towns such as Sengkang, Yishun, Serangoon, and Choa Chu Kang. Every housing town except Tengah now has at least two landmarks. Each one is a known town park, a hawker centre, a place of worship, or a heritage site, so the town gets a mix of types. When a new town grows, give it landmarks too.
-- **Squads**: a squad goes on an expedition to a landmark only. A player cannot claim a marker or a spot. Shrines stand at landmarks only, and only at a Heritage, Religious, or Museums & Arts landmark.
+- **Squads**: a squad goes on an expedition to a landmark only. A player cannot claim a marker or a spot. Lost Lore stands at landmarks only, and never at a Religious landmark. See "Lost Lore".
 - **Progress**: a check-in at any tier counts for the streak, the achievements, and the visit history.
 - **Credit**: the panel names the publisher of an imported place, such as "Source: National Heritage Board". A place with a Wikipedia article shows the first lines of the article.
 - **Why the egg chance is low**: a street can hold ten markers. With an egg for each check-in, the egg slots fill in one street.
@@ -47,10 +47,10 @@ There are 6 categories: Heritage, Landmark, Museums & Arts, Religious, Nature, a
 Hawker food is a large part of daily life in Singapore, and a hawker centre or a kopitiam stands in almost every HDB estate.
 
 - **Places**: an NEA hawker centre is a marker. A food court or a kopitiam from OpenStreetMap is a spot. The Wikipedia hawker centres, such as Maxwell and Newton, are Food markers. They were Heritage before.
-- **Landmarks**: Lau Pa Sat and Tekka Centre are Food landmarks. They were Heritage before, so they no longer host a shrine.
+- **Landmarks**: Lau Pa Sat and Tekka Centre are Food landmarks. They were Heritage before.
 - **Food nodes stay**: a hawker centre still gives food for the pantry. A check-in and a food node are two separate rewards at one place.
 - **Creatures**: a Food egg hatches a hawker cat, a myna, or a sparrow. See "Creatures by category".
-- **Shrines**: Food does not host a shrine.
+- **Lost Lore**: a Food landmark holds lore, like every landmark that is not Religious.
 
 ### POI types
 - **Permanent POIs**: fixed places. The pin takes the colour of its category.
@@ -109,7 +109,7 @@ Each of these changes with the day, so a street that the player knows still hold
   A snack is the only food that one level 1 creature gets alone. Before this change, the Basic tier needed 6 power, so it needed the same team as the Main tier. On 2026-12-09, Satay moved from Main to Basic.
 - **Food weights**, added 2026-12-08: the hash of the date picks a dish by weight, not with an equal chance for each dish. Low tier food is common and premium food is rare. The weights apply to a food node, a daily find, and the streak chest. `pickFood()` in `src/data/foods.ts` holds them. The "Share" column shows how often a tier comes up. The dishes of a tier split the share of the tier equally, so a new dish does not make its tier more common. Before 2026-12-09, each dish had a fixed weight, and a tier with more dishes came up more often.
 - **A snack for a new player**: a new player can have creatures that clear only a snack, such as the starter creature alone. If no idle node near this player holds a snack, the nearest idle node becomes a snack. The rule stops when the two strongest creatures together clear a Basic dish. `onlySnacksInReach()` in `src/lib/profile.ts` holds the test.
-- **The creatures bring the food home by themselves.** When a food trip ends, the food goes to the pantry and the creatures get its XP, with no tap on the map. One reward screen shows every food that came home together. A trip that ended while the app was closed pays out when the app opens. Before 2026-11-29, the player had to tap the node and then Collect. `collectReturnedFood()` in `src/lib/profile.ts` holds the rule. Shrines and squad expeditions still need a tap.
+- **The creatures bring the food home by themselves.** When a food trip ends, the food goes to the pantry and the creatures get its XP, with no tap on the map. One reward screen shows every food that came home together. A trip that ended while the app was closed pays out when the app opens. Before 2026-11-29, the player had to tap the node and then Collect. `collectReturnedFood()` in `src/lib/profile.ts` holds the rule. A Lost Lore search and a squad expedition still need a tap.
 - Without a GPS fix, the middle of the map takes the place of the player.
 - 85% of the bus stops in Singapore have a POI or a food spot within 400 m.
 - `spawnFoodNodes()` in `src/lib/profile.ts` holds the rules. Before this change, 15 food nodes stood at landmarks across the island, so a player far from a landmark saw none.
@@ -273,7 +273,7 @@ Pikmin Bloom grows seedlings from pedometer steps. Lorewalk splits the progress 
 - **POI detail**: a paper panel that slides up from the bottom, with a drag handle. A row of chips at the top shows the type, the tier, the points, and the distance when online. Each chip has an icon. Below the chips, the panel shows the name, the description, a learn-more link, and the check-in button.
 - **Mode toggle**: an "Online mode" switch in Settings, under Connection. `localStorage` keeps the choice. Online mode is the default. A player who never touched the switch starts online. Offline mode is a test mode: a tap on a landmark checks in, and purchases are simulated. The switch stays off the map, so a player does not see a test tool on the main screen.
 - **Feedback**: the app uses two patterns only.
-  - The **reward screen** (`showReward`) shows a real payout: a check-in, an expedition, a shrine, a food node, a Step Token, or a chest.
+  - The **reward screen** (`showReward`) shows a real payout: a check-in, an expedition, a Lost Lore search, a food node, a Step Token, or a chest.
   - The **toast** (`showToast`) shows a small update: held-landmark coins, a purchase message, a locked landmark, or a ready egg. A toast can carry a route, and a tap on it opens that route.
   - Do not add a local flash message or a one-off toast.
   - A reward screen never scrolls as a page. A long list of rewards sits in a window inside the card, and the window follows each reward as it shows.
@@ -484,7 +484,7 @@ A **squad** is the team, a noun. An **expedition** is what a squad does, a verb.
 - Player icons (the profile header, the friend list, friends on a landmark) show a rendered head-and-shoulders portrait of the same avatar, so a friend looks the same as on the map. A blocky SVG face in the same style shows while the portrait renders.
 
 ### Trips on the map (from Pikmin Bloom), added 2026-11-27
-A creature that is away walks its trip on the map as a 3D character. This applies to a food node, a shrine, and a squad expedition. Before this change, small creature icons turned in a circle around the marker of a food node or a shrine.
+A creature that is away walks its trip on the map as a 3D character. This applies to a food node, a Lost Lore search, and a squad expedition. Before this change, small creature icons turned in a circle around the marker of a food node or a shrine.
 
 - A trip has three legs. The creatures walk out for the first 45% of the time. They stay at the place for 10%. They walk back for the last 45%.
 - The walk out starts where the player stood at the send. The walk back ends at the player, wherever the player is then.
@@ -519,6 +519,19 @@ A finished expedition **claims** that landmark for the player. **Holdings** list
 - A second expedition to the same landmark refreshes the claim and the affinity snapshot.
 - There is **no PvP, no defending, and no losing**. Accumulation is purely solo. Competitive territory, such as taking the landmarks of others or a leaderboard, waits. It needs auth and a real backend.
 - Coins are the soft currency in `profile.coins`. The future coin shop spends them.
+
+### Lost Lore, added 2026-12-11
+Creatures search a landmark for its story, and they bring the story home as a **lore card**. Lost Lore replaced the Guardian Shrine. The shrine was a boss fight that a weak team could lose, and it put a "guardian" to defeat at real mosques, temples, and churches. That broke the rule of the game: no combat, and no way to lose.
+
+- **Where**: at every landmark except a Religious one. A Religious landmark holds no lore, because the game sends no creatures to search a real place of worship. Until 2026-12-11 only Heritage and Museums & Arts held lore. 38 of those 63 landmarks stand within 4 km of the CBD, so a player in a housing town found almost none. With Nature, Food, and Landmark too, 121 landmarks hold lore, and every housing town has 5 to 13 of them within 5 km.
+- **The map**: up to 8 lore nodes show at the landmarks nearest the player, within 5 km (`LORE_RADIUS_M`), and at least 300 m apart. A landmark whose card the player lacks comes first. An idle node more than 5 km from the player goes away, so the lore moves with the player. The sync follows the focus in steps of about 500 m. Each node is an open scroll that floats and turns in a soft glow, under a beam of gold light. No other icon on the map moves like this, so a search reads as something to find.
+- **Power**: a Museums & Arts or a Food search needs 20 power, a Nature or a Landmark search needs 25, and a Heritage search needs 30. A creature has 5 power for each level, and a team holds up to 4 creatures. The Search button stays off until the team has the power. A search cannot fail.
+- **The search**: it takes 2 hours, or 1 minute in a dev build. The creatures walk there and back on the map, as on every trip.
+- **The reward**: every search that returns pays 40 to 80 coins, 50 XP, 20 creature XP for each member, and a 60% chance of an egg if an egg slot is free. The first search at a landmark also adds its lore card.
+- **After the search**: the node shows as found for 24 hours, then it goes away. The next sync puts a new node at another landmark.
+- **Lore cards**: the Profile page lists them, with a count of the cards against every landmark that holds lore. Each landmark gives one card. A card holds a short story of its own: a piece of Singapore history or legend that the landmark's description does not tell, such as the Singapore Stone at the National Museum. The story shows on the reward screen, in the panel of the found scroll, and on the card, with a link to read more. `src/data/lore.ts` holds the 121 stories, in English only, like the landmark descriptions.
+- **Older saves**: the save keeps the field name `shrineNodes`, and the code still calls a node a shrine. A search from an older build pays in full, also when its team had too little power. An old node at a Religious landmark goes away, unless creatures are on the way to it.
+- **Code**: `src/components/UI/LorePanel.tsx` holds the panel, `src/components/UI/LoreSection.tsx` holds the cards, and the "Lost Lore" block of `src/lib/profile.ts` holds the rules.
 
 ### Persistence
 Squads live on `PlayerProfile` in `localStorage`, next to the creatures. The app creates three empty squads on first load. It migrates an older saved profile without a `squads` field to three empty squads. This follows the same defensive pattern as `eggs` and `maxEggSlots`. A `VisitRecord` now also stores `lat` and `lon`, so a visited POI can serve as an expedition target.

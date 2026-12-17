@@ -89,7 +89,7 @@ src/
       MapView.tsx          # MapLibre map, player dot, 3D creature/POI/MRT layers
     UI/                    # Journal.tsx = shared building blocks of the look
                            # panels, HUD, overlays (BottomNav, PoiDetailPanel,
-                           #   ShrinePanel, JournalOverlay, PostcardsSection,
+                           #   LorePanel, LoreSection, JournalOverlay, PostcardsSection,
                            #   HatchRewardScreen, LevelUpScreen, WeekStrip, etc)
   contexts/               # React context providers
     ProfileContext.tsx     # player profile: creatures, squads, coins, eggs, steps
@@ -119,7 +119,7 @@ src/
     theme.ts, paper.ts     # theme.ts = the field journal palette, paper.ts = the paper surfaces
   dev/                    # dev-only pages, never built: vfxPreview.html (the Particle Editor preview)
   data/                   # static game data: creatures.ts, foods.ts, cosmetics.ts,
-                          #   singapore-pois.ts
+                          #   singapore-pois.ts, lore.ts (the story on each lore card)
   i18n/                   # locale dictionaries (en/de/ja/ko/zh/ms/id/ta) + types
   types/
     index.ts               # Shared types: Poi, Creature, Squad, Expedition, PlayerPosition, ...
@@ -218,7 +218,7 @@ A player who signs in with Google gets a cloud save. `localStorage` stays the wo
 - **Upload**: a change uploads 2 seconds later, and at most one time in 30 seconds. The app also uploads when it goes to the background. `save_profile` takes the revision that the device last saw. If the server holds a different one, it writes nothing and reports a conflict.
 - **Download**: the app compares revisions when the account appears, when the app comes back to the foreground, and when the network comes back. `decideSync()` holds the rule. A device without a change of its own takes a newer cloud save. A device with no progress takes the cloud save on the first sign-in.
 - **Conflict**: when both sides hold progress, `CloudConflictDialog.tsx` asks the player which save to keep. The engine does not merge profiles.
-- **Housekeeping**: some profile changes come from the app, not the player: spawned food and shrine nodes, the account id, and the server entitlement. `persistHousekeeping()` marks them, and they do not set `dirty`. Without that mark, a device that only opened the app raises a false conflict against a newer cloud save. Use `persistHousekeeping()` for a new automatic change.
+- **Housekeeping**: some profile changes come from the app, not the player: spawned food and lore nodes, the account id, and the server entitlement. `housekeeping.add()` in `ProfileContext.tsx` marks them, and they do not set `dirty`. Without that mark, a device that only opened the app raises a false conflict against a newer cloud save. Mark a new automatic change the same way. Build it on the latest profile through `setProfile((prev) => ...)`, as `syncFoodNodes()` does. A change from the copy of the last render can lose a save of the same moment.
 - **New profile field**: add its default to `normalizeProfile()` in `profile.ts`. A cloud save from an older build goes through the same function as a local save.
 - **Steps**: the step counter counts one device. `profile.dailySteps` holds the sum across devices, and the `lorewalk.stepsApplied` key holds how many steps of this device are already in that sum.
 - **Not synced**: the journal photos in IndexedDB, and the settings outside the profile, such as the volume and the language.
@@ -240,6 +240,7 @@ The step count has two sources. `PlayerLocationContext.tsx` takes the higher one
 
 The 148 curated landmarks live in `src/data/singapore-pois.ts`. Every other place comes from `public/pois/sg-places.json`: about 1,550 markers, 1,850 local spots, 710 food spots, and 6,400 anchors for the daily finds. GameDesign.md's "POI tiers" and "Daily Activities" sections hold the game rules.
 
+- **Lore stories**: each landmark that holds lore has a short story in `src/data/lore.ts`. A new landmark in a lore category needs a story there too, or `e2e/lore.spec.ts` fails.
 - **Landmark positions**: a landmark stands at a point that a player can reach, because a check-in needs 50 m. For a park or a reservoir, that is an entrance or a path, not the centroid. For the Istana, it is the main gate. `supabase/seed.sql` holds the same 148 rows, so change both files. Then build the places file again, because the import merges by position. The import also drops a place with the name of a landmark at any distance, also without a last "Park" or "Nature Park", and without the text after a colon of an STB page title (`landmark_key()`).
 - **Build**: run `python3 tools/poi-import/build_places.py` from the repo root. It needs only the Python standard library. It downloads from data.gov.sg, Wikidata, and the Overpass API of OpenStreetMap, and keeps the downloads in `tools/poi-import/cache/`. Add `--refresh` to download again. Do not hand-edit the JSON file: change a filter in the script instead. To add a place that no source holds, such as the ACM Cat Statue, add it to `HAND_PICKED` in the script. To give an imported place a clearer name or a description, add its id to `CORRECTIONS`.
 - **Load**: `loadPlaces()` in `src/lib/places.ts` fetches the file one time. `usePlaces` gives it to React. If the file does not load, the game runs with the landmarks only and tries again 30 seconds later. The file is in the PWA precache.
@@ -258,7 +259,7 @@ The 148 curated landmarks live in `src/data/singapore-pois.ts`. Every other plac
 - **Frame rate**: the 3D layers animate without end, so each one asks for the next frame. They must call `requestMapFrame(map)` from `mapUtils.ts`, not `map.triggerRepaint()`. It holds the map at 30 frames a second while nothing moves. A gesture and a camera ease still draw at the full rate. Without this limit the map draws on each display refresh, and a phone gets warm. Use `map.triggerRepaint()` only for one frame after a change, such as a new model. The particle effects keep the full rate, because an effect is short.
 - **Pixel ratio**: the map draws at 2 device pixels for each CSS pixel at most (`MAX_PIXEL_RATIO` in `MapView.tsx`). A phone with a ratio of 3 then fills less than half of the pixels.
 - **Camera deadband**: the camera does not follow a GPS move below 1 m (`CAMERA_DEADBAND_M`). A phone that stands still reports small moves, and each camera ease draws half a second at the full rate.
-- **Trips**: a creature on the way to a food node, a shrine, or an expedition landmark walks there and back as a 3D character. `MapPage.tsx` builds a `TripSpec` for each trip, the companion layer in `mapCharacters.ts` moves the creatures, and `MapView.tsx` draws the dashed `trip-routes` line. `tripProgress()` gives the leg of a trip from the clock, so a trip holds no state of its own. GameDesign.md's "Trips on the map" section holds the rules.
+- **Trips**: a creature on the way to a food node, a Lost Lore search, or an expedition landmark walks there and back as a 3D character. `MapPage.tsx` builds a `TripSpec` for each trip, the companion layer in `mapCharacters.ts` moves the creatures, and `MapView.tsx` draws the dashed `trip-routes` line. `tripProgress()` gives the leg of a trip from the clock, so a trip holds no state of its own. GameDesign.md's "Trips on the map" section holds the rules.
 - **Companions**: the creatures around the player are always the player's own: the active squad, else the next squad at home, else up to 4 creatures at home. `companions` in `MapPage.tsx` holds the rule.
 - **Friend avatars**: `player_public_stats.appearance` holds the look that a player publishes (migration `20261129030237_public_stats_appearance.sql`). A friend's face uses it, and falls back to a made-up face for a friend on an older build. Without a cloud save, each device keeps its own look.
 - **Avatar behind buildings**: the avatar shares the depth buffer with the 3D buildings. `mapPlayerAvatar.ts` draws the hidden parts as a green silhouette, so the player can always see where they stand.
@@ -270,8 +271,10 @@ The 148 curated landmarks live in `src/data/singapore-pois.ts`. Every other plac
 - **Pins behind buildings**: from zoom 17, the pin layer first draws the parts of each pin that a building hides, as a silhouette in the pin colour. It then draws the pins. The order is important: the silhouette pass must run before the pins write depth, or a pin shows through itself. Below zoom 17 a pin is taller than the buildings, so the pass does not run.
 - **Pins at night**: a warm floodlight adds to the ambient light of the pin layer at night (`NIGHT_FLOODLIGHT`). The cool moonlight of `lightScene()` alone made the pins dull on the dark map.
 - **Claim flags**: a claimed place shows a 3D flag on a closed ring in the color of its category. `mapPoiPins.ts` draws it in the pin layer, and `claimFlagTapDistance()` lets the tap test in `MapView.tsx` find the flag pole before a POI.
+- **Heritage pins**: the heritage shophouse model draws at 75% of the pin height (`PIN_MODEL_SIZE` in `mapPoiPins.ts`). At full size the wide block hid the icons near it.
+- **Lore scrolls**: a Lost Lore node is an open 3D scroll that floats and turns in a soft glow, under a gold beam of light with motes that drift up. `mapPoiPins.ts` draws it in the pin layer. Up to 8 scrolls animate near the player, so each one is cheap: the rollers, caps, and tassel merge into one mesh for each material, and the motes are one point cloud. The beam and the glow use normal blending and a deep gold, so they show on the pale map by day. A search on the way, or lore already found, shows a dim, still scroll without the light.
 - **Food tables**: a food node shows its 3D dish on a small round table. `mapPoiPins.ts` draws it in the pin layer, and the dish is wider than the table, so the food reads first. A busy table is partly transparent, and a ready table gets a closed green ring. The DOM marker of a food node draws nothing: it holds only the tap area and the state badge.
-- **DOM markers**: the squad, food, shrine, and find markers are DOM elements. MapLibre places a marker with a transform on its element, and the press squish of `ripple.ts` scales the pressed button. A scale on the marker element moves the marker away from the finger, and the tap then lands on the map. Build each marker with `markerShell()` in `MapView.tsx`: the marker element is a shell, and the button is its child. `syncMarkers()` keeps a marker that did not change, so a profile change does not replace a marker under the finger.
+- **DOM markers**: the squad, food, lore, and find markers are DOM elements. The food and lore markers hold only the tap area and the state badge, because the pin layer draws the 3D model. MapLibre places a marker with a transform on its element, and the press squish of `ripple.ts` scales the pressed button. A scale on the marker element moves the marker away from the finger, and the tap then lands on the map. Build each marker with `markerShell()` in `MapView.tsx`: the marker element is a shell, and the button is its child. `syncMarkers()` keeps a marker that did not change, so a profile change does not replace a marker under the finger.
 
 ## Sound
 
@@ -389,11 +392,12 @@ npm run android:apk  # build + cap sync + debug APK, without Android Studio
 Playwright end-to-end is the only test runner. There is no unit runner. The specs live in `e2e/` and run in the Chromium project. `e2e/lorewalk.spec.ts` holds the gameplay specs. `playwright.config.ts` sets the baseURL to `localhost:8849`, and its `webServer` block runs `npm run dev` or reuses a running one.
 
 - `e2e/profile-seed.ts` seeds a known profile into localStorage, so every test starts from a fixed state. Its `ACHIEVEMENT_IDS` list mirrors `profile.ts` by hand. Update it whenever you add an achievement.
-- The suite covers the map render and nav routing, egg hatching, the pantry and feeding, dev cheats, squad management, expedition dispatch, and the shrine system.
+- The suite covers the map render and nav routing, egg hatching, the pantry and feeding, dev cheats, squad management, and expedition dispatch.
 - `e2e/places.spec.ts` covers the imported places: food nodes at food spots, a daily find, rain finds, a check-in at a marker, a check-in at a hawker centre, and the trail of the week. It sets the sky with `_ambience()`, so it does not depend on the real weather.
 - `e2e/categories.spec.ts` covers the move of an older save from the Museum category to Museums & Arts.
 - `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. It also covers a walk on the day after the last stored count. `e2e/steps-speed.spec.ts` covers the vehicle limit.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.
+- `e2e/lore.spec.ts` covers Lost Lore: the categories that hold lore, an old shrine at a place of worship, a team without the power, and a search that brings home a lore card.
 - `e2e/music.spec.ts` covers the music stop in the background and the mute switch in Settings.
 - `e2e/step-tokens.spec.ts` covers the Monthly Step Goal and the Step Tokens: a month that counts only with Premium, the claim, the limit of one token each month, and the ladder after 12 months. It claims offline in the dev build, so it does not cover the `record_step_goal` and `claim_step_token` RPCs.
 - `e2e/cloud-save.spec.ts` covers the cloud save. It seeds a signed-in session and answers every Supabase request itself, so it needs no project and no Google account. It does not cover the Google sign-in itself.

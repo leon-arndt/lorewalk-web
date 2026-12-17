@@ -8,6 +8,7 @@ import { FriendsSection } from '@/components/UI/FriendsSection'
 import { PostcardsSection } from '@/components/UI/PostcardsSection'
 import { AchievementCard, BadgeDetailSheet } from '@/components/UI/BadgeDetailSheet'
 import { StepTokensSection } from '@/components/UI/StepTokensSection'
+import { LoreSection } from '@/components/UI/LoreSection'
 import { VisitHistoryItem } from '@/components/UI/VisitHistoryItem'
 import { VisitHistoryScreen } from '@/components/UI/VisitHistoryScreen'
 import { StreakChestCard } from '@/components/UI/StreakChestCard'
@@ -318,6 +319,8 @@ export function ProfilePage() {
         </section>
 
         <StepTokensSection onGoPremium={() => setShowPremiumModal(true)} />
+
+        <LoreSection />
 
         <PostcardsSection />
 
