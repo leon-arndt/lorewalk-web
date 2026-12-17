@@ -42,8 +42,9 @@ export function tintCat(THREE: typeof T3, root: T3.Object3D, color: number, isSh
 const HEAD_CROWN = { y: 1.36, z: 0.95 }
 
 // Builds the hat in model space, then attach() moves it onto the Head bone with its
-// world transform kept, so it follows the head in every clip. Call it on a fresh clone
-// before the caller moves or scales the root. Returns the new materials and geometries
+// world transform kept, so it follows the head in every clip. Pass the glTF scene node
+// itself, not a wrapper that scales it: every position here is in cat.glb's units.
+// Call it on a fresh clone before the caller moves or scales the root. Returns the new materials and geometries
 // so the caller can dispose them.
 export function addCatHat(THREE: typeof T3, root: T3.Object3D, hat: CatHat | CatHat[]): { materials: T3.Material[]; geometries: T3.BufferGeometry[] } {
   const parts = { materials: [] as T3.Material[], geometries: [] as T3.BufferGeometry[] }

@@ -324,7 +324,8 @@ export async function addCharacterLayer(
       root = skeletonClone(template.scene)
       ownedMaterials = tintCat(THREE, root, spec.color, spec.shiny)
       if (spec.hat) {
-        const hat = addCatHat(THREE, root, spec.hat)
+        // The accessories use cat.glb's own units, so they go on the scaled model inside the fitted wrapper.
+        const hat = addCatHat(THREE, root.children[0], spec.hat)
         ownedMaterials.push(...hat.materials)
         ownedGeometries = hat.geometries
       }
