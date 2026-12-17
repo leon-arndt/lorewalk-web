@@ -101,6 +101,7 @@ src/
     usePois.ts             # landmarks (Supabase RPC or the bundled list) + the imported places
     usePlaces.ts           # loads public/pois/sg-places.json through lib/places.ts
     useAccount.ts          # the signed-in Supabase account: anonymous or Google
+    useMotionSteps.ts      # steps from the motion sensor while the page is open
     useVisitedPois, useStepCounter, useFriends, useBackgroundMusic
   lib/
     supabase.ts            # Supabase client (env vars VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
@@ -226,14 +227,15 @@ A player who signs in with Google gets a cloud save. `localStorage` stays the wo
 
 ## Steps
 
-The step count has two sources. `PlayerLocationContext.tsx` takes the higher one, so no step counts two times.
+The step count has three sources. `PlayerLocationContext.tsx` takes the highest one, so no step counts two times.
 
 - **GPS**: `useStepCounter.ts` estimates steps from GPS distance while the app is open. A leg runs from an anchor fix to the first fix that clears the accuracy of both fixes. A phone reports about one fix each second, and a walker moves 1.4 m in that time. A leg between two neighbor fixes therefore never clears the floor, so do not measure from the previous fix.
 - **New day**: the `lorewalk.steps` key holds the count and its date. The first fix of a new day saves the new date at once. Before 2026-12-12 it did not, so each later fix reset the leg again, and no GPS step counted after the first day. A fix with an earlier date or an earlier time than the fix before it changes nothing.
 - **Vehicle**: a fix above 15 km/h starts the leg again and counts nothing. The speed comes from the phone. If the phone gives none, the hook uses the fixes of the last 20 seconds.
+- **Motion sensor**: `useMotionSteps.ts` counts steps from the `devicemotion` event while the page is on the screen, in the browser and in the Android app. Each footfall is a peak in the size of the acceleration. A walk counts only after 6 steps in a steady rhythm, so a few bumps count nothing. A peak less than 250 ms after the last one is a shake, and it ends the walk. The `lorewalk.motionSteps` key holds the count of the day. While the GPS speed is above 15 km/h, the sensor counts nothing. iOS asks for a permission before it sends motion events, and the app does not ask yet.
 - **Health Connect**: on Android, `src/lib/health.ts` reads the steps that the phone records, also while the app is closed. The app reads them when it opens, when it comes back to the foreground, and one time each minute. No code runs in the background.
 - **Plugin load**: do not return a Capacitor plugin from an `async` function. The plugin answers every property, `then` included, so the promise never settles. `health.ts` takes the plugin out of the module at each call.
-- **Opt-in**: the "Count steps with Health Connect" switch in Settings turns the source on and shows the permission prompt. The switch shows only in the Android app, and only when Health Connect is available. The `lorewalk.healthSteps` key in `localStorage` holds the choice.
+- **Opt-in**: the "Count steps with Health Connect" switch in Settings turns the source on and shows the permission prompt. The switch shows only in the Android app, and only when Health Connect is available. The `lorewalk.healthSteps` key in `localStorage` holds the choice. Below the switch, Settings shows the result of the last read: the steps of today, no steps, a lost permission with an "Allow again" button, or an error. Health Connect has steps only when the phone or an app, such as Google Fit or Fitbit, records them there.
 - **Past days**: Health Connect also gives the last 7 days. `applyTodaySteps()` in `ProfileContext.tsx` raises a past day to the phone's count and gives the difference to the eggs.
 - **Manifest**: `android/app/src/main/AndroidManifest.xml` holds the `READ_STEPS` permission and the two permission rationale entries. Without them, Health Connect does not show the prompt. The Health Connect library needs Android 8 or higher, so `minSdkVersion` in `android/variables.gradle` is 26.
 
@@ -397,6 +399,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/places.spec.ts` covers the imported places: food nodes at food spots, a daily find, rain finds, a check-in at a marker, a check-in at a hawker centre, and the trail of the week. It sets the sky with `_ambience()`, so it does not depend on the real weather.
 - `e2e/categories.spec.ts` covers the move of an older save from the Museum category to Museums & Arts.
 - `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. It also covers a walk on the day after the last stored count. `e2e/steps-speed.spec.ts` covers the vehicle limit.
+- `e2e/motion-steps.spec.ts` covers the motion sensor: a walk, a shake, and a few steps without a rhythm. It plays the readings on the Settings page, after the app is idle, because a busy page fires them late.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.
 - `e2e/guide.spec.ts` covers the first steps guide: each step, the card that must close first, the 25 power rule for lore, and an older save that skips the guide.
 - `e2e/lore.spec.ts` covers Lost Lore: the categories that hold lore, an old shrine at a place of worship, a team without the power, and a search that brings home a lore card.

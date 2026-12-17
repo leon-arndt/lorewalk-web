@@ -154,7 +154,7 @@ Each of these changes with the day, so a street that the player knows still hold
 
 ### Core loop
 1. **Check in at a POI.** The player receives an egg that carries the category of that POI.
-2. **Walk.** Steps accumulate and advance every incubating egg. The app estimates steps from GPS at about 0.76 m per step, on every tab while the app is open.
+2. **Walk.** Steps accumulate and advance every incubating egg. While the app is open, it counts steps from the motion sensor and estimates them from GPS at about 0.76 m per step, on every tab. On Android, Health Connect also gives the steps of the day while the app is closed.
 3. **The egg becomes ready** once it reaches its step requirement.
 4. **A toast appears** on any tab. A tap on the toast opens the Creatures tab. The player taps the egg there to hatch it.
 
@@ -251,7 +251,7 @@ An older roster held species such as the Stonewarden (a statue) and the Luminary
 - To free a slot, **release** a creature through the ✕ on its card and confirm. To raise the cap instead, level up or buy storage in the shop. This creates curation decisions and a coin sink.
 
 ### Design rationale
-Pikmin Bloom grows seedlings from pedometer steps. Lorewalk splits the progress in two. A **visit** to a place gives the egg, because a visit is the core action. **Steps** hatch the egg and count toward the Monthly Step Goal. The web has no pedometer, so the app estimates steps from GPS while it is open. On Android, the Health Connect wrapper in `src/lib/health.ts` can replace that estimate, but nothing calls it yet.
+Pikmin Bloom grows seedlings from pedometer steps. Lorewalk splits the progress in two. A **visit** to a place gives the egg, because a visit is the core action. **Steps** hatch the egg and count toward the Monthly Step Goal. A web page cannot read the phone's own step count, and it gets no motion events in the background. In a browser, the app therefore counts steps from the motion sensor and from GPS only while it is open. On Android, `src/lib/health.ts` reads the steps that Health Connect holds, also from the hours with the app closed.
 
 ### Future creature features
 - **Bonding XP**: a visit to a POI with a creature equipped raises the bond level.

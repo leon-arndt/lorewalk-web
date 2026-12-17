@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useGeolocation } from '@/hooks/useGeolocation'
-import { STRIDE_M, useStepCounter } from '@/hooks/useStepCounter'
+import { MAX_WALK_SPEED_MS, STRIDE_M, useStepCounter } from '@/hooks/useStepCounter'
+import { useMotionSteps } from '@/hooks/useMotionSteps'
 import { useProfile } from '@/contexts/ProfileContext'
 import { localDateKey } from '@/lib/profile'
 import {
@@ -41,6 +42,9 @@ const PlayerLocationContext = createContext<PlayerLocationContextValue | null>(n
 export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   const { position, error, loading } = useGeolocation()
   const { steps: gpsSteps, distanceM: gpsDistanceM, addSteps } = useStepCounter(position)
+  // The bumps of a bus or a train look like steps to the motion sensor.
+  const riding = (position?.speed ?? 0) > MAX_WALK_SPEED_MS
+  const motionSteps = useMotionSteps(riding)
   const { applyTodaySteps } = useProfile()
   const [healthAvailable, setHealthAvailable] = useState(false)
   const [healthEnabled, setHealthEnabledState] = useState(isHealthStepsEnabled)
@@ -94,11 +98,12 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
     return ok
   }, [])
 
-  // The phone's count holds every step of the day, and the GPS estimate holds
-  // only the walks with the app open. The higher one wins, so no step counts twice.
+  // The phone's count holds every step of the day. The GPS and motion sensor
+  // estimates hold only the walks with the app open, and they measure the same
+  // walks. The highest one wins, so no step counts twice.
   const today = localDateKey(new Date())
   const healthToday = healthOn ? (healthDays.find((d) => d.date === today)?.steps ?? 0) : 0
-  const steps = Math.max(gpsSteps, healthToday)
+  const steps = Math.max(gpsSteps, motionSteps, healthToday)
   const distanceM = Math.max(gpsDistanceM, steps * STRIDE_M)
 
   useEffect(() => {

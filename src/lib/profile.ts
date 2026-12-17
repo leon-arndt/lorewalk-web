@@ -918,7 +918,7 @@ export function clearLocalPlayerData() {
   saveLocked = true
   for (const key of [
     STORAGE_KEY, STEPS_APPLIED_KEY,
-    'lorewalk.cloudSave', 'lorewalk.steps', 'lorewalk.stepRingCelebratedDate', 'lorewalk_visited_pois',
+    'lorewalk.cloudSave', 'lorewalk.steps', 'lorewalk.motionSteps', 'lorewalk.stepRingCelebratedDate', 'lorewalk_visited_pois',
   ]) {
     try { localStorage.removeItem(key) } catch { /* ignore */ }
   }
