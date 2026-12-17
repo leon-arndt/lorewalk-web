@@ -822,7 +822,9 @@ export function loadProfile(): PlayerProfile {
     }
   } catch { /* ignore */ }
 
-  return {
+  // Store a new guest at once, so the guest id stays the same on the next start
+  // even when the player does nothing before then.
+  const fresh: PlayerProfile = {
     id: `guest_${Date.now()}`,
     displayName: 'Explorer',
     level: 1,
@@ -869,6 +871,8 @@ export function loadProfile(): PlayerProfile {
     stepGoalMonths: [],
     stepTokens: [],
   }
+  try { saveProfile(fresh) } catch { /* storage may be full or off */ }
+  return fresh
 }
 
 // Premium entitlement gate for premium_only POIs. Client-side only: fine while
