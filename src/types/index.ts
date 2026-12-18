@@ -180,12 +180,14 @@ export interface NewsPost {
 
 // The first steps guide: a new player meets one part of the game at a time.
 // `step` is the part that is open now. `seen` is the last step whose card the
-// player closed, and `at` is when the step began.
+// player closed, and `at` is when the step began. `fed` turns true when the
+// player closed the feed tip or fed a creature.
 export type GuideStep = 'egg' | 'food' | 'places' | 'lore' | 'shop' | 'done'
 export interface GuideState {
   step: GuideStep
   seen: GuideStep | null
   at: string
+  fed: boolean
 }
 
 export interface PlayerProfile {

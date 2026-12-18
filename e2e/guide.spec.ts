@@ -88,6 +88,41 @@ test('the first food trip opens the places and the daily finds', async ({ page }
   await expect(page.locator('[data-lore-node]')).toHaveCount(0)
 })
 
+test('the first food that comes home reminds the player to feed the creature', async ({ page }) => {
+  const past = new Date(Date.now() - 60_000).toISOString()
+  const home = {
+    id: 'fn-1', foodId: 'curry_bun', lat: 1.2952, lon: 103.844, poiId: 'spot-1', poiName: 'Kopitiam', poiCategory: 'food',
+    spawnedAt: past, expedition: { creatureIds: ['c-1'], startedAt: past, returnsAt: past, fromLat: HERE.latitude, fromLon: HERE.longitude },
+  }
+  await open(page, makeProfile({ hatchedCreatures: [creature('c-1', 1)], foodNodes: [home], guide: guide('places') }))
+  // The tip waits until the reward screen of the food closes.
+  const title = page.getByRole('heading', { name: 'Expedition Complete!' })
+  await expect(title).toBeVisible({ timeout: 15_000 })
+  await expect(card(page)).toHaveCount(0)
+  await expect(page.getByText('Tap anywhere to continue')).toBeVisible({ timeout: 20_000 })
+  await title.click()
+  await expect(title).toBeHidden()
+
+  await expect(card(page)).toHaveAttribute('data-guide-step', 'feed')
+  await card(page).getByRole('button', { name: 'Feed now' }).click()
+  await expect(page).toHaveURL(/\/creatures$/)
+  await expect(page.getByText('Drag a food onto the creature')).toBeVisible()
+  expect((await saved(page)).guide.fed).toBe(true)
+})
+
+test('the feed tip shows one time, and not to a player who knows the game', async ({ page }) => {
+  const food = { id: 'food-1', foodId: 'kaya_toast', acquiredAt: new Date().toISOString() }
+  await open(page, makeProfile({ hatchedCreatures: [creature('c-1', 1)], foodInventory: [food], guide: guide('places') }))
+  await expect(card(page)).toHaveAttribute('data-guide-step', 'feed')
+  await card(page).getByRole('button', { name: 'Got it' }).click()
+  await expect(card(page)).toHaveCount(0)
+  await expect.poll(async () => (await saved(page)).guide.fed).toBe(true)
+  await page.reload()
+  await page.waitForFunction(() => '_map' in window)
+  await expect(page.getByTestId('next-goal')).toBeVisible()
+  await expect(card(page)).toHaveCount(0)
+})
+
 test('lore stays shut below 25 power', async ({ page }) => {
   await open(page, makeProfile({ hatchedCreatures: [creature('c-1', 4), creature('c-2', 4)], guide: guide('places') }))
   await expect.poll(async () => (await saved(page)).shrineNodes.length, { timeout: 15_000 }).toBeGreaterThan(0)
@@ -117,7 +152,8 @@ test('the first lore card points to the shop, and then the guide is over', async
 })
 
 test('a save from before the guide skips it', async ({ page }) => {
-  await open(page, makeProfile({ hatchedCreatures: [creature('c-1', 1)] }))
+  const food = { id: 'food-1', foodId: 'kaya_toast', acquiredAt: new Date().toISOString() }
+  await open(page, makeProfile({ hatchedCreatures: [creature('c-1', 1)], foodInventory: [food] }))
   await expect.poll(async () => (await saved(page)).guide?.step).toBe('done')
   await expect(card(page)).toHaveCount(0)
 })

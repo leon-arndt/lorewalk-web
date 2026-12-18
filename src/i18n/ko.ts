@@ -220,6 +220,9 @@ export const ko: Translations = {
   guide_lore_body: '생물의 파워가 이제 {power}이에요. 빛나는 두루마리로 보내면 싱가포르의 이야기와 코인을 가져와요.',
   guide_shop_title: '코인을 써 보세요',
   guide_shop_body: '위쪽의 코인을 탭하면 상점이 열려요. 코인으로 생물과 알을 위한 자리를 늘릴 수 있어요.',
+  guide_feed_title: '생물에게 먹이를 주세요',
+  guide_feed_body: '생물이 음식을 가져왔어요. 먹이를 주면 XP와 파워가 올라가요.',
+  guide_feed_action: '먹이 주기',
   journal_open: '일지 열기',
 
   news_title: '소식',

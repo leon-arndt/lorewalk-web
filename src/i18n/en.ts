@@ -220,6 +220,9 @@ export const en: Translations = {
   guide_lore_body: 'Your creature has {power} power now. Send it to a glowing scroll to bring home a story of Singapore, and coins.',
   guide_shop_title: 'Spend your coins',
   guide_shop_body: 'Tap your coins at the top to open the shop. Coins buy room for more creatures and eggs.',
+  guide_feed_title: 'Feed your creature',
+  guide_feed_body: 'Your creature brought food home. Feed it to your creature for XP and more power.',
+  guide_feed_action: 'Feed now',
   journal_open: 'Open journal',
 
   news_title: 'News',

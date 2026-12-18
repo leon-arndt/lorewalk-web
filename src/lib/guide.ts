@@ -12,7 +12,7 @@ import { creaturePower } from '@/lib/profile'
 // guide moves on only after the player closed the card of the step.
 export const GUIDE_STEPS: GuideStep[] = ['egg', 'food', 'places', 'lore', 'shop', 'done']
 
-export const GUIDE_DONE: GuideState = { step: 'done', seen: 'done', at: new Date(0).toISOString() }
+export const GUIDE_DONE: GuideState = { step: 'done', seen: 'done', at: new Date(0).toISOString(), fed: true }
 
 // Before the places open, a landmark shows on the map only this near the player.
 export const GUIDE_LANDMARK_RADIUS_M = 1000
@@ -31,6 +31,13 @@ export function guideReached(profile: PlayerProfile, step: GuideStep): boolean {
 // The card of the current step waits for the player.
 export function guideCardOpen(profile: PlayerProfile): boolean {
   return profile.guide.step !== 'done' && profile.guide.seen !== profile.guide.step
+}
+
+// The feed tip: the first food is in the pantry, and the player has not fed a
+// creature yet. It waits for the card of a step.
+export function feedTipOpen(profile: PlayerProfile): boolean {
+  return !profile.guide.fed && profile.hatchedCreatures.length > 0
+    && profile.foodInventory.length > 0 && !guideCardOpen(profile)
 }
 
 function isStepDone(profile: PlayerProfile, now: number): boolean {

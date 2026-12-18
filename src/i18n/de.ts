@@ -220,6 +220,9 @@ export const de: Translations = {
   guide_lore_body: 'Dein Wesen hat jetzt {power} Stärke. Schick es zu einer leuchtenden Schriftrolle: Es bringt eine Geschichte Singapurs und Münzen mit.',
   guide_shop_title: 'Gib deine Münzen aus',
   guide_shop_body: 'Tipp oben auf deine Münzen, um den Shop zu öffnen. Mit Münzen kaufst du Platz für mehr Wesen und Eier.',
+  guide_feed_title: 'Füttere dein Wesen',
+  guide_feed_body: 'Dein Wesen hat Essen nach Hause gebracht. Füttere es damit: Es bekommt XP und mehr Stärke.',
+  guide_feed_action: 'Jetzt füttern',
   journal_open: 'Tagebuch öffnen',
 
   news_title: 'Neuigkeiten',

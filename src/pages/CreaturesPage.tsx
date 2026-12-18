@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useProfile } from '@/contexts/ProfileContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { useReward } from '@/contexts/RewardContext'
@@ -203,7 +204,11 @@ export function CreaturesPage() {
   const full = hatchedCreatures.length >= cap
   const [rewardCreature, setRewardCreature] = useState<HatchedCreature | null>(null)
   // Keep the id, not a copy: the open sheet must show the creature's XP after a feed.
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // The feed tip on the map opens the creature that it names.
+  const location = useLocation()
+  const [selectedId, setSelectedId] = useState<string | null>(
+    (location.state as { creatureId?: string } | null)?.creatureId ?? null,
+  )
   const selectedCreature = hatchedCreatures.find((c) => c.id === selectedId) ?? null
   const [typeFilter, setTypeFilter] = useState<string | null>(null)
   const [releaseTarget, setReleaseTarget] = useState<HatchedCreature | null>(null)

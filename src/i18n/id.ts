@@ -220,6 +220,9 @@ export const id: Translations = {
   guide_lore_body: 'Makhlukmu sekarang punya kekuatan {power}. Kirim ke gulungan yang bercahaya untuk membawa pulang kisah Singapura, dan koin.',
   guide_shop_title: 'Belanjakan koinmu',
   guide_shop_body: 'Ketuk koinmu di atas untuk membuka toko. Koin membeli ruang untuk lebih banyak makhluk dan telur.',
+  guide_feed_title: 'Beri makan makhlukmu',
+  guide_feed_body: 'Makhlukmu membawa pulang makanan. Beri ia makan untuk XP dan kekuatan lebih.',
+  guide_feed_action: 'Beri makan',
   journal_open: 'Buka jurnal',
 
   news_title: 'Berita',

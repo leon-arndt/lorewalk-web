@@ -779,7 +779,7 @@ function normalizeFields(saved: any): PlayerProfile {
     postcards: parsed.postcards ?? [],
     loreCards: Array.isArray(parsed.loreCards) ? parsed.loreCards : [],
     // A save from before the guide belongs to a player who knows the game.
-    guide: parsed.guide?.step ? parsed.guide : GUIDE_DONE,
+    guide: parsed.guide?.step ? { ...parsed.guide, fed: parsed.guide.fed ?? parsed.guide.step === 'done' } : GUIDE_DONE,
     outbox: parsed.outbox ?? [],
     weeklyWalk: parsed.weeklyWalk ?? null,
     dailySteps: parsed.dailySteps ?? {},
@@ -853,7 +853,7 @@ export function loadProfile(): PlayerProfile {
     claims: [],
     postcards: [],
     loreCards: [],
-    guide: { step: 'egg', seen: null, at: new Date().toISOString() },
+    guide: { step: 'egg', seen: null, at: new Date().toISOString(), fed: false },
     outbox: [],
     weeklyWalk: null,
     dailySteps: {},

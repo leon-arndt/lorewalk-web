@@ -220,6 +220,9 @@ export const ja: Translations = {
   guide_lore_body: 'クリーチャーのパワーが{power}になりました。光る巻物へ送ると、シンガポールの物語とコインを持ち帰ります。',
   guide_shop_title: 'コインを使おう',
   guide_shop_body: '上のコインをタップするとショップが開きます。コインでクリーチャーとタマゴの枠を増やせます。',
+  guide_feed_title: 'クリーチャーにごはんをあげよう',
+  guide_feed_body: 'クリーチャーが料理を持ち帰りました。食べさせると、XPとパワーが上がります。',
+  guide_feed_action: 'ごはんをあげる',
   journal_open: 'ジャーナルを開く',
 
   news_title: 'お知らせ',

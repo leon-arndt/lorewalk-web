@@ -85,6 +85,7 @@ interface ProfileContextValue {
   seedMockPostcard: () => void
   syncShrineNodes: (pois: Poi[], focus: { lat: number; lon: number }) => void
   closeGuideCard: () => void
+  closeFeedTip: () => void
   startShrineExpedition: (nodeId: string, creatureIds: string[], from?: TripOrigin) => void
   collectShrineNode: (nodeId: string) => ShrineCollectResult | null
   buyTicket: () => boolean
@@ -179,7 +180,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (nextGuideStep(profile) === profile.guide.step) return
     updateGuide((guide, prev) => {
       const step = nextGuideStep(prev)
-      return step === guide.step ? guide : { step, seen: guide.seen, at: new Date().toISOString() }
+      return step === guide.step ? guide : { ...guide, step, at: new Date().toISOString() }
     })
   }, [profile])
 
@@ -197,6 +198,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   function closeGuideCard() {
     updateGuide((guide) => (guide.seen === guide.step ? guide : { ...guide, seen: guide.step }))
+  }
+
+  function closeFeedTip() {
+    updateGuide((guide) => (guide.fed ? guide : { ...guide, fed: true }))
   }
 
   useEffect(() => {
@@ -813,6 +818,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const built: PlayerProfile = {
       ...profile, hatchedCreatures, foodInventory,
       level, xp, totalXp: profile.totalXp + FEED_PLAYER_XP,
+      guide: profile.guide.fed ? profile.guide : { ...profile.guide, fed: true },
     }
     persist(withLevelUpRewards(before, built))
   }
@@ -1117,7 +1123,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       syncFoodNodes, collectFind, startExpedition, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, busyCreatureIds, collectExpedition, recallSquad, collectClaim,
       releaseCreature, buyCreatureSlots, buyEggSlot, buyStreakFreeze, addCoins, feedCreature, addXp, addDevEgg, addDevStreakDays, openStreakChest, claimStepToken, addDevGoalMonths, toggleDevPremium, toggleNotificationPref, markNewsRead, subscribePremium, cancelPremium, 
       sendPostcard, openPostcard, seedMockPostcard,
-      syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard,
+      syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard, closeFeedTip,
       buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale,
       account, cloudSave, resolveCloudConflict, setCloudConflictOpen, signOut, deleteAccount,
       syncCoinGrants, coinsDelivered, clearCoinsDelivered,

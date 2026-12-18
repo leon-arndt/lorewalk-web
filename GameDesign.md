@@ -193,6 +193,7 @@ A new player meets the game one part at a time, so the map is not full of icons 
 
 - **Check-in works from the start**, at every step. A player who stands near a place checks in, also when its pin does not show yet. A landmark within 1 km shows from the start, so a player who makes an account near one can go there at once.
 - **One step at a time**: the guide moves on only after the player closed the card of the step, so no card is skipped. A player who hatches a creature before closing the egg card first sees the egg card, then the food card.
+- **Feed tip**: when the first food arrives in the pantry, one more card shows after its reward screen closes. It tells the player to feed the food to the creature. Its "Feed now" button opens the first creature on the Creatures tab, where the player drags the food onto it. The card shows one time. A player who closes it, or who feeds a creature first, does not see it again. The `guide.fed` flag holds this, and an older save starts with it set.
 - **The day rule** stops a player with no food nearby from waiting for ever. The places open a day after the food step began.
 - **Older saves**: a save from before the guide skips it. The profile field is `guide`, and `normalizeProfile()` sets an old save to `done`.
 - **Coins**: the coins from lore buy creature slots and egg slots in the shop. Avatar items stay free. A later change can give some of them a price in coins.

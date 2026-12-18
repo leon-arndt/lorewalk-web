@@ -10,28 +10,35 @@ import type { GuideStep, PlayerProfile } from '@/types'
 
 type Card = { sprite: string; emoji: string; title: keyof Translations; body: keyof Translations }
 
-const CARDS: Record<Exclude<GuideStep, 'done'>, Card> = {
+export type GuideCardKind = Exclude<GuideStep, 'done'> | 'feed'
+
+const CARDS: Record<GuideCardKind, Card> = {
   egg: { sprite: 'item_egg', emoji: '🥚', title: 'guide_egg_title', body: 'guide_egg_body' },
   food: { sprite: 'food_kaya_toast', emoji: '🍞', title: 'guide_food_title', body: 'guide_food_body' },
   places: { sprite: 'item_pin', emoji: '📍', title: 'guide_places_title', body: 'guide_places_body' },
   lore: { sprite: 'item_lore', emoji: '📜', title: 'guide_lore_title', body: 'guide_lore_body' },
   shop: { sprite: 'item_coins_stack', emoji: '🪙', title: 'guide_shop_title', body: 'guide_shop_body' },
+  feed: { sprite: 'food_kaya_toast', emoji: '🍞', title: 'guide_feed_title', body: 'guide_feed_body' },
 }
 
 // One short note of the first steps guide, taped over the map. It says what
 // just opened and what to do with it. The next stop bar below it points the way.
-export function GuideCard({ profile, onClose }: { profile: PlayerProfile; onClose: () => void }) {
+// An `action` puts a second button next to "Got it".
+export function GuideCard({ profile, kind, onClose, action }: {
+  profile: PlayerProfile
+  kind: GuideCardKind
+  onClose: () => void
+  action?: { label: string; onClick: () => void }
+}) {
   const { t } = useLocale()
-  const step = profile.guide.step
-  if (step === 'done') return null
-  const card = CARDS[step]
+  const card = CARDS[kind]
   const steps = profile.eggs[0]?.stepsRequired ?? 100
 
   return (
     <motion.div
-      key={step}
+      key={kind}
       data-testid="guide-card"
-      data-guide-step={step}
+      data-guide-step={kind}
       initial={{ scale: 0.9, y: 12, opacity: 0 }}
       animate={{ scale: 1, y: 0, opacity: 1 }}
       transition={popSpring}
@@ -46,9 +53,16 @@ export function GuideCard({ profile, onClose }: { profile: PlayerProfile; onClos
             </div>
           </div>
         </div>
-        <InkButton onClick={onClose} style={{ width: '100%', minHeight: 44, marginTop: 10, fontSize: 15 }}>
-          {t('guide_got_it')}
-        </InkButton>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <InkButton variant={action ? 'paper' : 'ink'} onClick={onClose} style={{ flex: 1, minHeight: 44, fontSize: 15 }}>
+            {t('guide_got_it')}
+          </InkButton>
+          {action && (
+            <InkButton onClick={action.onClick} style={{ flex: 1, minHeight: 44, fontSize: 15 }}>
+              {action.label}
+            </InkButton>
+          )}
+        </div>
       </NoteCard>
     </motion.div>
   )

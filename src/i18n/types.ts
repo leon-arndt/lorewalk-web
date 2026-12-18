@@ -218,6 +218,9 @@ export interface Translations {
   guide_lore_body: string
   guide_shop_title: string
   guide_shop_body: string
+  guide_feed_title: string
+  guide_feed_body: string
+  guide_feed_action: string
   journal_open: string
 
   news_title: string

@@ -10,8 +10,8 @@ import { LorePanel } from '@/components/UI/LorePanel'
 import { LORE_STORIES } from '@/data/lore'
 import { WeeklyWalkPanel } from '@/components/UI/WeeklyWalkPanel'
 import { NextGoalCard } from '@/components/UI/NextGoalCard'
-import { GuideCard } from '@/components/UI/GuideCard'
-import { GUIDE_LANDMARK_RADIUS_M, guideCardOpen, guideReached } from '@/lib/guide'
+import { GuideCard, type GuideCardKind } from '@/components/UI/GuideCard'
+import { GUIDE_LANDMARK_RADIUS_M, feedTipOpen, guideCardOpen, guideReached } from '@/lib/guide'
 import { pickNextGoal } from '@/lib/nextGoal'
 import { JournalOverlay } from '@/components/UI/JournalOverlay'
 import { NewsOverlay } from '@/components/UI/NewsOverlay'
@@ -89,7 +89,7 @@ export function MapPage() {
   const { position, gpsError, gpsLoading, steps, distanceM } = usePlayerLocation()
   const { pois, places } = usePois()
   const { posts: newsPosts } = useNews()
-  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard } = useProfile()
+  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard, closeFeedTip } = useProfile()
   const { showReward, showToast, pendingReward } = useReward()
   const { mode } = useConnectionMode()
   const navigate = useNavigate()
@@ -770,7 +770,29 @@ export function MapPage() {
           position: 'absolute', left: 16, right: 16, zIndex: 9,
           bottom: 'calc(env(safe-area-inset-bottom) + 196px)',
         }}>
-          <GuideCard profile={profile} onClose={closeGuideCard} />
+          <GuideCard profile={profile} kind={profile.guide.step as GuideCardKind} onClose={closeGuideCard} />
+        </div>
+      )}
+
+      {/* The first food came home: a reminder to feed it to the first creature.
+          It waits until the reward screen of the food closes. */}
+      {feedTipOpen(profile) && !panelOpen && !pendingReward && (
+        <div style={{
+          position: 'absolute', left: 16, right: 16, zIndex: 9,
+          bottom: 'calc(env(safe-area-inset-bottom) + 196px)',
+        }}>
+          <GuideCard
+            profile={profile}
+            kind="feed"
+            onClose={closeFeedTip}
+            action={{
+              label: t('guide_feed_action'),
+              onClick: () => {
+                closeFeedTip()
+                navigate('/creatures', { state: { creatureId: profile.hatchedCreatures[0].id } })
+              },
+            }}
+          />
         </div>
       )}
 

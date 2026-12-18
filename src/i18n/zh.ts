@@ -220,6 +220,9 @@ export const zh: Translations = {
   guide_lore_body: '你的生物现在有 {power} 力量了。派它去发光的卷轴那里，带回一个新加坡的故事和金币。',
   guide_shop_title: '花掉你的金币',
   guide_shop_body: '点顶部的金币打开商店。金币可以为更多生物和蛋腾出位置。',
+  guide_feed_title: '喂你的生物',
+  guide_feed_body: '你的生物带回了食物。喂给它，它会获得经验值和更多力量。',
+  guide_feed_action: '去喂食',
   journal_open: '打开手记',
 
   news_title: '最新消息',

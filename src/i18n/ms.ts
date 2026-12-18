@@ -220,6 +220,9 @@ export const ms: Translations = {
   guide_lore_body: 'Makhluk anda kini ada kuasa {power}. Hantar ia ke skrol yang bercahaya untuk membawa pulang kisah Singapura, dan syiling.',
   guide_shop_title: 'Belanjakan syiling anda',
   guide_shop_body: 'Ketik syiling anda di atas untuk membuka kedai. Syiling membeli ruang untuk lebih banyak makhluk dan telur.',
+  guide_feed_title: 'Beri makan makhluk anda',
+  guide_feed_body: 'Makhluk anda membawa pulang makanan. Beri ia makan untuk XP dan lebih kuasa.',
+  guide_feed_action: 'Beri makan',
   journal_open: 'Buka jurnal',
 
   news_title: 'Berita',
