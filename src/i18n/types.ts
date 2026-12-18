@@ -468,4 +468,18 @@ export interface Translations {
   invite_reward_subtitle: string
   goal_invite_title: string
   invite_cancel: string
+  settings_notif_allow: string
+  settings_notif_ask: string
+  settings_notif_allowed: string
+  settings_notif_allowed_web: string
+  settings_notif_blocked: string
+  settings_notif_unsupported: string
+  settings_notif_trips: string
+  settings_notif_trips_desc: string
+  notif_trip_title: string
+  notif_trip_squad: string
+  notif_trip_food: string
+  notif_trip_lore: string
+  notif_daily_title: string
+  notif_daily_body: string
 }

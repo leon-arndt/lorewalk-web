@@ -226,11 +226,12 @@ export interface PlayerProfile {
   dailySteps: Record<string, number>   // local date (YYYY-MM-DD) -> steps that day
   isPremium: boolean   // client-side only for now; not server-verified, see lib/profile.ts
   premiumInterval: PremiumInterval | null   // billing cycle while isPremium; null when not subscribed
-  dailyMotivationNotifications: boolean   // preference only; no push delivery wired up yet
+  dailyMotivationNotifications: boolean   // the daily nudge at 18:00, see lib/notifications.ts
   partyWalkNotifications: boolean         // preference only; no push delivery wired up yet
   challengesNotifications: boolean        // preference only; no push delivery wired up yet
   friendsAndGiftsNotifications: boolean   // preference only; no push delivery wired up yet
   latestNewsNotifications: boolean        // preference only; no push delivery wired up yet
+  tripNotifications: boolean              // a notice when creatures come home from a trip, see lib/notifications.ts
   lastReadNewsAt: string | null   // publishedAt of the newest post already seen; null = nothing read
   appearance: PlayerAppearance
   daily: DailyState
@@ -267,6 +268,7 @@ export type NotificationPrefKey =
   | 'challengesNotifications'
   | 'friendsAndGiftsNotifications'
   | 'latestNewsNotifications'
+  | 'tripNotifications'
 
 // "Meet me there": a player asks a friend to a place that the player visited.
 // When the friend comes within 50 m before expiresAt, both get a reward.

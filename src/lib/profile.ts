@@ -794,6 +794,7 @@ function normalizeFields(saved: any): PlayerProfile {
     challengesNotifications: parsed.challengesNotifications ?? false,
     friendsAndGiftsNotifications: parsed.friendsAndGiftsNotifications ?? false,
     latestNewsNotifications: parsed.latestNewsNotifications ?? false,
+    tripNotifications: parsed.tripNotifications ?? true,
     lastReadNewsAt: parsed.lastReadNewsAt ?? null,
     daily: {
       date: parsed.daily?.date ?? '',
@@ -869,6 +870,7 @@ export function loadProfile(): PlayerProfile {
     challengesNotifications: false,
     friendsAndGiftsNotifications: false,
     latestNewsNotifications: false,
+    tripNotifications: true,
     lastReadNewsAt: null,
     appearance: DEFAULT_APPEARANCE,
     daily: { date: '', finds: [], foodSpots: [] },

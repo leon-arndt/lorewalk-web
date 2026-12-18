@@ -2,6 +2,7 @@ import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { ConnectionModeProvider } from '@/contexts/ConnectionModeContext'
 import { ProfileProvider, useProfile } from '@/contexts/ProfileContext'
+import { NotificationScheduler } from '@/components/UI/NotificationScheduler'
 import { LocaleProvider } from '@/contexts/LocaleContext'
 import { MusicProvider } from '@/contexts/MusicContext'
 import { RewardProvider, useReward } from '@/contexts/RewardContext'
@@ -211,6 +212,7 @@ export default function App() {
             <Toast />
             <EggReadyToast />
             <PreviewWarmup />
+            <NotificationScheduler />
             <CoinsDeliveredToast />
             <CloudConflictDialog />
           </BrowserRouter>

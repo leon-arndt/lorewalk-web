@@ -72,7 +72,7 @@ The design keeps its tensions simple on purpose. There is no combat, no PvP, and
 - **Map**: MapLibre GL JS with OpenFreeMap "Liberty" vector tiles (3D buildings, transit POIs), tilted 70 degrees
 - **3D**: three.js. Custom MapLibre layers draw the animated creature companions, the POI pins, and the MRT lines (`mapCharacters.ts`, `mapPoiPins.ts`, `mapMrt.ts`)
 - **Backend**: Supabase JS SDK (`@supabase/supabase-js`), against the same Supabase project as the Unity client
-- **Native**: a Capacitor 7 Android wrapper. `@devmaxime/capacitor-health-connect` reads step data. `qrcode` renders the friend-invite QR. `@revenuecat/purchases-capacitor` handles Play Billing for Premium subscriptions (see `src/lib/billing.ts`). `@capgo/capacitor-social-login` opens the native Google sign-in sheet (see `src/lib/googleAuth.ts`)
+- **Native**: a Capacitor 7 Android wrapper. `@devmaxime/capacitor-health-connect` reads step data. `qrcode` renders the friend-invite QR. `@revenuecat/purchases-capacitor` handles Play Billing for Premium subscriptions (see `src/lib/billing.ts`). `@capgo/capacitor-social-login` opens the native Google sign-in sheet (see `src/lib/googleAuth.ts`). `@capacitor/local-notifications` shows the notices (see `src/lib/notifications.ts`)
 - **Styling**: Tailwind CSS v4, through `@tailwindcss/vite`. The app has a field journal look. `src/lib/theme.ts` holds the palette, `src/lib/paper.ts` holds the paper surfaces, the tape, and the corner size, and `src/components/UI/Journal.tsx` holds the building blocks (`PageHeader`, `SectionTitle`, `NoteCard`, `Stamp`, `Postmark`, `InkButton`, `Mono`, `Chip`, `BackButton`, `CloseButton`). `src/components/UI/Icons.tsx` holds the line icons (`Icon`) and the type sticker (`CategoryBadge`). Fredoka is the main font and DM Mono is the typewriter font, both from `@fontsource`. GameDesign.md's "UI and UX Decisions" section holds the rules
 - **Animation**: `motion` (the new name of Framer Motion). Import from `motion/react`. `src/lib/motion.ts` holds the shared springs and presets: `sheetIn`, `panelMotion`, `backdropIn`, `popIn`. Use them for a new sheet or panel. A bottom sheet also gets `useSheetDrag()` from `src/hooks/useSheetDrag.ts` and the `SheetHandle` grab bar from `src/components/UI/SheetHandle.tsx`: a drag down on the bar closes the sheet, and a drag up opens a long sheet to the full screen height. `src/lib/ripple.ts` gives every button a press squish and a Material-style ripple from one listener in `App.tsx`. Add `data-no-ripple` to a button that must not show them
 - **PWA**: `vite-plugin-pwa` and Workbox, with `registerType: autoUpdate`
@@ -115,6 +115,7 @@ src/
     journalDb.ts           # IndexedDB store for journal photos
     passport.ts            # the passport: a page for each type, stamps from the visits, goals that pay out
     invites.ts             # "Meet me there": invites to a place, the meeting, the reward, the server calls
+    notifications.ts       # the notification opt-in, the plan of notices, and the delivery on Android and the web
     mapCharacters.ts       # three.js creature companions (loads /models/creature-<cat>.glb)
     playerAvatar.ts        # chibi player avatar: /models/avatar-*.glb, tints + item add-ons
     mapPlayerAvatar.ts     # map layer that walks the player avatar at the GPS position
@@ -282,6 +283,17 @@ The 148 curated landmarks live in `src/data/singapore-pois.ts`. Every other plac
 - **Food tables**: a food node shows its 3D dish on a small round table. `mapPoiPins.ts` draws it in the pin layer, and the dish is wider than the table, so the food reads first. A busy table is partly transparent, and a ready table gets a closed green ring. The DOM marker of a food node draws nothing: it holds only the tap area and the state badge.
 - **DOM markers**: the squad, food, lore, and find markers are DOM elements. The food and lore markers hold only the tap area and the state badge, because the pin layer draws the 3D model. MapLibre places a marker with a transform on its element, and the press squish of `ripple.ts` scales the pressed button. A scale on the marker element moves the marker away from the finger, and the tap then lands on the map. Build each marker with `markerShell()` in `MapView.tsx`: the marker element is a shell, and the button is its child. `syncMarkers()` keeps a marker that did not change, so a profile change does not replace a marker under the finger.
 
+## Notifications
+
+A player allows notifications with the "Allow notifications" switch in Settings. The switch asks the system for the permission. The `lorewalk.notifications` key in `localStorage` holds the choice, because the permission belongs to the device. The switch for each type of notice works only while the first switch is on, and the profile holds those choices.
+
+- **Plan**: `planNotices()` in `src/lib/notifications.ts` lists the notices that the app can time itself: a squad, a food trip, or a Lost Lore search that comes home, and the daily nudge at 18:00 on the next 3 days. A day with a check-in gets no nudge.
+- **Scheduler**: `NotificationScheduler.tsx` in `App.tsx` makes the plan again one second after a profile change, and on each return to the foreground. `applyPlan()` writes it only when it changed.
+- **Android**: `@capacitor/local-notifications` keeps each notice in the system, so it shows also while the app is closed and after a restart. The plugin adds the `POST_NOTIFICATIONS` permission to the manifest. Every pending notice comes from the plan, so `applyPlan()` cancels them all before it schedules the new plan.
+- **Browser**: a notice shows only while the page is open in the background, through a timer and the service worker. A dev build has no service worker, so it uses the `Notification` constructor.
+- **Blocked**: when the player says no, the switch stays off, and Settings says to allow Lorewalk in the settings of the phone or the browser.
+- **Not built**: the party walk, challenges, friends, and news notices need a push service from a server, such as Firebase Cloud Messaging. Their switches only store the choice.
+
 ## Sound
 
 `src/lib/sfx.ts` plays every UI sound. It holds no file path and no tuning value
@@ -410,6 +422,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/music.spec.ts` covers the music stop in the background and the mute switch in Settings.
 - `e2e/step-tokens.spec.ts` covers the Monthly Step Goal and the Step Tokens: a month that counts only with Premium, the claim, the limit of one token each month, and the ladder after 12 months. It claims offline in the dev build, so it does not cover the `record_step_goal` and `claim_step_token` RPCs.
 - `e2e/passport-invites.spec.ts` covers the passport and "Meet me there": a goal that pays out one time, a claim that waits for an egg slot, an invite to a friend, the claim of the sender, the next stop of the receiver, a meeting at a new place and at a visited place, and an invite that ended. It runs offline, so it does not cover the two RPCs.
+- `e2e/notifications.spec.ts` covers the "Allow notifications" switch, a player who blocks notifications, a squad that comes home while the page is in the background, and the day and the hour of the daily nudge. It does not cover the Android plugin.
 - `e2e/cloud-save.spec.ts` covers the cloud save. It seeds a signed-in session and answers every Supabase request itself, so it needs no project and no Google account. It does not cover the Google sign-in itself.
 - Run `npm run test:e2e` before you commit a gameplay change.
 

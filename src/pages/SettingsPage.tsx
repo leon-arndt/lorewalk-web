@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { useNavigate } from 'react-router-dom'
 import { isVibrationEnabled, setVibrationEnabled, vibrate } from '@/lib/haptics'
 import { useLocale } from '@/contexts/LocaleContext'
@@ -8,6 +9,8 @@ import { useProfile } from '@/contexts/ProfileContext'
 import { usePlayerLocation } from '@/contexts/PlayerLocationContext'
 import { localDateKey } from '@/lib/profile'
 import type { NotificationPrefKey } from '@/types'
+import type { Translations } from '@/i18n/types'
+import { notificationsChosen, notifyPermission, setNotificationsEnabled, subscribeNotifications, type NotifyPermission } from '@/lib/notifications'
 import { forest, ink, inkHint, line, paperCard, paperLight, paperShade, stamp, edge } from '@/lib/theme'
 import { paperCardStyle, paperPage } from '@/lib/paper'
 import { BackButton, InkButton, Mono, SectionTitle } from '@/components/UI/Journal'
@@ -15,7 +18,10 @@ import { AccountSection } from '@/components/UI/AccountSection'
 import { ConnectionStatus } from '@/components/UI/ConnectionStatus'
 import { LanguageDropdown } from '@/components/UI/LanguageDropdown'
 
-const NOTIFICATION_PREFS: { key: NotificationPrefKey; titleKey: 'settings_daily_motivation' | 'settings_notif_party_walk' | 'settings_notif_challenges' | 'settings_notif_friends_gifts' | 'settings_notif_latest_news'; descKey: 'settings_daily_motivation_desc' | 'settings_notif_party_walk_desc' | 'settings_notif_challenges_desc' | 'settings_notif_friends_gifts_desc' | 'settings_notif_latest_news_desc' }[] = [
+// The types of notice. Trips home and the daily nudge come from the device.
+// The others need a push service, which the app does not have yet.
+const NOTIFICATION_PREFS: { key: NotificationPrefKey; titleKey: keyof Translations; descKey: keyof Translations }[] = [
+  { key: 'tripNotifications', titleKey: 'settings_notif_trips', descKey: 'settings_notif_trips_desc' },
   { key: 'dailyMotivationNotifications', titleKey: 'settings_daily_motivation', descKey: 'settings_daily_motivation_desc' },
   { key: 'partyWalkNotifications', titleKey: 'settings_notif_party_walk', descKey: 'settings_notif_party_walk_desc' },
   { key: 'challengesNotifications', titleKey: 'settings_notif_challenges', descKey: 'settings_notif_challenges_desc' },
@@ -34,16 +40,18 @@ const slider: React.CSSProperties = { width: '100%', minWidth: 0, height: 44, ma
 
 // An ink-outlined switch. The button is 44 px tall for the finger, and the track
 // inside it is the part that shows. The knob slides, so it needs no ripple.
-function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+function ToggleSwitch({ checked, onChange, disabled = false, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label?: string }) {
   return (
     <button
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       onClick={onChange}
+      disabled={disabled}
       data-no-ripple
       style={{
         width: 50, height: 44, padding: 0, border: 'none', background: 'none',
-        cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center',
+        cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.45 : 1, flexShrink: 0, display: 'flex', alignItems: 'center',
         WebkitTapHighlightColor: 'transparent',
       }}
     >
@@ -100,12 +108,22 @@ export function SettingsPage() {
   }
   const healthNote = healthStatus()
 
-  async function handleToggleNotifications(key: NotificationPrefKey) {
-    const turningOn = !profile[key]
-    if (turningOn && 'Notification' in window && Notification.permission === 'default') {
-      await Notification.requestPermission()
-    }
-    toggleNotificationPref(key)
+  // One switch allows notifications on this device. It asks the system, and
+  // the switches of each type of notice below it work only while it is on.
+  const notifyChosen = useSyncExternalStore(subscribeNotifications, notificationsChosen)
+  const [permission, setPermission] = useState<NotifyPermission | null>(null)
+  useEffect(() => { void notifyPermission().then(setPermission) }, [])
+  const notifyAllowed = notifyChosen && permission === 'granted'
+
+  async function handleToggleAllowNotifications() {
+    setPermission(await setNotificationsEnabled(!notifyAllowed))
+  }
+
+  function notifyNote(): string {
+    if (permission === 'unsupported') return t('settings_notif_unsupported')
+    if (permission === 'denied') return t('settings_notif_blocked')
+    if (notifyAllowed) return Capacitor.isNativePlatform() ? t('settings_notif_allowed') : t('settings_notif_allowed_web')
+    return t('settings_notif_ask')
   }
 
   return (
@@ -234,20 +252,31 @@ export function SettingsPage() {
         <section>
           <SectionTitle>{t('settings_notifications')}</SectionTitle>
           <div style={{ ...paperCardStyle, padding: '0 14px', display: 'flex', flexDirection: 'column' }}>
-            {NOTIFICATION_PREFS.map(({ key, titleKey, descKey }, i) => (
+            <div data-testid="notify-allow" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={rowTitle}>{t('settings_notif_allow')}</div>
+                <Mono style={{ ...rowNote, color: permission === 'denied' ? stamp : undefined }}>{notifyNote()}</Mono>
+              </div>
+              <ToggleSwitch
+                checked={notifyAllowed}
+                onChange={() => void handleToggleAllowNotifications()}
+                disabled={permission === null || permission === 'unsupported'}
+                label={t('settings_notif_allow')}
+              />
+            </div>
+            {NOTIFICATION_PREFS.map(({ key, titleKey, descKey }) => (
               <div
                 key={key}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                  padding: '10px 0',
-                  borderTop: i > 0 ? HAIRLINE : 'none',
+                  padding: '10px 0', borderTop: HAIRLINE, opacity: notifyAllowed ? 1 : 0.55,
                 }}
               >
                 <div style={{ minWidth: 0 }}>
                   <div style={rowTitle}>{t(titleKey)}</div>
                   <Mono style={rowNote}>{t(descKey)}</Mono>
                 </div>
-                <ToggleSwitch checked={profile[key]} onChange={() => handleToggleNotifications(key)} />
+                <ToggleSwitch checked={profile[key]} onChange={() => toggleNotificationPref(key)} disabled={!notifyAllowed} label={t(titleKey)} />
               </div>
             ))}
           </div>

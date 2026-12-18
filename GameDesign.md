@@ -442,7 +442,7 @@ Each check-in appends a `VisitRecord`: `poiId`, `poiName`, `category`, the `visi
 |---|---|---|
 | Memory cards | Done | The passport stamps each visit. See "Passport" |
 | Category completion | Done | The passport has one page for each type. See "Passport" |
-| Push notifications | Medium | Expedition returns, daily streak reminder |
+| Push notifications | Partly done | Trips home and a daily nudge, planned on the device. A notice from the server, such as an invite, waits for a push service |
 | Friends / social feed | Medium | See where friends have explored. "Meet me there" covers part of it |
 | Weekly challenges | Medium | "Visit 3 new landmarks this week" |
 | Step counting | Low | The web cannot do this reliably. Check-ins are the Lorewalk equivalent |

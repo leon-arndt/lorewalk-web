@@ -1,5 +1,12 @@
 ## WIP
 
+- **notifications**: the code is on the branch `claude/awesome-cerf-ehd5g1` since 2026-12-18, and `e2e/notifications.spec.ts` passes. The "Notifications" section of CLAUDE.md explains it. The player allows notifications in Settings. The device shows a notice when creatures come home from a trip, and a daily nudge at 18:00.
+  - Remaining steps:
+    1. Build the APK. Allow notifications, send a squad, close the app, and wait for the notice. Then restart the phone with a trip on the way.
+    2. Check the small icon of the notice in the status bar. Android draws the app icon as a white shape, so it can need its own icon in `capacitor.config.ts`.
+    3. Ask a native speaker to read the new strings. The 7 translations come from the model.
+  - Still open: the party walk, challenges, friends, and news notices need a push service, such as Firebase Cloud Messaging, and a server that sends. iOS is out of scope, because the app ships on Android only.
+
 - **tab speed**: the code landed on 2026-11-29 and the tests pass. The first visit to the Creatures tab froze the slide-in, because `src/lib/creaturePreview.ts` encoded each thumbnail with `toDataURL()`. The "Drawn previews" section of CLAUDE.md explains the fix. The covered map now jumps its camera instead of an ease (`MapView.tsx`). Remaining step: install the APK and open each tab after a cold start. The second start must show the thumbnails at once.
 - **sound editor**: a VSCode extension that edits the game's sound events, in the vein of FMOD. `tools/vscode-soundbank/` holds the extension. It is plain JavaScript with no build step, and F5 starts it through `.vscode/launch.json`. It reads and writes `public/sounds/soundbank.json`, which `src/lib/sfx.ts` loads at runtime. A sound pack is a directory below `public/sounds/packs/` with a `pack.json` manifest. Five events exist so far: `ui/click`, `ui/close`, `music/town-theme`, `reward/creature-level-up`, and `reward/level-up`. The background music runs through the bank as a `bus: "music"` event. Nobody has heard the two level-up chimes on a phone yet. Remaining work: add real events for check-in and hatch, source more CC0 packs, and add a player-facing pack picker in Settings. The license of `town-theme.mp3` is not recorded. Confirm it before any public release.
 - **places**: more to do near every player. The code landed on 2026-11-27 and the tests pass. Nobody has played it on a phone yet. `tools/poi-import/build_places.py` builds `public/pois/sg-places.json` from NHB, Wikidata, and OpenStreetMap data. `src/lib/places.ts` holds the POI tiers, the daily finds, and the trail of the week. `spawnFoodNodes()` in `src/lib/profile.ts` puts food at hawker centres near the player. The "Places" section of CLAUDE.md explains the system, and so do the "POI tiers" and "Daily Activities" sections of GameDesign.md.
@@ -42,7 +49,7 @@
     1. Apply `supabase/migrations/20261218000000_place_invites.sql` to the `lorewalk` Supabase project.
     2. Test online on two devices: send an invite, walk to the place on the second device, and claim the reward on the first device.
     3. Ask a native speaker to read the new strings. The 7 translations come from the model.
-  - Still open: no push notification tells a friend about a new invite. The passport has no page for a district, such as Tiong Bahru.
+  - Still open: no push notice tells a friend about a new invite. It needs the push service of the "notifications" item. The passport has no page for a district, such as Tiong Bahru.
 - **security hardening**: the client side exists, and the migration is in the `lorewalk` Supabase project since 2026-11-24. `supabase/migrations/20261115000000_auth_rls.sql` holds the policies, and the "Auth and row-level security" section of CLAUDE.md explains them. A read-only check confirmed the tables, the policies, and the function grants. Nobody has called the functions with a real session yet.
   - Remaining steps, in order:
     1. Done (2026-11-26): "Allow anonymous sign-ins" is on in the Supabase dashboard.
