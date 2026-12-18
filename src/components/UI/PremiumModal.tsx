@@ -18,6 +18,8 @@ import {
 import type { PremiumInterval } from '@/types'
 import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
+import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 const PLAN_PRICES: Record<PremiumInterval, { price: string; subPrice?: string; savePct?: number }> = {
   monthly: { price: 'SGD 6.99/mo' },
@@ -33,6 +35,7 @@ export function PremiumModal({ onClose, context }: PremiumModalProps) {
   const { profile, subscribePremium, cancelPremium } = useProfile()
   const { mode } = useConnectionMode()
   const { t, locale } = useLocale()
+  const { sheet, handle, expanded } = useSheetDrag(onClose)
   const { showToast } = useReward()
   const FEATURE_ROWS: { icon: string; sprite?: string; label: string; basic: boolean; premium: string }[] = [
     { icon: '🗺️', label: t('premium_feature_standard_landmarks'), basic: true, premium: t('premium_feature_all_landmarks') },
@@ -138,19 +141,17 @@ export function PremiumModal({ onClose, context }: PremiumModalProps) {
         display: 'flex', alignItems: 'flex-end',
       }}
     >
-      <motion.div {...sheetIn}
+      <motion.div {...sheetIn} {...sheet}
         onClick={(e) => e.stopPropagation()}
         style={{
-          position: 'relative', width: '100%', maxHeight: '92vh',
+          position: 'relative', width: '100%', ...sheetMaxHeight(expanded, '92vh'),
           ...paperSheet,
           borderRadius: '10px 10px 0 0',
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0', flexShrink: 0 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: line }} />
-        </div>
+        <SheetHandle handle={handle} color={line} style={{ padding: '10px 0 8px' }} />
 
         <CloseButton onClick={onClose} style={{ position: 'absolute', top: 4, right: 6, zIndex: 1 }} />
 

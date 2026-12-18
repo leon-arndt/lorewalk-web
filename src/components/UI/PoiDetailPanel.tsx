@@ -15,6 +15,8 @@ import { categoryCss, forest, indigo, ink, inkSoft, line, ochre, paperShade, och
 import { Chip, CloseButton, InkButton, Mono, Stamp } from '@/components/UI/Journal'
 import { motion } from 'motion/react'
 import { panelMotion } from '@/lib/motion'
+import { useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 import { CategoryBadge, Icon, type IconName } from '@/components/UI/Icons'
 
 const MOCK_FRIENDS = [
@@ -39,6 +41,7 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
   const { t } = useLocale()
   const wikiExtract = useWikipediaExtract(poi.learnMoreUrl)
   const { sendPostcard } = useProfile()
+  const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
   const [pickingFriend, setPickingFriend] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
   const [showPremiumModal, setShowPremiumModal] = useState(false)
@@ -71,7 +74,7 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
   const wash = categoryCss(poi.category ?? '')
 
   return (
-    <motion.div {...panelMotion(isClosing)} style={{
+    <motion.div {...panelMotion(isClosing)} {...sheet} style={{
       position: 'absolute',
       bottom: 0, left: 0, right: 0,
       ...paperSheet,
@@ -81,7 +84,7 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
       paddingBottom: 'calc(env(safe-area-inset-bottom) + 92px)',
       zIndex: 10,
     }}>
-      <div style={{ width: 36, height: 4, borderRadius: 2, background: ink, margin: '0 auto 6px' }} />
+      <SheetHandle handle={handle} style={{ margin: '-10px -20px 0', padding: '10px 0 6px' }} />
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minHeight: 44, minWidth: 0, padding: '4px 0' }}>

@@ -17,6 +17,8 @@ import { categoryCss, forest, ink, inkHint, inkSoft, line, paperCard, stamp } fr
 import { MONO, paperCardStyle, paperPage, paperSheet, paperTag, SCRIM } from '@/lib/paper'
 import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
+import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 // Where a squad sets out from when sending it on an expedition: the player's live
 // position, or Singapore's centre when GPS is unavailable (e.g. offline testing).
@@ -206,6 +208,7 @@ function SquadCard({ squad, now, from }: { squad: Squad; now: number; from: LatL
 }
 
 function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+  const { sheet, handle, expanded } = useSheetDrag(onClose)
   return createPortal(
     <motion.div {...backdropIn(SCRIM)}
       onClick={onClose}
@@ -214,16 +217,14 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
         position: 'fixed', inset: 0, display: 'flex', alignItems: 'flex-end', zIndex: 60,
       }}
     >
-      <motion.div {...sheetIn}
+      <motion.div {...sheetIn} {...sheet}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxHeight: '75vh', display: 'flex', flexDirection: 'column',
+          width: '100%', ...sheetMaxHeight(expanded, '75vh'), display: 'flex', flexDirection: 'column',
           ...paperSheet, borderRadius: '10px 10px 0 0', overflow: 'hidden',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0', flexShrink: 0 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: line }} />
-        </div>
+        <SheetHandle handle={handle} color={line} style={{ padding: '10px 0 8px' }} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '2px 8px 4px 16px', flexShrink: 0 }}>
           <h3 style={{ margin: 0, fontSize: 19, fontWeight: 500, lineHeight: '26px', color: ink }}>{title}</h3>
           <CloseButton onClick={onClose} />

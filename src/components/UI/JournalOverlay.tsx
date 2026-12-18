@@ -14,6 +14,8 @@ import { EmojiSprite } from '@/components/UI/EmojiSprite'
 import { CloseButton, Mono, NoteCard, PageHeader, SectionTitle } from '@/components/UI/Journal'
 import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
+import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -25,6 +27,7 @@ function DayDetail({ dateKey, steps, onClose, onPhotosChanged }: {
   onPhotosChanged: () => void
 }) {
   const { t } = useLocale()
+  const { sheet, handle, expanded } = useSheetDrag(onClose)
   const [photos, setPhotos] = useState<JournalPhoto[]>([])
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -68,15 +71,15 @@ function DayDetail({ dateKey, steps, onClose, onPhotosChanged }: {
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
-      <motion.div {...sheetIn}
+      <motion.div {...sheetIn} {...sheet}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxWidth: 480, maxHeight: '82dvh', overflowY: 'auto',
+          width: '100%', maxWidth: 480, ...sheetMaxHeight(expanded, '82dvh'), overflowY: 'auto',
           ...paperSheet, borderRadius: '10px 10px 0 0',
           padding: '10px 20px calc(env(safe-area-inset-bottom) + 24px)',
         }}
       >
-        <div style={{ width: 36, height: 4, borderRadius: 2, background: ink, margin: '0 auto 16px' }} />
+        <SheetHandle handle={handle} style={{ margin: '-10px -20px 0', padding: '10px 0 16px' }} />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
           <StepRing progress={steps / DAILY_STEP_GOAL} size={64} stroke={7}>

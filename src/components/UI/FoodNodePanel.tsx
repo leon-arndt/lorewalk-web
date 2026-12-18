@@ -12,6 +12,8 @@ import { categoryCss, forest, ink, inkHint, inkSoft, paperLight, edge } from '@/
 import { CloseButton, InkButton, Mono } from '@/components/UI/Journal'
 import { motion } from 'motion/react'
 import { panelMotion } from '@/lib/motion'
+import { useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 function formatDuration(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000))
@@ -63,6 +65,7 @@ function InkBar({ value }: { value: number }) {
 export function FoodNodePanel({ node, position, onStart, onCollect, onClose, isClosing = false }: Props) {
   const { t } = useLocale()
   const { profile, busyCreatureIds } = useProfile()
+  const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
   const def = getFoodDef(node.foodId)
   const [now, setNow] = useState(Date.now())
   const [selecting, setSelecting] = useState(false)
@@ -117,7 +120,7 @@ export function FoodNodePanel({ node, position, onStart, onCollect, onClose, isC
   // Header shared by every view
   const header = (
     <>
-      <div style={{ width: 36, height: 4, borderRadius: 2, background: ink, margin: '0 auto 16px' }} />
+      <SheetHandle handle={handle} style={{ margin: '-10px -20px 0', padding: '10px 0 16px' }} />
       <CloseButton onClick={onClose} style={{ position: 'absolute', top: 8, right: 10 }} />
     </>
   )
@@ -138,7 +141,7 @@ export function FoodNodePanel({ node, position, onStart, onCollect, onClose, isC
     const startedMs = new Date(exp.startedAt).getTime()
     const returnsMs = new Date(exp.returnsAt).getTime()
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, paddingRight: 40 }}>
           {foodTile(44)}
@@ -180,7 +183,7 @@ export function FoodNodePanel({ node, position, onStart, onCollect, onClose, isC
   if (selecting) {
     const enough = selectedPower >= requirement
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10, paddingRight: 40 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
@@ -281,7 +284,7 @@ export function FoodNodePanel({ node, position, onStart, onCollect, onClose, isC
 
   // ── Summary ──────────────────────────────────────────────────────────────────
   return (
-    <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+    <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
       {header}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, paddingRight: 40 }}>
         {foodTile(52)}

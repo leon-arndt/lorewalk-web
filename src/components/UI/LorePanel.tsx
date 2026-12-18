@@ -12,6 +12,8 @@ import type { Translations } from '@/i18n/types'
 import { motion } from 'motion/react'
 import { LORE_STORIES } from '@/data/lore'
 import { panelMotion } from '@/lib/motion'
+import { useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 function formatDuration(ms: number) {
   const total = Math.max(0, Math.ceil(ms / 1000))
@@ -67,6 +69,7 @@ function InkBar({ value }: { value: number }) {
 export function LorePanel({ node, position: _position, onStart, onCollect, onClose, isClosing = false }: Props) {
   const { t } = useLocale()
   const { profile, busyCreatureIds } = useProfile()
+  const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
   const [now, setNow] = useState(Date.now())
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
@@ -113,7 +116,7 @@ export function LorePanel({ node, position: _position, onStart, onCollect, onClo
 
   const header = (
     <>
-      <div style={{ width: 36, height: 4, borderRadius: 2, background: ink, margin: '0 auto 16px' }} />
+      <SheetHandle handle={handle} style={{ margin: '-10px -20px 0', padding: '10px 0 16px' }} />
       <CloseButton onClick={onClose} style={{ position: 'absolute', top: 8, right: 10 }} />
     </>
   )
@@ -132,7 +135,7 @@ export function LorePanel({ node, position: _position, onStart, onCollect, onClo
   if (isFound) {
     const nextMs = new Date(node.clearedUntil!).getTime() - now
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '8px 0 20px' }}>
           <div style={{ marginBottom: 10 }}>{loreTile(60)}</div>
@@ -164,7 +167,7 @@ export function LorePanel({ node, position: _position, onStart, onCollect, onClo
     const startedMs = new Date(exp.startedAt).getTime()
     const returnsMs = new Date(exp.returnsAt).getTime()
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, paddingRight: 40 }}>
           {loreTile(48)}
@@ -212,7 +215,7 @@ export function LorePanel({ node, position: _position, onStart, onCollect, onClo
   if (selecting) {
     const enough = selectedPower >= node.difficulty
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10, paddingRight: 40 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
@@ -313,7 +316,7 @@ export function LorePanel({ node, position: _position, onStart, onCollect, onClo
 
   // ── Summary ──────────────────────────────────────────────────────────────────
   return (
-    <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+    <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
       {header}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14, paddingRight: 40 }}>
         {loreTile(56)}

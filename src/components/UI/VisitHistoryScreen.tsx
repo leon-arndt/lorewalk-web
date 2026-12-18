@@ -8,6 +8,8 @@ import { ink, line } from '@/lib/theme'
 import { InkButton, Mono } from '@/components/UI/Journal'
 import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
+import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 const PAGE_SIZE = 20
 
@@ -18,6 +20,7 @@ interface Props {
 
 export function VisitHistoryScreen({ visits, onClose }: Props) {
   const { t } = useLocale()
+  const { sheet, handle, expanded } = useSheetDrag(onClose)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   return createPortal(
@@ -29,19 +32,17 @@ export function VisitHistoryScreen({ visits, onClose }: Props) {
         display: 'flex', alignItems: 'flex-end',
       }}
     >
-      <motion.div {...sheetIn}
+      <motion.div {...sheetIn} {...sheet}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxHeight: '90vh',
+          width: '100%', ...sheetMaxHeight(expanded, '90vh'),
           ...paperSheet,
           borderRadius: '10px 10px 0 0',
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0', flexShrink: 0 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: line }} />
-        </div>
+        <SheetHandle handle={handle} color={line} style={{ padding: '10px 0 8px' }} />
 
         <div style={{
           flexShrink: 0, margin: '0 20px', padding: '12px 0 10px', borderBottom: `1px solid ${line}`,

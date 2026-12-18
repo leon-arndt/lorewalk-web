@@ -14,6 +14,8 @@ import { forest, ink, inkSoft, paperLight, paperShade, stamp } from '@/lib/theme
 import { CloseButton, InkButton, Mono, NoteCard } from '@/components/UI/Journal'
 import { motion } from 'motion/react'
 import { panelMotion } from '@/lib/motion'
+import { useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 interface Props {
   currentSteps: number
@@ -56,6 +58,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
   const { showReward } = useReward()
   const { t } = useLocale()
   const [now, setNow] = useState(Date.now())
+  const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
 
   useEffect(() => {
     expireWeeklyWalkIfStale()
@@ -71,7 +74,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
 
   const header = (
     <>
-      <div style={{ width: 36, height: 4, borderRadius: 2, background: ink, margin: '0 auto 16px' }} />
+      <SheetHandle handle={handle} style={{ margin: '-10px -20px 0', padding: '10px 0 16px' }} />
       <CloseButton onClick={onClose} style={{ position: 'absolute', top: 8, right: 10 }} />
     </>
   )
@@ -79,7 +82,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
   // ── Expired walk ─────────────────────────────────────────────────────────────
   if (walk && isExpired) {
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
         <div style={{ textAlign: 'center', padding: '8px 0 20px' }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🗓️</div>
@@ -122,7 +125,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
     }
 
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
 
         {/* Header */}
@@ -205,7 +208,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
   // ── Reward already claimed (walk still in state but done) ────────────────────
   if (walk?.rewardClaimed) {
     return (
-      <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+      <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
         {header}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '8px 0 20px' }}>
           <div style={{ marginBottom: 10 }}><EmojiSprite id="item_badge" emoji="🏅" size={56} /></div>
@@ -229,7 +232,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
   }
 
   return (
-    <motion.div {...panelMotion(isClosing)} style={panelStyle}>
+    <motion.div {...panelMotion(isClosing)} {...sheet} style={panelStyle}>
       {header}
 
       {/* Title */}

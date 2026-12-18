@@ -16,6 +16,8 @@ import { accentAlpha, categoryCss, forest, ink, inkSoft, line, ochre, paperLight
 import { useLocale } from '@/contexts/LocaleContext'
 import { AnimatePresence, motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
+import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 const DROPZONE = 'creature'
 
@@ -286,6 +288,7 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
   onClose: () => void
 }) {
   const { t } = useLocale()
+  const { sheet, handle, expanded } = useSheetDrag(onClose)
   const [nomming, setNomming] = useState(false)
   const [highlight, setHighlight] = useState(false)
   const [feedQueue, setFeedQueue] = useState(foodInventory)
@@ -327,21 +330,19 @@ export function CreatureDetailView({ creature, foodInventory, onFeed, onRelease,
         display: 'flex', alignItems: 'flex-end',
       }}
     >
-      <motion.div {...sheetIn}
+      <motion.div {...sheetIn} {...sheet}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxHeight: '88vh',
+          width: '100%', ...sheetMaxHeight(expanded, '88vh'),
           ...paperSheet,
           borderRadius: '10px 10px 0 0',
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0' }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: line }} />
-        </div>
+        <SheetHandle handle={handle} color={line} style={{ padding: '10px 0 8px' }} />
 
-        <div style={{ overflowY: 'auto', padding: '12px 16px calc(24px + env(safe-area-inset-bottom))' }}>
+        <div style={{ overflowY: 'auto', padding: '4px 16px calc(24px + env(safe-area-inset-bottom))' }}>
 
           {/* The plate: the creature on a wash of its type colour. The scene is the drop zone */}
           <div style={{

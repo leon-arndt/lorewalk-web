@@ -10,6 +10,8 @@ import type { NewsCategory, NewsPost } from '@/types'
 import type { Translations } from '@/i18n/types'
 import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
+import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 const CATEGORY_KEY: Record<NewsCategory, keyof Translations> = {
   update: 'news_category_update',
@@ -41,6 +43,7 @@ function CategoryTag({ category }: { category: NewsCategory }) {
 
 function PostDetail({ post, onClose }: { post: NewsPost; onClose: () => void }) {
   const { t, locale } = useLocale()
+  const { sheet, handle, expanded } = useSheetDrag(onClose)
   const body = newsText(post.body, locale)
 
   return (
@@ -52,15 +55,15 @@ function PostDetail({ post, onClose }: { post: NewsPost; onClose: () => void }) 
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
-      <motion.div {...sheetIn}
+      <motion.div {...sheetIn} {...sheet}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxWidth: 480, maxHeight: '82dvh', overflowY: 'auto',
+          width: '100%', maxWidth: 480, ...sheetMaxHeight(expanded, '82dvh'), overflowY: 'auto',
           ...paperSheet, borderRadius: '10px 10px 0 0',
           padding: '10px 20px calc(env(safe-area-inset-bottom) + 24px)',
         }}
       >
-        <div style={{ width: 36, height: 4, borderRadius: 2, background: ink, margin: '0 auto 16px' }} />
+        <SheetHandle handle={handle} style={{ margin: '-10px -20px 0', padding: '10px 0 16px' }} />
 
         {post.heroUrl && (
           <img

@@ -11,6 +11,8 @@ import { forest, ink, inkHint, line, paperCard, paperShade } from '@/lib/theme'
 import { MONO, paperSheet, SCRIM } from '@/lib/paper'
 import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
+import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
+import { SheetHandle } from '@/components/UI/SheetHandle'
 
 interface Props {
   friend: Friend
@@ -23,6 +25,7 @@ function formatSince(iso: string): string {
 
 export function FriendProfileScreen({ friend, onClose }: Props) {
   const { t } = useLocale()
+  const { sheet, handle, expanded } = useSheetDrag(onClose)
   const [badge, setBadge] = useState<FriendAchievement | null>(null)
   const achievements = friendAchievementList(friend.achievementIds)
   const unlocked = achievements.filter((a) => a.unlocked)
@@ -37,19 +40,17 @@ export function FriendProfileScreen({ friend, onClose }: Props) {
         display: 'flex', alignItems: 'flex-end',
       }}
     >
-      <motion.div {...sheetIn}
+      <motion.div {...sheetIn} {...sheet}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxHeight: '90vh',
+          width: '100%', ...sheetMaxHeight(expanded, '90vh'),
           ...paperSheet,
           borderRadius: '10px 10px 0 0',
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0', flexShrink: 0 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: line }} />
-        </div>
+        <SheetHandle handle={handle} color={line} style={{ padding: '10px 0 8px' }} />
 
         <div style={{ overflowY: 'auto', padding: '18px 20px calc(28px + env(safe-area-inset-bottom))' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
