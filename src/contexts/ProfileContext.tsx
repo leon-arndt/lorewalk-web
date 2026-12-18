@@ -672,7 +672,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       const updated = spawnFoodNodes(spots, prev.foodNodes, focus, today, dailyFor(prev, today).foodSpots, needSnack)
       const changed =
         updated.length !== prev.foodNodes.length ||
-        updated.some((n, i) => n.id !== prev.foodNodes[i].id || n.foodId !== prev.foodNodes[i].foodId)
+        updated.some((n, i) => n !== prev.foodNodes[i])
       if (!changed) return prev
       const next = { ...prev, foodNodes: updated }
       housekeeping.add(next)

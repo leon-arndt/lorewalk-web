@@ -429,10 +429,17 @@ export function spawnFoodNodes(
 ): FoodNode[] {
   if (!focus) return existing
   const away = (p: { lat: number; lon: number }) => haversineDistance(focus.lat, focus.lon, p.lat, p.lon)
-  const kept = existing.filter((n) =>
-    n.expedition ||
-    (sgtDayStr(new Date(n.spawnedAt).getTime()) === dateKey && away(n) <= FOOD_RADIUS_M * 2),
-  )
+  // An idle node follows its spot, so a node from an older build moves off a pin.
+  const spotById = new Map(spots.map((s) => [s.id, s]))
+  const kept = existing
+    .filter((n) =>
+      n.expedition ||
+      (sgtDayStr(new Date(n.spawnedAt).getTime()) === dateKey && away(n) <= FOOD_RADIUS_M * 2),
+    )
+    .map((n) => {
+      const spot = spotById.get(n.poiId)
+      return !n.expedition && spot && (spot.lat !== n.lat || spot.lon !== n.lon) ? { ...n, lat: spot.lat, lon: spot.lon } : n
+    })
   const idle = kept.filter((n) => !n.expedition).length
   const room = Math.min(LOCAL_FOOD_NODES - idle, MAX_FOOD_NODES - kept.length)
   if (room <= 0) return needSnack ? withSnack(kept, away, dateKey) : kept

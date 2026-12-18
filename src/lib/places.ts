@@ -1,4 +1,5 @@
 import { pickFood } from '@/data/foods'
+import { SINGAPORE_POIS } from '@/data/singapore-pois'
 import { haversineDistance } from '@/lib/mapUtils'
 import type { DailyFind, FindKind, FoodSpot, Poi, PoiTier } from '@/types'
 
@@ -88,7 +89,38 @@ function parsePlaces(file: PlacesFile): PlacesData {
     if (cell) cell.push({ lat, lon })
     else anchorCells.set(key, [{ lat, lon }])
   }
-  return { places, foodSpots: file.foodSpots, anchorCells }
+  return { places, foodSpots: besidePins(file.foodSpots, [...places, ...SINGAPORE_POIS]), anchorCells }
+}
+
+// A food table on a pin hides the pin, and the two share one tap area. Many
+// food spots stand on the place of their hawker centre, so a spot near a pin
+// moves to its side. The map is tilted, so a step to the east or the west
+// reads wider on the screen than one to the north or the south.
+const FOOD_PIN_CLEAR_M = 25
+const FOOD_BESIDE_PIN_M = 35
+const METRES_PER_DEG = 111_320
+
+export function besidePins(spots: FoodSpot[], pins: LatLon[]): FoodSpot[] {
+  const cells = new Map<string, LatLon[]>()
+  for (const p of pins) {
+    const key = cellKey(p.lat, p.lon)
+    const cell = cells.get(key)
+    if (cell) cell.push(p)
+    else cells.set(key, [p])
+  }
+  return spots.map((spot) => {
+    const cLat = Math.floor(spot.lat / FIND_CELL_DEG)
+    const cLon = Math.floor(spot.lon / FIND_CELL_DEG)
+    const around: LatLon[] = []
+    for (let i = cLat - 1; i <= cLat + 1; i++) {
+      for (let j = cLon - 1; j <= cLon + 1; j++) around.push(...(cells.get(`${i}_${j}`) ?? []))
+    }
+    const gap = (lon: number) => Math.min(Infinity, ...around.map((p) => haversineDistance(spot.lat, lon, p.lat, p.lon)))
+    if (gap(spot.lon) >= FOOD_PIN_CLEAR_M) return spot
+    const step = FOOD_BESIDE_PIN_M / (METRES_PER_DEG * Math.cos(spot.lat * Math.PI / 180))
+    const lon = gap(spot.lon + step) >= gap(spot.lon - step) ? spot.lon + step : spot.lon - step
+    return { ...spot, lon }
+  })
 }
 
 let loaded: PlacesData | null = null
