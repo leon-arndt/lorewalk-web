@@ -438,4 +438,34 @@ export interface Translations {
   lore_section_empty: string
   lore_found_on: string
   lore_read_more: string
+  passport_title: string
+  passport_stamps: string
+  passport_next: string
+  passport_complete: string
+  passport_ready: string
+  passport_claim: string
+  passport_slots_full: string
+  passport_empty_page: string
+  passport_reward_subtitle: string
+  invite_button: string
+  invite_pick_friend: string
+  invite_no_friends: string
+  invite_sent: string
+  invite_too_many: string
+  invite_already: string
+  invite_not_friend: string
+  invite_failed: string
+  invite_banner: string
+  invite_days_left: string
+  invite_hours_left: string
+  invites_title: string
+  invites_empty: string
+  invites_from: string
+  invites_to: string
+  invites_met: string
+  invites_ended: string
+  invites_claim: string
+  invite_reward_subtitle: string
+  goal_invite_title: string
+  invite_cancel: string
 }

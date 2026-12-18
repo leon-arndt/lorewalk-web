@@ -66,6 +66,70 @@ const OFFLINE_FRIENDS: Friend[] = [
   },
 ]
 
+// The friends of a player, with the stats that each friend published. Null
+// when the read failed.
+export async function fetchFriends(playerId: string): Promise<Friend[] | null> {
+  const { data } = await supabase
+    .from('friendships')
+    .select('player_a, player_b, name_a, name_b, created_at')
+    .or(`player_a.eq.${playerId},player_b.eq.${playerId}`)
+  if (!data) return null
+
+  const base = data.map((row) => ({
+    playerId: row.player_a === playerId ? row.player_b : row.player_a,
+    displayName: row.player_a === playerId ? row.name_b : row.name_a,
+    addedAt: row.created_at,
+  }))
+
+  if (base.length === 0) return []
+
+  // Best-effort: a friend who hasn't opened the app since this table shipped
+  // simply has no row yet, so fall back to zeroed stats rather than dropping them.
+  const ids = base.map((f) => f.playerId)
+  type StatsRow = { player_id: string; level: number; total_steps: number; achievement_ids: string[]; appearance?: unknown }
+  const withLook = await supabase
+    .from('player_public_stats')
+    .select('player_id, level, total_steps, achievement_ids, appearance')
+    .in('player_id', ids)
+  let stats = withLook.data as StatsRow[] | null
+  if (isMissingColumn(withLook.error)) {
+    const { data } = await supabase
+      .from('player_public_stats')
+      .select('player_id, level, total_steps, achievement_ids')
+      .in('player_id', ids)
+    stats = data as StatsRow[] | null
+  }
+  const statsById = new Map((stats ?? []).map((s) => [s.player_id, s]))
+
+  return base.map((f) => {
+    const s = statsById.get(f.playerId)
+    return {
+      ...f,
+      level: s?.level ?? 1,
+      totalSteps: s?.total_steps ?? 0,
+      achievementIds: s?.achievement_ids ?? [],
+      // A look from an older build lacks the newest fields, so fill them in.
+      appearance: s?.appearance && typeof s.appearance === 'object'
+        ? { ...DEFAULT_APPEARANCE, ...(s.appearance as Partial<PlayerAppearance>) }
+        : null,
+    }
+  })
+}
+
+// The friend list only, for a picker. It writes nothing.
+export function useFriendList(playerId: string): Friend[] {
+  const { mode } = useConnectionMode()
+  const [fetched, setFetched] = useState<Friend[]>([])
+  const offline = mode === 'offline'
+  useEffect(() => {
+    if (offline || !UUID_RE.test(playerId)) return
+    let cancelled = false
+    void fetchFriends(playerId).then((list) => { if (!cancelled && list) setFetched(list) })
+    return () => { cancelled = true }
+  }, [playerId, offline])
+  return offline ? OFFLINE_FRIENDS : fetched
+}
+
 export function useFriends(
   playerId: string,
   displayName: string,
@@ -177,53 +241,8 @@ export function useFriends(
   }
 
   async function loadFriends() {
-    const { data } = await supabase
-      .from('friendships')
-      .select('player_a, player_b, name_a, name_b, created_at')
-      .or(`player_a.eq.${playerId},player_b.eq.${playerId}`)
-    if (!data) return
-
-    const base = data.map((row) => ({
-      playerId: row.player_a === playerId ? row.player_b : row.player_a,
-      displayName: row.player_a === playerId ? row.name_b : row.name_a,
-      addedAt: row.created_at,
-    }))
-
-    if (base.length === 0) { setFriends([]); return }
-
-    // Best-effort: a friend who hasn't opened the app since this table shipped
-    // simply has no row yet, so fall back to zeroed stats rather than dropping them.
-    const ids = base.map((f) => f.playerId)
-    type StatsRow = { player_id: string; level: number; total_steps: number; achievement_ids: string[]; appearance?: unknown }
-    const withLook = await supabase
-      .from('player_public_stats')
-      .select('player_id, level, total_steps, achievement_ids, appearance')
-      .in('player_id', ids)
-    let stats = withLook.data as StatsRow[] | null
-    if (isMissingColumn(withLook.error)) {
-      const { data } = await supabase
-        .from('player_public_stats')
-        .select('player_id, level, total_steps, achievement_ids')
-        .in('player_id', ids)
-      stats = data as StatsRow[] | null
-    }
-    const statsById = new Map((stats ?? []).map((s) => [s.player_id, s]))
-
-    setFriends(
-      base.map((f) => {
-        const s = statsById.get(f.playerId)
-        return {
-          ...f,
-          level: s?.level ?? 1,
-          totalSteps: s?.total_steps ?? 0,
-          achievementIds: s?.achievement_ids ?? [],
-          // A look from an older build lacks the newest fields, so fill them in.
-          appearance: s?.appearance && typeof s.appearance === 'object'
-            ? { ...DEFAULT_APPEARANCE, ...(s.appearance as Partial<PlayerAppearance>) }
-            : null,
-        }
-      }),
-    )
+    const list = await fetchFriends(playerId)
+    if (list) setFriends(list)
   }
 
   // Resolves false when no new code came back, so the caller can say so.

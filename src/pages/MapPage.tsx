@@ -13,6 +13,7 @@ import { NextGoalCard } from '@/components/UI/NextGoalCard'
 import { GuideCard, type GuideCardKind } from '@/components/UI/GuideCard'
 import { GUIDE_LANDMARK_RADIUS_M, feedTipOpen, guideCardOpen, guideReached } from '@/lib/guide'
 import { pickNextGoal } from '@/lib/nextGoal'
+import { INVITE_MEET_RADIUS_M, isInviteOpen, type InviteReward } from '@/lib/invites'
 import { JournalOverlay } from '@/components/UI/JournalOverlay'
 import { NewsOverlay } from '@/components/UI/NewsOverlay'
 import { useReward } from '@/contexts/RewardContext'
@@ -46,6 +47,16 @@ const FOCUS_STEP_DEG = 0.001
 // Lore follows the focus in steps of about 500 m, a tenth of its radius.
 const LORE_FOCUS_STEP_DEG = 0.005
 const LORE_SYNC_DELAY_MS = 400
+// The coins and the eggs of the invites that one meeting paid out.
+function inviteItems(rewards: InviteReward[]): RewardItem[] {
+  const coins = rewards.reduce((n, r) => n + r.coins, 0)
+  const eggs = rewards.filter((r) => r.egg).length
+  return [
+    ...(coins ? [{ type: 'coins' as const, amount: coins }] : []),
+    ...Array.from({ length: eggs }, () => ({ type: 'egg' as const })),
+  ]
+}
+
 function snap(value: number, step: number): number {
   return Math.round(value / step) * step
 }
@@ -89,7 +100,7 @@ export function MapPage() {
   const { position, gpsError, gpsLoading, steps, distanceM } = usePlayerLocation()
   const { pois, places } = usePois()
   const { posts: newsPosts } = useNews()
-  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard, closeFeedTip } = useProfile()
+  const { profile, visitedPois, addVisit, syncFoodNodes, collectFind, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard, closeFeedTip, meetInvites } = useProfile()
   const { showReward, showToast, pendingReward } = useReward()
   const { mode } = useConnectionMode()
   const navigate = useNavigate()
@@ -327,9 +338,25 @@ export function MapPage() {
     const items: RewardItem[] = [{ type: 'xp', amount: result.xp }]
     if (result.egg) items.push({ type: 'egg' })
     if (result.trailCoins) items.push({ type: 'coins', amount: result.trailCoins })
-    const subtitle = result.trailCoins && poi.trail ? t('trail_complete', { area: poi.trail.area }) : poi.name
+    items.push(...inviteItems(result.invites))
+    const met = result.invites[0]
+    const subtitle = met ? t('invite_reward_subtitle', { name: met.fromName, place: poi.name })
+      : result.trailCoins && poi.trail ? t('trail_complete', { area: poi.trail.area }) : poi.name
     showReward({ emoji: '📍', title: t('checkin_reward_title'), subtitle, items })
   }, [addVisit, showReward, t])
+
+  // A friend asked the player to a place that the player visited before.
+  const meetAt = useCallback((poiId: string): boolean => {
+    const rewards = meetInvites(poiId)
+    if (!rewards) return false
+    showReward({
+      emoji: '📍',
+      title: t('invites_title'),
+      subtitle: t('invite_reward_subtitle', { name: rewards[0].fromName, place: rewards[0].poiName }),
+      items: inviteItems(rewards),
+    })
+    return true
+  }, [meetInvites, showReward, t])
 
   // Online: auto check-in whenever position enters 50 m of an unvisited POI.
   useEffect(() => {
@@ -349,6 +376,12 @@ export function MapPage() {
         return
       }
     }
+    // A meeting at a place that the player already visited. A check-in meets
+    // the invites at its own place.
+    const now = Date.now()
+    const invite = profile.invitesIn.find((i) => isInviteOpen(i, now)
+      && haversineDistance(position.latitude, position.longitude, i.lat, i.lon) <= INVITE_MEET_RADIUS_M)
+    if (invite && meetAt(invite.poiId)) return
     // A find comes after the check-ins for the same reason: one save per fix.
     const find = finds.find((f) =>
       haversineDistance(position.latitude, position.longitude, f.lat, f.lon) <= FIND_PICKUP_RADIUS_M)
@@ -377,8 +410,10 @@ export function MapPage() {
     // Offline: no GPS, so check-in fires on tap instead of on proximity.
     if (mode === 'offline' && !visitedPois.has(poi.id) && !isPoiLocked(poi, profile)) {
       checkIn(poi)
+    } else if (mode === 'offline' && visitedPois.has(poi.id)) {
+      meetAt(poi.id)
     }
-  }, [mode, visitedPois, checkIn, profile])
+  }, [mode, visitedPois, checkIn, meetAt, profile])
 
   // The "next stop" bar: a ready reward first, then the nearest open landmark.
   const readySquadName = squadMarkers.find((m) => m.ready)?.name ?? null
@@ -397,7 +432,7 @@ export function MapPage() {
   const walkLocked = isWeeklyWalkLocked(profile)
   const panelOpen = !!selectedPoi || !!selectedFoodNodeId || !!selectedShrineNodeId || weeklyWalkOpen
 
-  const goalPoi = nextGoal?.kind === 'poi' && !panelOpen ? nextGoal.poi : null
+  const goalPoi = (nextGoal?.kind === 'poi' || nextGoal?.kind === 'invite') && !panelOpen ? nextGoal.poi : null
   const goalPoint = useMemo(() => (goalPoi ? { lat: goalPoi.lat, lon: goalPoi.lon } : null), [goalPoi])
 
   // The pins on the map: every landmark, plus the small places near the middle

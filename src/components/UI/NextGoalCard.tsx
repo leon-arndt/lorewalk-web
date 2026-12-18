@@ -27,6 +27,9 @@ export function NextGoalCard({ goal, onAct }: { goal: NextGoal; onAct: () => voi
   } else if (goal.kind === 'lore') {
     sprite = 'item_lore'; emoji = '📜'; title = t('goal_lore_title', { place: goal.name }); action = t('goal_go')
     detail = goal.distanceM != null ? formatDistance(goal.distanceM) : null
+  } else if (goal.kind === 'invite') {
+    sprite = 'item_pin'; emoji = '📍'; title = t('goal_invite_title', { name: goal.fromName, place: goal.poi.name }); action = t('goal_go')
+    detail = goal.distanceM != null ? formatDistance(goal.distanceM) : null
   } else {
     sprite = 'item_pin'; emoji = '📍'; title = goal.poi.name; action = t('goal_go')
     detail = goal.distanceM != null ? formatDistance(goal.distanceM) : null

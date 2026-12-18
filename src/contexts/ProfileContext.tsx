@@ -1,7 +1,7 @@
 import { nextGuideStep } from '@/lib/guide'
 import { createContext, useContext, useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, GuideState, HatchedCreature, NotificationPrefKey, Postcard, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
+import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, GuideState, HatchedCreature, NotificationPrefKey, PlaceInvite, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { supabase, ensureSession } from '@/lib/supabase'
 import { useAccount, type Account } from '@/hooks/useAccount'
@@ -23,10 +23,16 @@ import {
   EXPEDITION_EGG_CHANCE, CREATURE_BASE_XP, applyCreatureXp, TIER_STEPS,
   rollEggTier,
   levelRewardsFor, applyLevelRewards, type LevelReward,
-  spawnFoodNodes, onlySnacksInReach, makeFoodItem, collectReturnedFood, POSTCARD_DELIVERY_MS,
+  spawnFoodNodes, onlySnacksInReach, makeFoodItem, collectReturnedFood,
   spawnShrineNodes, solveLoreResult, SHRINE_DURATION_MS, LORE_FOUND_MS, LORE_CREATURE_XP, creaturePower,
   TICKET_COST_COINS, buildWeeklyWalk, isWalkExpired,
 } from '@/lib/profile'
+import { claimPassportGoal } from '@/lib/passport'
+import {
+  inviteRefusal, makeInvite, meetInvitesAt, claimInviteReward, isInviteOpen, sendInviteToServer, reportMeet, fetchInvites, mergeInvites,
+  type InviteRefusal, type InviteReward, type SendResult,
+} from '@/lib/invites'
+import { SINGAPORE_POIS } from '@/data/singapore-pois'
 import { currentMonthKey, openGoalMonths, withStepGoalMonths, pendingStepToken, collectedStepTokenThisMonth } from '@/lib/stepTokens'
 import type { DaySteps } from '@/lib/health'
 
@@ -80,9 +86,12 @@ interface ProfileContextValue {
   cancelPremium: () => void
   claimStepToken: () => Promise<StepToken | null>
   addDevGoalMonths: (n: number) => void
-  sendPostcard: (toPlayerId: string, toName: string, poi: { id: string; name: string; category: string }) => void
-  openPostcard: (postcardId: string) => void
-  seedMockPostcard: () => void
+  claimPassport: (category: string) => number | null
+  sendInvite: (to: { id: string; name: string }, poi: Poi) => Promise<SendResult | InviteRefusal>
+  meetInvites: (poiId: string) => InviteReward[] | null
+  claimInvite: (inviteId: string) => InviteReward | null
+  devSeedInvite: () => void
+  devMeetInvite: (inviteId: string) => void
   syncShrineNodes: (pois: Poi[], focus: { lat: number; lon: number }) => void
   closeGuideCard: () => void
   closeFeedTip: () => void
@@ -109,6 +118,7 @@ export interface CheckInResult {
   xp: number
   egg: boolean
   trailCoins: number   // the bonus for the last stop of the trail of the week, or 0
+  invites: InviteReward[]   // the "Meet me there" invites that this check-in met
 }
 
 const ProfileContext = createContext<ProfileContextValue | null>(null)
@@ -351,6 +361,47 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [coinGrantsUserId, syncCoinGrants])
 
+  // "Meet me there". The server carries the invites between friends: this
+  // adds the invites that friends sent, tells the server about a meeting, and
+  // marks an invite that the friend met. A friend can meet an invite while
+  // this app is open, so it also reads every 2 minutes.
+  const invitesUserId = coinGrantsUserId
+  const inviteSync = useRef<Promise<void> | null>(null)
+  const syncInvites = useCallback((): Promise<void> => {
+    if (!invitesUserId) return Promise.resolve()
+    if (inviteSync.current) return inviteSync.current
+    const run = (async () => {
+      const reported = new Set<string>()
+      for (const inv of profileRef.current.invitesIn) {
+        if (inv.metAt && !inv.metReported && await reportMeet(inv.id)) reported.add(inv.id)
+      }
+      const rows = await fetchInvites(invitesUserId)
+      if (!rows) return
+      setProfile((prev) => {
+        const next = mergeInvites(prev, rows, reported)
+        if (next === prev) return prev
+        housekeeping.add(next)
+        saveOnCommit.add(next)
+        return next
+      })
+    })().finally(() => { inviteSync.current = null })
+    inviteSync.current = run
+    return run
+  }, [invitesUserId])
+  const syncInvitesRef = useRef(syncInvites)
+  useEffect(() => { syncInvitesRef.current = syncInvites }, [syncInvites])
+  // After a meeting: the sync reads profileRef, which follows the next commit.
+  const laterSyncInvites = () => { setTimeout(() => void syncInvitesRef.current(), 1_000) }
+
+  useEffect(() => {
+    if (!invitesUserId) return
+    void syncInvites()
+    const onVisibility = () => { if (document.visibilityState === 'visible') void syncInvites() }
+    document.addEventListener('visibilitychange', onVisibility)
+    const id = setInterval(() => { if (document.visibilityState === 'visible') void syncInvites() }, 120_000)
+    return () => { document.removeEventListener('visibilitychange', onVisibility); clearInterval(id) }
+  }, [invitesUserId, syncInvites])
+
   const visitedPois = useMemo(
     () => new Set(profile.visitHistory.map((v) => v.poiId)),
     [profile.visitHistory],
@@ -434,10 +485,13 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       trailBonusWeek: finishedTrail ? trail.week : profile.trailBonusWeek,
     }
 
-    const final = withLevelUpRewards(profile, updated)
+    // A friend's invite to this place is met in the same save.
+    const met = meetInvitesAt(updated, poi.id, Date.now())
+    const final = withLevelUpRewards(profile, met?.profile ?? updated)
     setProfile(final)
     saveProfile(final)
-    return { xp: xpGained, egg: gotEgg, trailCoins }
+    if (met) laterSyncInvites()
+    return { xp: xpGained, egg: gotEgg, trailCoins, invites: met?.rewards ?? [] }
   }
 
   function setDisplayName(name: string) {
@@ -943,60 +997,65 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     persist({ ...profile, stepGoalMonths: [...profile.stepGoalMonths, ...months] })
   }
 
-  function sendPostcard(toPlayerId: string, toName: string, poi: { id: string; name: string; category: string }) {
-    const activeSquad = profile.squads.find((s) => s.id === profile.activeSquadId)
-    const firstCreatureId = activeSquad?.slots.find(Boolean)
-    const creature = firstCreatureId ? profile.hatchedCreatures.find((c) => c.id === firstCreatureId) : null
-    const now = Date.now()
-    const card: Postcard = {
-      id: `pc_${now}_${Math.random().toString(36).slice(2, 6)}`,
-      fromPlayerId: profile.id,
-      fromName: profile.displayName,
-      toPlayerId,
-      toName,
-      poiId: poi.id,
-      poiName: poi.name,
-      poiCategory: poi.category,
-      creatureEmoji: creature?.emoji ?? '✨',
-      sentAt: new Date(now).toISOString(),
-      deliverAt: new Date(now + POSTCARD_DELIVERY_MS).toISOString(),
-      openedAt: null,
-    }
-    persist({ ...profile, outbox: [...profile.outbox, card] })
+  function claimPassport(category: string): number | null {
+    const result = claimPassportGoal(profile, category)
+    if (!result) return null
+    persist(result.profile)
+    return result.coins
   }
 
-  function openPostcard(postcardId: string) {
-    const card = profile.postcards.find((p) => p.id === postcardId)
-    if (!card || card.openedAt) return
-    const { level, xp } = applyXp(profile.level, profile.xp, 10)
-    const postcards = profile.postcards.map((p) =>
-      p.id === postcardId ? { ...p, openedAt: new Date().toISOString() } : p,
-    )
-    const built: PlayerProfile = { ...profile, postcards, level, xp, totalXp: profile.totalXp + 10 }
-    persist(withLevelUpRewards(profile, built))
+  // Offline, the invite stays on this device: the friends are test friends.
+  async function sendInvite(to: { id: string; name: string }, poi: Poi): Promise<SendResult | InviteRefusal> {
+    const now = Date.now()
+    const refusal = inviteRefusal(profileRef.current, to.id, poi.id, now)
+    if (refusal) return refusal
+    const invite = makeInvite(profileRef.current, to, { id: poi.id, name: poi.name, category: poi.category ?? 'landmark', lat: poi.lat, lon: poi.lon }, now)
+    if (mode === 'online') {
+      const result = await sendInviteToServer(invite)
+      if (result !== 'sent') return result
+    }
+    setProfile((prev) => {
+      const next = { ...prev, invitesOut: [...prev.invitesOut, invite] }
+      saveOnCommit.add(next)
+      return next
+    })
+    return 'sent'
   }
 
-  function seedMockPostcard() {
-    const mockSenders = ['Aisha', 'Rajan', 'Wei Ling']
-    const mockPois = ['Merlion Park', 'Gardens by the Bay', 'Raffles Hotel']
-    const mockEmojis = ['🐔', '🌿', '🧭']
-    const i = profile.postcards.length % 3
-    const now = Date.now()
-    const card: Postcard = {
-      id: `pc_mock_${now}`,
-      fromPlayerId: `mock_${i}`,
-      fromName: mockSenders[i],
-      toPlayerId: profile.id,
-      toName: profile.displayName,
-      poiId: `sg-00${i + 1}`,
-      poiName: mockPois[i],
-      poiCategory: 'landmark',
-      creatureEmoji: mockEmojis[i],
-      sentAt: new Date(now - POSTCARD_DELIVERY_MS - 1000).toISOString(),
-      deliverAt: new Date(now + (import.meta.env.DEV ? 30_000 : POSTCARD_DELIVERY_MS)).toISOString(),
-      openedAt: null,
+  // The player is at a place that they already visited.
+  function meetInvites(poiId: string): InviteReward[] | null {
+    const met = meetInvitesAt(profile, poiId, Date.now())
+    if (!met) return null
+    persist(met.profile)
+    laterSyncInvites()
+    return met.rewards
+  }
+
+  function claimInvite(inviteId: string): InviteReward | null {
+    const result = claimInviteReward(profile, inviteId, Date.now())
+    if (!result) return null
+    persist(result.profile)
+    return result.reward
+  }
+
+  // Dev only: a test friend asks the player to the nearest landmark that the
+  // player has not visited, or to any landmark.
+  function devSeedInvite() {
+    const poi = SINGAPORE_POIS.find((p) => !visitedPois.has(p.id) && !profile.invitesIn.some((i) => i.poiId === p.id && isInviteOpen(i, Date.now()))) ?? SINGAPORE_POIS[0]
+    const invite: PlaceInvite = {
+      ...makeInvite(profile, { id: profile.id, name: profile.displayName }, { id: poi.id, name: poi.name, category: poi.category ?? 'landmark', lat: poi.lat, lon: poi.lon }, Date.now()),
+      fromPlayerId: 'stub-1',
+      fromName: 'Aria Tanaka',
     }
-    persist({ ...profile, postcards: [...profile.postcards, card] })
+    persist({ ...profile, invitesIn: [...profile.invitesIn, invite] })
+  }
+
+  // Dev only: the friend of an invite that this player sent met it.
+  function devMeetInvite(inviteId: string) {
+    persist({
+      ...profile,
+      invitesOut: profile.invitesOut.map((i) => (i.id === inviteId && !i.metAt ? { ...i, metAt: new Date().toISOString() } : i)),
+    })
   }
 
   function syncShrineNodes(pois: Poi[], focus: { lat: number; lon: number }) {
@@ -1122,11 +1181,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       assignToSlot, clearSlot, setActiveSquad, renameSquad,
       syncFoodNodes, collectFind, startExpedition, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, busyCreatureIds, collectExpedition, recallSquad, collectClaim,
       releaseCreature, buyCreatureSlots, buyEggSlot, buyStreakFreeze, addCoins, feedCreature, addXp, addDevEgg, addDevStreakDays, openStreakChest, claimStepToken, addDevGoalMonths, toggleDevPremium, toggleNotificationPref, markNewsRead, subscribePremium, cancelPremium, 
-      sendPostcard, openPostcard, seedMockPostcard,
       syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard, closeFeedTip,
       buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale,
       account, cloudSave, resolveCloudConflict, setCloudConflictOpen, signOut, deleteAccount,
       syncCoinGrants, coinsDelivered, clearCoinsDelivered,
+      claimPassport, sendInvite, meetInvites, claimInvite, devSeedInvite, devMeetInvite,
     }}>
       {children}
     </ProfileContext.Provider>

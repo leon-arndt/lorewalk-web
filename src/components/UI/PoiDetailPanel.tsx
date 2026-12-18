@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { useWikipediaExtract } from '@/hooks/useWikipediaExtract'
@@ -9,21 +9,17 @@ import { poiTier } from '@/lib/places'
 import { PlayerFaceIcon } from '@/components/UI/PlayerFaceIcon'
 import { PremiumModal } from '@/components/UI/PremiumModal'
 import { deterministicAppearance } from '@/data/cosmetics'
+import { useFriendList } from '@/hooks/useFriends'
+import { INVITE_DAYS, INVITE_MAX_OPEN, inviteTimeLeft, isInviteOpen } from '@/lib/invites'
 import type { Poi, PlayerPosition } from '@/types'
 import { CATEGORY_LABEL } from '@/i18n/categories'
-import { categoryCss, forest, indigo, ink, inkSoft, line, ochre, paperShade, ochreInk, edge } from '@/lib/theme'
+import { categoryCss, forest, indigo, ink, inkSoft, line, ochre, paperShade, ochreInk, edge, stamp } from '@/lib/theme'
 import { Chip, CloseButton, InkButton, Mono, Stamp } from '@/components/UI/Journal'
 import { motion } from 'motion/react'
 import { panelMotion } from '@/lib/motion'
 import { useSheetDrag } from '@/hooks/useSheetDrag'
 import { SheetHandle } from '@/components/UI/SheetHandle'
 import { CategoryBadge, Icon, type IconName } from '@/components/UI/Icons'
-
-const MOCK_FRIENDS = [
-  { id: 'mock-1', name: 'Aisha' },
-  { id: 'mock-2', name: 'Rajan' },
-  { id: 'mock-3', name: 'Wei Ling' },
-]
 
 const CHECKIN_RADIUS_M = 50
 
@@ -40,21 +36,29 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
   const { mode } = useConnectionMode()
   const { t } = useLocale()
   const wikiExtract = useWikipediaExtract(poi.learnMoreUrl)
-  const { sendPostcard } = useProfile()
+  const { profile, sendInvite } = useProfile()
+  const friends = useFriendList(profile.id)
   const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
   const [pickingFriend, setPickingFriend] = useState(false)
-  const [sent, setSent] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
+  const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null)
   const [showPremiumModal, setShowPremiumModal] = useState(false)
-  const [plane, setPlane] = useState<{ x: number; y: number; key: number } | null>(null)
-  const planeKeyRef = useRef(0)
+  const [now] = useState(Date.now)
+  // Friends who asked the player to meet at this place.
+  const invitedHere = profile.invitesIn.filter((i) => i.poiId === poi.id && isInviteOpen(i, now))
 
-  function handleSend(friendId: string, friendName: string, e: React.MouseEvent<HTMLButtonElement>) {
-    const rect = e.currentTarget.getBoundingClientRect()
-    planeKeyRef.current += 1
-    setPlane({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, key: planeKeyRef.current })
-    sendPostcard(friendId, friendName, { id: poi.id, name: poi.name, category: poi.category ?? 'landmark' })
-    setSent(friendName)
+  async function handleSend(friendId: string, friendName: string) {
+    setSending(true)
+    const result = await sendInvite({ id: friendId, name: friendName }, poi)
+    setSending(false)
     setPickingFriend(false)
+    const text =
+      result === 'sent' ? t('invite_sent', { name: friendName, days: INVITE_DAYS })
+      : result === 'too_many' ? t('invite_too_many', { max: INVITE_MAX_OPEN })
+      : result === 'already' ? t('invite_already', { name: friendName })
+      : result === 'not_friend' ? t('invite_not_friend')
+      : t('invite_failed')
+    setNote({ text, ok: result === 'sent' })
   }
   const tier = poiTier(poi)
   const tierLabel = poi.trail
@@ -121,6 +125,15 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
           <Stamp color={indigo} tilt={-2}>{t('poi_trail_of_week', { area: poi.trail.area })}</Stamp>
         </div>
       )}
+      {invitedHere.map((inv) => (
+        <div key={inv.id} data-testid="invite-banner" style={{
+          ...paperCardStyle, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+          padding: '8px 10px 8px 12px', margin: '0 0 10px', borderColor: stamp,
+        }}>
+          <span style={{ fontSize: 13, fontWeight: 500, color: stamp }}>{t('invite_banner', { name: inv.fromName })}</span>
+          <Chip icon={<Icon name="clock" size={14} />} tone={inkSoft} style={{ textTransform: 'none', flexShrink: 0 }}>{inviteTimeLeft(inv, now, t)}</Chip>
+        </div>
+      ))}
       {(wikiExtract || poi.description) && (
         <p style={{
           margin: 0, padding: '0 0 0 10px', fontSize: 13, color: inkSoft, lineHeight: 1.55,
@@ -146,43 +159,40 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
               ...paperCardStyle,
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
               padding: '8px 8px 8px 12px',
-              marginBottom: pickingFriend || sent ? 10 : 0,
+              marginBottom: pickingFriend || note ? 10 : 0,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <span style={{ fontSize: 19 }}>😊</span>
+                <Icon name="check" size={18} style={{ color: forest }} />
                 <span style={{ fontSize: 13, fontWeight: 500, color: forest }}>{t('poi_visited')}</span>
               </div>
-              {!sent && (
-                <InkButton
-                  variant={pickingFriend ? 'paper' : 'ink'}
-                  onClick={() => setPickingFriend((v) => !v)}
-                  style={{ flexShrink: 0, padding: '0 12px', fontSize: 13 }}
-                >
-                  {pickingFriend ? 'Cancel' : '📮 Send postcard'}
-                </InkButton>
-              )}
+              <InkButton
+                data-testid="invite-button"
+                variant={pickingFriend ? 'paper' : 'ink'}
+                disabled={sending}
+                onClick={() => { setPickingFriend((v) => !v); setNote(null) }}
+                style={{ flexShrink: 0, padding: '0 12px', fontSize: 13 }}
+              >
+                {pickingFriend ? t('invite_cancel') : t('invite_button')}
+              </InkButton>
             </div>
 
-            {sent && (
-              <div style={{
-                padding: '10px 14px', borderRadius: 6, textAlign: 'center',
-                border: `1px solid ${line}`,
-              }}>
-                <Mono style={{ fontSize: 12, lineHeight: '18px', color: ink }}>
-                  Postcard to {sent} - arrives in {import.meta.env.DEV ? '30s' : '48h'} ✉️
-                </Mono>
+            {note && (
+              <div data-testid="invite-note" style={{ padding: '10px 14px', borderRadius: 6, textAlign: 'center', border: `1px solid ${note.ok ? line : stamp}` }}>
+                <Mono style={{ fontSize: 12, lineHeight: '18px', color: note.ok ? ink : stamp }}>{note.text}</Mono>
               </div>
             )}
 
-            {pickingFriend && !sent && (
+            {pickingFriend && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <Mono style={{ display: 'block', fontWeight: 500, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  Send to:
+                  {friends.length > 0 ? t('invite_pick_friend') : t('invite_no_friends')}
                 </Mono>
-                {MOCK_FRIENDS.map((f) => (
+                {friends.map((f) => (
                   <button
-                    key={f.id}
-                    onClick={(e) => handleSend(f.id, f.name, e)}
+                    key={f.playerId}
+                    data-testid="invite-friend"
+                    disabled={sending}
+                    onClick={() => void handleSend(f.playerId, f.displayName)}
                     style={{
                       ...paperCardStyle,
                       display: 'flex', alignItems: 'center', gap: 10, minHeight: 48,
@@ -198,10 +208,10 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
                         position: 'absolute', inset: 0,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                       }}>
-                        <PlayerFaceIcon appearance={deterministicAppearance(f.id)} size={24} />
+                        <PlayerFaceIcon appearance={f.appearance ?? deterministicAppearance(f.playerId)} size={24} />
                       </div>
                     </div>
-                    <span style={{ fontSize: 15, fontWeight: 500, color: ink }}>{f.name}</span>
+                    <span style={{ fontSize: 15, fontWeight: 500, color: ink }}>{f.displayName}</span>
                   </button>
                 ))}
               </div>
@@ -231,21 +241,6 @@ export function PoiDetailPanel({ poi, isVisited, isLocked = false, position, onC
           </div>
         ) : null}
       </div>
-
-      {plane && (
-        <span
-          key={plane.key}
-          onAnimationEnd={() => setPlane(null)}
-          style={{
-            position: 'fixed',
-            left: plane.x, top: plane.y,
-            fontSize: 24, zIndex: 1000, pointerEvents: 'none',
-            animation: 'postcardPlaneOut 0.85s cubic-bezier(0.3,0,0.4,1) forwards',
-          }}
-        >
-          ✈️
-        </span>
-      )}
 
       {showPremiumModal && (
         <PremiumModal

@@ -1,6 +1,7 @@
 import { haversineDistance } from '@/lib/mapUtils'
 import { bestFoodTeamPower, isEggReady, isPoiLocked } from '@/lib/profile'
 import { foodPowerRequirement, getFoodDef } from '@/data/foods'
+import { isInviteOpen } from '@/lib/invites'
 import type { PlayerPosition, PlayerProfile, Poi } from '@/types'
 
 // The one most useful thing for the player to do next. The map shows it as a slim bar.
@@ -12,10 +13,12 @@ export type NextGoal =
   | { kind: 'hatch'; steps: number }
   | { kind: 'food'; id: string; foodId: string; name: string; distanceM: number | null }
   | { kind: 'lore'; id: string; name: string; distanceM: number | null }
+  | { kind: 'invite'; poi: Poi; fromName: string; distanceM: number | null }
 
 // Something to collect comes first: it is a reward the player already earned.
 // During the first steps guide, the thing that the guide teaches comes next:
-// the nearest dish to fetch, or the nearest lore to search. After that comes
+// the nearest dish to fetch, or the nearest lore to search. Then comes the
+// nearest place that a friend asked the player to meet at. After that comes
 // the nearest place that the player can still check in at. With no GPS fix the
 // first such place shows without a distance. A player with no place near them
 // during the egg step sees the steps that the egg still needs. Returns null
@@ -47,6 +50,17 @@ export function pickNextGoal(input: {
   if (step === 'lore') {
     const lore = nearest(profile.shrineNodes.filter((n) => !n.expedition && !n.clearedUntil), position)
     if (lore) return { kind: 'lore', id: lore.item.id, name: lore.item.poiName, distanceM: lore.distanceM }
+  }
+
+  const now = Date.now()
+  const invite = nearest(profile.invitesIn.filter((i) => isInviteOpen(i, now)), position)
+  if (invite) {
+    const inv = invite.item
+    // The place can be outside the loaded list, such as a marker before the places open.
+    const poi = pois.find((p) => p.id === inv.poiId) ?? {
+      id: inv.poiId, name: inv.poiName, description: '', lat: inv.lat, lon: inv.lon, kind: 'permanent', category: inv.poiCategory,
+    }
+    return { kind: 'invite', poi, fromName: inv.fromName, distanceM: invite.distanceM }
   }
 
   const open = nearest(pois.filter((p) => !visitedPois.has(p.id) && !isPoiLocked(p, profile)), position)

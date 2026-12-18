@@ -219,8 +219,9 @@ export interface PlayerProfile {
   coinGrantsApplied: string[]   // ids of the server-verified coin packs already added to coins, see lib/coinGrants.ts
   tickets: number
   claims: Claim[]
-  postcards: Postcard[]   // inbox (received)
-  outbox: Postcard[]      // sent by this player
+  passportClaims: Record<string, number>   // category -> how many goals of its passport page paid out, see lib/passport.ts
+  invitesIn: PlaceInvite[]    // "Meet me there": friends asked this player to a place, see lib/invites.ts
+  invitesOut: PlaceInvite[]   // invites that this player sent
   weeklyWalk: WeeklyPartyWalk | null
   dailySteps: Record<string, number>   // local date (YYYY-MM-DD) -> steps that day
   isPremium: boolean   // client-side only for now; not server-verified, see lib/profile.ts
@@ -267,8 +268,11 @@ export type NotificationPrefKey =
   | 'friendsAndGiftsNotifications'
   | 'latestNewsNotifications'
 
-export interface Postcard {
-  id: string
+// "Meet me there": a player asks a friend to a place that the player visited.
+// When the friend comes within 50 m before expiresAt, both get a reward.
+// lib/invites.ts holds the rules, and the place_invites table carries it online.
+export interface PlaceInvite {
+  id: string            // a uuid, the same on both devices and on the server
   fromPlayerId: string
   fromName: string
   toPlayerId: string
@@ -276,10 +280,13 @@ export interface Postcard {
   poiId: string
   poiName: string
   poiCategory: string
-  creatureEmoji: string
+  lat: number
+  lon: number
   sentAt: string
-  deliverAt: string
-  openedAt: string | null
+  expiresAt: string
+  metAt: string | null
+  rewardedAt: string | null   // when this player took the reward
+  metReported?: boolean       // the receiver told the server about the meeting
 }
 
 export interface FoodItem {

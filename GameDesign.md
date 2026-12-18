@@ -440,10 +440,10 @@ Each check-in appends a `VisitRecord`: `poiId`, `poiName`, `category`, the `visi
 
 | Feature | Priority | Notes |
 |---|---|---|
-| Memory cards | High | A postcard-style keepsake per visited landmark. The emotional hook |
-| Category completion | High | "Visited 8/35 heritage sites". The collect-them-all motivation |
+| Memory cards | Done | The passport stamps each visit. See "Passport" |
+| Category completion | Done | The passport has one page for each type. See "Passport" |
 | Push notifications | Medium | Expedition returns, daily streak reminder |
-| Friends / social feed | Medium | See where friends have explored |
+| Friends / social feed | Medium | See where friends have explored. "Meet me there" covers part of it |
 | Weekly challenges | Medium | "Visit 3 new landmarks this week" |
 | Step counting | Low | The web cannot do this reliably. Check-ins are the Lorewalk equivalent |
 | Events calendar | Low | Tied to temporary POIs and Singapore public holidays |
@@ -551,6 +551,25 @@ Creatures search a landmark for its story, and they bring the story home as a **
 - **Lore cards**: the Profile page lists them, with a count of the cards against every landmark that holds lore. Each landmark gives one card. A card holds a short story of its own: a piece of Singapore history or legend that the landmark's description does not tell, such as the Singapore Stone at the National Museum. The story shows on the reward screen, in the panel of the found scroll, and on the card, with a link to read more. `src/data/lore.ts` holds the 121 stories, in English only, like the landmark descriptions.
 - **Older saves**: the save keeps the field name `shrineNodes`, and the code still calls a node a shrine. A search from an older build pays in full, also when its team had too little power. An old node at a Religious landmark goes away, unless creatures are on the way to it.
 - **Code**: `src/components/UI/LorePanel.tsx` holds the panel, `src/components/UI/LoreSection.tsx` holds the cards, and the "Lost Lore" block of `src/lib/profile.ts` holds the rules.
+
+### Passport, added 2026-12-18
+The passport is the keepsake of the places that a player visited. It replaced the postcards, which a player sent to a friend from a visited place. A postcard paid 10 XP to the receiver and nothing to the sender, and nothing in the loop sent a player to a place for it.
+
+- **Pages**: one page for each type: Heritage, Landmark, Museums & Arts, Religious, Nature, and Food. Each check-in stamps the page of its type, at a landmark, a marker, or a spot. A stamp shows the name of the place and the date.
+- **Goals**: each page pays out at 3, 10, 25, 50, and 100 stamps (`PASSPORT_GOALS`). Each goal gives an egg of the type of the page, and 20, 40, 80, 150, or 300 coins. The egg is at least rare from the goal of 25, and epic at 100. It comes from the place of the stamp that reached the goal.
+- **Claim**: the player claims a goal on the page in the Profile tab. A page with a goal to claim shows a red "Reward" stamp. A claim waits while every egg slot is full, so the player loses no egg.
+- **Why**: the passport turns the visit history into a goal for each type. It rewards what the game asks for, a walk to a new place. It needs no server.
+- **Code**: `src/lib/passport.ts` holds the rules, and `src/components/UI/PassportSection.tsx` holds the pages. `profile.passportClaims` holds how many goals of each page paid out. The stamps come from `profile.visitHistory`.
+
+### Meet me there, added 2026-12-18
+A player asks a friend to a place that the player visited. The friend gets a reason to walk there, and both players get a reward.
+
+- **Invite**: the panel of a visited place has a "Meet me here" button. The player picks a friend from the friend list. A player has at most 3 open invites, and one open invite for each friend and place.
+- **Lead**: the invite shows on the friend's map as the next stop, with the dashed red line. It comes after a reward to collect and after the target of the first steps guide, and before the nearest open place. The panel of the place says who asked.
+- **Meeting**: the friend comes within 50 m of the place before the invite ends. An invite stays open for 7 days (`INVITE_DAYS`). A check-in at the place meets the invite in the same save. At a place that the friend visited before, the next GPS fix meets it. Offline, a tap on the pin stands in for the walk.
+- **Reward**: both players get 30 coins and an egg of the type of the place, if an egg slot is free. The friend gets it at the meeting. The sender claims it in the "Meet me there" list on the Profile tab.
+- **Server**: the `place_invites` table carries the invite between friends. The `send_place_invite` RPC checks the friendship and the limits. The `meet_place_invite` RPC records the meeting. The server cannot see the position of the friend, so the client reports the meeting, as it reports check-ins. Offline, the friends are test friends, and an invite stays on the device.
+- **Code**: `src/lib/invites.ts` holds the rules and the server calls, `src/components/UI/InvitesSection.tsx` holds the list, and `supabase/migrations/20261218000000_place_invites.sql` holds the table and the functions.
 
 ### Persistence
 Squads live on `PlayerProfile` in `localStorage`, next to the creatures. The app creates three empty squads on first load. It migrates an older saved profile without a `squads` field to three empty squads. This follows the same defensive pattern as `eggs` and `maxEggSlots`. A `VisitRecord` now also stores `lat` and `lon`, so a visited POI can serve as an expedition target.

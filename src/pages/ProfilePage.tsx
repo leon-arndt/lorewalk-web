@@ -5,7 +5,8 @@ import { usePlayerLocation } from '@/contexts/PlayerLocationContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { xpForNextLevel } from '@/lib/profile'
 import { FriendsSection } from '@/components/UI/FriendsSection'
-import { PostcardsSection } from '@/components/UI/PostcardsSection'
+import { PassportSection } from '@/components/UI/PassportSection'
+import { InvitesSection } from '@/components/UI/InvitesSection'
 import { AchievementCard, BadgeDetailSheet } from '@/components/UI/BadgeDetailSheet'
 import { StepTokensSection } from '@/components/UI/StepTokensSection'
 import { LoreSection } from '@/components/UI/LoreSection'
@@ -320,9 +321,11 @@ export function ProfilePage() {
 
         <StepTokensSection onGoPremium={() => setShowPremiumModal(true)} />
 
+        <PassportSection />
+
         <LoreSection />
 
-        <PostcardsSection />
+        <InvitesSection />
 
         <FriendsSection />
 

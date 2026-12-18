@@ -37,7 +37,12 @@
     4. Ask a native speaker to read the field-guide texts of the Hornbill and the Green Parrot. The model wrote the 7 translations. The Korean names and the Tamil name of the hornbill are the least certain.
   - Still open: the four birds on the koel model have red eyes, which is wrong for the crow and the dove. The sunbird has the short beak of the myna. Each fix needs an eye and a beak colour for each species. Religious and Museums & Arts have only 2 common species each.
 - **news**: an in-app News overlay, opened from a button on the map HUD (bottom right, mirrors the weekly walk button). `NewsOverlay.tsx` renders the list and the post detail. `useNews.ts` reads the `news_posts` table when online and falls back to `src/data/news.ts` when offline, the same way `usePois` falls back to `singapore-pois.ts`. Post title and body are per-locale `jsonb`, with an English fallback. The migration (`supabase/migrations/20260817000000_news_posts.sql`) is in the `lorewalk` Supabase project since 2026-11-24. Nobody has authored a real post yet. The public website that reads the same table is a separate, later job.
-- **postcards**: a Pikmin Bloom-style keepsake per visited POI. The types and the context methods (`sendPostcard`, `openPostcard`, `seedMockPostcard`) exist, and so does the `PostcardsSection` component. The send flow plays a paper-plane animation (`PoiDetailPanel.tsx`, plus the `postcardPlaneOut` keyframe in `index.css`). Journal integration remains unbuilt.
+- **passport and "Meet me there"**: these replace the postcards. The code is on the branch `claude/awesome-cerf-ehd5g1` since 2026-12-18, and `e2e/passport-invites.spec.ts` passes. GameDesign.md's "Passport" and "Meet me there" sections hold the rules.
+  - Remaining steps:
+    1. Apply `supabase/migrations/20261218000000_place_invites.sql` to the `lorewalk` Supabase project.
+    2. Test online on two devices: send an invite, walk to the place on the second device, and claim the reward on the first device.
+    3. Ask a native speaker to read the new strings. The 7 translations come from the model.
+  - Still open: no push notification tells a friend about a new invite. The passport has no page for a district, such as Tiong Bahru.
 - **security hardening**: the client side exists, and the migration is in the `lorewalk` Supabase project since 2026-11-24. `supabase/migrations/20261115000000_auth_rls.sql` holds the policies, and the "Auth and row-level security" section of CLAUDE.md explains them. A read-only check confirmed the tables, the policies, and the function grants. Nobody has called the functions with a real session yet.
   - Remaining steps, in order:
     1. Done (2026-11-26): "Allow anonymous sign-ins" is on in the Supabase dashboard.

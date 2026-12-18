@@ -89,7 +89,7 @@ src/
       MapView.tsx          # MapLibre map, player dot, 3D creature/POI/MRT layers
     UI/                    # Journal.tsx = shared building blocks of the look
                            # panels, HUD, overlays (BottomNav, PoiDetailPanel,
-                           #   LorePanel, LoreSection, JournalOverlay, PostcardsSection,
+                           #   LorePanel, LoreSection, JournalOverlay, PassportSection, InvitesSection,
                            #   HatchRewardScreen, LevelUpScreen, WeekStrip, etc)
   contexts/               # React context providers
     ProfileContext.tsx     # player profile: creatures, squads, coins, eggs, steps
@@ -112,7 +112,9 @@ src/
     stepTokens.ts          # Monthly Step Goal and Step Tokens: goal months, the ladder, one token each month
     cloudSave.ts           # cloud save: sync rules + the engine that uploads and downloads
     googleAuth.ts          # Google sign-in: web button, native sheet, Supabase link
-    journalDb.ts           # IndexedDB store for journal photos / postcards
+    journalDb.ts           # IndexedDB store for journal photos
+    passport.ts            # the passport: a page for each type, stamps from the visits, goals that pay out
+    invites.ts             # "Meet me there": invites to a place, the meeting, the reward, the server calls
     mapCharacters.ts       # three.js creature companions (loads /models/creature-<cat>.glb)
     playerAvatar.ts        # chibi player avatar: /models/avatar-*.glb, tints + item add-ons
     mapPlayerAvatar.ts     # map layer that walks the player avatar at the GPS position
@@ -204,6 +206,7 @@ The anon key ships in the client bundle, so anyone can call the Supabase REST AP
 - **`step_goal_months`**: one row for each month in which a player walked the Monthly Step Goal with Premium. The `record_step_goal` RPC is the only way to write a row. It needs an active entitlement, and it takes this month, or the month before it in its first 7 days. The client reports the goal, because the server cannot see steps. A player reads only their own rows.
 - **`step_token_claims`**: the `claim_step_token` RPC issues the pickup code of a Step Token, and only for an active entitlement. It allows the next token of the ladder only, it needs that many rows in `step_goal_months`, and it allows one token per player per month. Only the service role can call `redeem_step_token`. A player reads only their own claims. `supabase/migrations/20261128000000_step_tokens.sql` holds both tables.
 - **`coin_grants`**: one row for each verified coin pack purchase. Only the RevenueCat webhook writes, and a player reads only their own rows. `syncCoinGrants()` in `ProfileContext.tsx` adds each new row to `profile.coins` and records its id in `profile.coinGrantsApplied`. The table makes sure that a paid pack arrives one time. The coin balance itself stays client data.
+- **`place_invites`**: the "Meet me there" invites. The sender and the receiver read the row. The `send_place_invite` RPC is the only way to write a row, and it checks the friendship and the limit of 3 open invites. The `meet_place_invite` RPC records the meeting, only for the receiver and only before the invite ends. `supabase/migrations/20261218000000_place_invites.sql` holds the table and both functions.
 - **`player_saves`**: a player reads only their own row. The `save_profile` RPC is the only way to write a row, and it refuses an anonymous account.
 - **Account deletion**: the `delete_account` RPC deletes every row of the caller in the tables above, then the auth user. `deleteAccount()` in `ProfileContext.tsx` calls it, wipes the profile and the journal photos on the device, and reloads the app as a new guest. A new table that keys on the player id needs a `delete` line in that function. The function does not cancel a Play subscription.
 
@@ -406,6 +409,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/lore.spec.ts` covers Lost Lore: the categories that hold lore, an old shrine at a place of worship, a team without the power, and a search that brings home a lore card.
 - `e2e/music.spec.ts` covers the music stop in the background and the mute switch in Settings.
 - `e2e/step-tokens.spec.ts` covers the Monthly Step Goal and the Step Tokens: a month that counts only with Premium, the claim, the limit of one token each month, and the ladder after 12 months. It claims offline in the dev build, so it does not cover the `record_step_goal` and `claim_step_token` RPCs.
+- `e2e/passport-invites.spec.ts` covers the passport and "Meet me there": a goal that pays out one time, a claim that waits for an egg slot, an invite to a friend, the claim of the sender, the next stop of the receiver, a meeting at a new place and at a visited place, and an invite that ended. It runs offline, so it does not cover the two RPCs.
 - `e2e/cloud-save.spec.ts` covers the cloud save. It seeds a signed-in session and answers every Supabase request itself, so it needs no project and no Google account. It does not cover the Google sign-in itself.
 - Run `npm run test:e2e` before you commit a gameplay change.
 

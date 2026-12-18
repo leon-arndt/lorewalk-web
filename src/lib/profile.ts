@@ -202,8 +202,12 @@ export function eggSlotCost(currentMax: number): number {
 export const TIER_STEPS: Record<EggTier, number> = { common: 100, rare: 1000, epic: 5000 }
 export const SHINY_CHANCE = 0.01
 
-export function createEggFor(poiId: string, poiName: string, category: string): Egg {
-  const tier = rollEggTier(category)
+const TIER_RANK: Record<EggTier, number> = { common: 0, rare: 1, epic: 2 }
+
+// `floor` is the least tier that the egg can have, such as for a passport goal.
+export function createEggFor(poiId: string, poiName: string, category: string, floor: EggTier = 'common'): Egg {
+  const rolled = rollEggTier(category)
+  const tier = TIER_RANK[rolled] >= TIER_RANK[floor] ? rolled : floor
   return {
     id: `egg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     poiId,
@@ -716,7 +720,6 @@ function mergeMuseumIntoArts(p: any): any {
     visitHistory: all(p.visitHistory),
     foodNodes: all(p.foodNodes),
     shrineNodes: all(p.shrineNodes),
-    postcards: all(p.postcards),
     claims: all(p.claims),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     squads: Array.isArray(p.squads) ? p.squads.map((s: any) => (s?.expedition ? { ...s, expedition: one(s.expedition) } : s)) : p.squads,
@@ -776,11 +779,12 @@ function normalizeFields(saved: any): PlayerProfile {
     coinGrantsApplied: parsed.coinGrantsApplied ?? [],
     tickets: parsed.tickets ?? 0,
     claims: parsed.claims ?? [],
-    postcards: parsed.postcards ?? [],
+    passportClaims: parsed.passportClaims ?? {},
+    invitesIn: Array.isArray(parsed.invitesIn) ? parsed.invitesIn : [],
+    invitesOut: Array.isArray(parsed.invitesOut) ? parsed.invitesOut : [],
     loreCards: Array.isArray(parsed.loreCards) ? parsed.loreCards : [],
     // A save from before the guide belongs to a player who knows the game.
     guide: parsed.guide?.step ? { ...parsed.guide, fed: parsed.guide.fed ?? parsed.guide.step === 'done' } : GUIDE_DONE,
-    outbox: parsed.outbox ?? [],
     weeklyWalk: parsed.weeklyWalk ?? null,
     dailySteps: parsed.dailySteps ?? {},
     isPremium: parsed.isPremium ?? false,
@@ -851,10 +855,11 @@ export function loadProfile(): PlayerProfile {
     coinGrantsApplied: [],
     tickets: 0,
     claims: [],
-    postcards: [],
+    passportClaims: {},
+    invitesIn: [],
+    invitesOut: [],
     loreCards: [],
     guide: { step: 'egg', seen: null, at: new Date().toISOString(), fed: false },
-    outbox: [],
     weeklyWalk: null,
     dailySteps: {},
     isPremium: false,
@@ -898,9 +903,6 @@ export function localDateKey(d: Date): string {
   const p = (n: number) => n.toString().padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
-
-// 48h in prod, 30s in dev for fast testing
-export const POSTCARD_DELIVERY_MS = import.meta.env.DEV ? 30_000 : 48 * 3_600_000
 
 // Set by clearLocalPlayerData. The app reloads right after, but an effect
 // that is still in flight must not write the deleted profile back first.
