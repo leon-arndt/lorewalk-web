@@ -5,9 +5,9 @@ import { categoryColors, forest, ink, inkSoft, ochre, stamp } from '@/lib/theme'
 import { buildFoodModel, disposeModel } from '@/lib/foodModels'
 import { getAmbience, lightScene } from '@/lib/ambience'
 
-// Renders Pokémon-GO–style 3D POI pins: a pulsing ground ring, a thin stem,
-// and a floating emoji orb that bobs gently - all in the same Three.js/WebGL
-// pipeline used by the companion characters so depth and pitch are correct.
+// Renders the 3D POI pins: a pulsing ground ring under a small model of the
+// category, in the same Three.js/WebGL pipeline as the companion characters,
+// so depth and pitch are correct.
 
 export interface PoiPinSpec {
   id: string
@@ -88,14 +88,46 @@ function toLocalXZ(lat: number, lon: number) {
 }
 
 
-interface PinObjects {
-  group: T3.Group
-  ring: T3.Mesh
-  head: T3.Group   // cap + orb together, bobbed as a unit
-  orb: T3.Sprite
-  phase: number
+// One pin. The pins draw as instances, so a pin is only its place and its colours.
+interface PinEntry {
+  x: number
+  z: number
+  // 1 for a landmark. A marker and a spot draw smaller.
   scale: number
   color: number
+  visited: boolean
+  category: string
+  phase: number
+  // The spec that made the entry. A pin with the same spec stays as it is.
+  sig: string
+}
+
+function pinSig(spec: PoiPinSpec) {
+  return `${spec.lat},${spec.lon},${spec.kind},${spec.category},${spec.visited},${spec.scale ?? 1}`
+}
+
+function pinColor(spec: PoiPinSpec) {
+  return spec.visited
+    ? VISITED_COLOR
+    : spec.kind === 'temporary' ? TEMPORARY_COLOR : (categoryColors[spec.category] ?? 0x94a3b8)
+}
+
+type MergeGeometries = (geometries: T3.BufferGeometry[]) => T3.BufferGeometry | null
+
+// All the pins that share a part draw in one call: the part of one category
+// model, or the ground ring. The instance colour carries the pin colour.
+interface PinBatch {
+  mesh: T3.InstancedMesh
+  // The colour of each instance in the silhouette pass: the pin colour.
+  xrayColor: T3.InstancedBufferAttribute
+  // The pins in instance order.
+  pins: PinEntry[]
+  ring: boolean
+  // A part that takes the pin colour. Another part keeps its own colour.
+  tinted: boolean
+  // The height of the part above the ground, before the size of the category.
+  lift: number
+  size: number
 }
 
 const PIN_HEIGHT = 1.1
@@ -232,15 +264,55 @@ function normalizePinModel(THREE: typeof T3, obj: T3.Object3D): T3.Object3D {
   return model
 }
 
-function buildProceduralPinModels(THREE: typeof T3): Map<string, T3.Object3D> {
+// A downloaded model can store its vertices as 16-bit integers, with a node
+// scale that brings them to size. Moved into the model as they are, they clip
+// at 1, so the copy holds plain floats.
+function floatGeometry(THREE: typeof T3, src: T3.BufferGeometry): T3.BufferGeometry {
+  const geo = new THREE.BufferGeometry()
+  if (src.index) geo.setIndex(src.index.clone())
+  for (const group of src.groups) geo.addGroup(group.start, group.count, group.materialIndex)
+  for (const [name, attr] of Object.entries(src.attributes)) {
+    const read = [attr.getX, attr.getY, attr.getZ, attr.getW]
+    const out = new Float32Array(attr.count * attr.itemSize)
+    for (let i = 0; i < attr.count; i++) {
+      for (let k = 0; k < attr.itemSize; k++) out[i * attr.itemSize + k] = read[k].call(attr, i)
+    }
+    geo.setAttribute(name, new THREE.BufferAttribute(out, attr.itemSize))
+  }
+  return geo
+}
+
+// Each mesh costs a draw call in every frame. The parts of a model that share
+// a material merge into one mesh, so a temple of 10 boxes draws as 2 meshes,
+// and a dish of 30 parts as a few.
+function mergeByMaterial(THREE: typeof T3, merge: MergeGeometries, model: T3.Object3D): T3.Group {
+  model.updateMatrixWorld(true)
+  const byMaterial = new Map<T3.Material | T3.Material[], T3.BufferGeometry[]>()
+  model.traverse((o) => {
+    const mesh = o as T3.Mesh
+    if (!mesh.isMesh) return
+    const geos = byMaterial.get(mesh.material) ?? []
+    geos.push(floatGeometry(THREE, mesh.geometry).applyMatrix4(mesh.matrixWorld))
+    byMaterial.set(mesh.material, geos)
+  })
+  const flat = new THREE.Group()
+  for (const [material, geos] of byMaterial) {
+    // Parts with different vertex attributes do not merge. They stay apart.
+    const merged = geos.length > 1 && !Array.isArray(material) ? merge(geos) : null
+    for (const geo of merged ? [merged] : geos) flat.add(new THREE.Mesh(geo, material))
+  }
+  return flat
+}
+
+function buildProceduralPinModels(THREE: typeof T3, merge: MergeGeometries): Map<string, T3.Object3D> {
   const models = new Map<string, T3.Object3D>()
   for (const [category, src] of Object.entries(PIN_MODELS)) {
-    if ('build' in src) models.set(category, normalizePinModel(THREE, src.build(THREE)))
+    if ('build' in src) models.set(category, mergeByMaterial(THREE, merge, normalizePinModel(THREE, src.build(THREE))))
   }
   return models
 }
 
-async function loadPinModels(THREE: typeof T3): Promise<Map<string, T3.Object3D>> {
+async function loadPinModels(THREE: typeof T3, merge: MergeGeometries): Promise<Map<string, T3.Object3D>> {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
   const loader = new GLTFLoader()
   const models = new Map<string, T3.Object3D>()
@@ -248,7 +320,7 @@ async function loadPinModels(THREE: typeof T3): Promise<Map<string, T3.Object3D>
     if (!('url' in src)) return
     try {
       const { scene } = await loader.loadAsync(src.url)
-      models.set(category, normalizePinModel(THREE, scene))
+      models.set(category, mergeByMaterial(THREE, merge, normalizePinModel(THREE, scene)))
     } catch (err) {
       console.warn(`POI pin model for "${category}" failed to load, using the primitive`, err)
     }
@@ -257,75 +329,20 @@ async function loadPinModels(THREE: typeof T3): Promise<Map<string, T3.Object3D>
 }
 
 // Downloaded exports often set metallicFactor 1, which renders near-black
-// without an environment map, so each mesh gets a flat Lambert material that
-// keeps its colour, texture, and vertex colours.
-function buildModelBody(THREE: typeof T3, model: T3.Object3D, color: number, visited: boolean): T3.Object3D {
-  const body = model.clone(true)
-  body.traverse((obj) => {
-    const mesh = obj as T3.Mesh
-    if (!mesh.isMesh) return
-    const src = mesh.material as T3.MeshStandardMaterial
-    const tinted = PIN_TINTED_MATERIALS.has(src.name)
-    const base = tinted ? new THREE.Color(color) : src.color.clone()
-    if (visited && !tinted) base.multiply(new THREE.Color(VISITED_WASH))
-    mesh.material = new THREE.MeshLambertMaterial({
-      color: base,
-      map: src.map ?? null,
-      vertexColors: 'color' in mesh.geometry.attributes,
-      flatShading: true,
-      side: src.side,
-    })
+// without an environment map, so each part gets a flat Lambert material that
+// keeps its texture and vertex colours. The instance colour tints it: the pin
+// colour for a tinted part, the visited wash or white for another part.
+function pinPartMaterial(THREE: typeof T3, mesh: T3.Mesh): { material: T3.Material; tinted: boolean } {
+  const src = mesh.material as T3.MeshStandardMaterial
+  const tinted = PIN_TINTED_MATERIALS.has(src.name)
+  const material = new THREE.MeshLambertMaterial({
+    color: tinted ? 0xffffff : src.color.clone(),
+    map: src.map ?? null,
+    vertexColors: 'color' in mesh.geometry.attributes,
+    flatShading: true,
+    side: src.side,
   })
-  return body
-}
-
-function buildPin(THREE: typeof T3, spec: PoiPinSpec, models: Map<string, T3.Object3D>): PinObjects {
-  const color = spec.visited
-    ? VISITED_COLOR
-    : spec.kind === 'temporary' ? TEMPORARY_COLOR : (categoryColors[spec.category] ?? 0x94a3b8)
-
-  const group = new THREE.Group()
-  const { x, z } = toLocalXZ(spec.lat, spec.lon)
-  group.position.set(x, 0, z)
-
-  // Pulsing ground ring (lies flat in XZ) - kept small, just a subtle halo.
-  const ringGeo = new THREE.RingGeometry(0.35, 0.55, 48)
-  ringGeo.rotateX(-Math.PI / 2)
-  const ringMat = new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity: 0.55,
-    side: THREE.DoubleSide, depthWrite: false,
-  })
-  const ring = new THREE.Mesh(ringGeo, ringMat)
-  ring.position.y = 0.05
-  group.add(ring)
-
-  // Category-shaped body - unvisited = category color, visited = green (VISITED_COLOR).
-  const model = models.get(spec.category)
-  const size = PIN_MODEL_SIZE[spec.category] ?? 1
-  if (model) {
-    const body = buildModelBody(THREE, model, color, spec.visited)
-    body.scale.multiplyScalar(size)
-    group.add(body)
-  } else {
-    const bodyGeo = buildPinGeometry(THREE, spec.category)
-    const bodyMat = new THREE.MeshPhongMaterial({
-      color, shininess: 80, transparent: true, opacity: 0.62,
-    })
-    const cone = new THREE.Mesh(bodyGeo, bodyMat)
-    cone.scale.setScalar(size)
-    cone.position.y = (PIN_HEIGHT / 2) * size
-    group.add(cone)
-  }
-
-  // Head group: empty anchor for the bob animation (sprite removed).
-  const head = new THREE.Group()
-  head.position.y = PIN_HEIGHT
-  group.add(head)
-
-  // orb is null but kept in the interface for type compat - nothing added to head.
-  const orb = null as unknown as T3.Sprite
-
-  return { group, ring, head, orb, phase: Math.random() * Math.PI * 2, scale: spec.scale ?? 1, color }
+  return { material, tinted }
 }
 
 // ─── Claim flags ─────────────────────────────────────────────────────────────
@@ -466,7 +483,7 @@ interface FoodObjects {
   dish: T3.Group
 }
 
-function buildFoodTable(THREE: typeof T3, spec: FoodTableSpec): FoodObjects {
+function buildFoodTable(THREE: typeof T3, merge: MergeGeometries, spec: FoodTableSpec): FoodObjects {
   const group = new THREE.Group()
   const { x, z } = toLocalXZ(spec.lat, spec.lon)
   group.position.set(x, 0, z)
@@ -511,9 +528,10 @@ function buildFoodTable(THREE: typeof T3, spec: FoodTableSpec): FoodObjects {
       if (m) { m.transparent = true; m.opacity = 0.55 }
     })
   }
-  group.add(dish)
+  const merged = mergeByMaterial(THREE, merge, dish)
+  group.add(merged)
 
-  return { group, dish }
+  return { group, dish: merged }
 }
 
 function disposeFoodTable(food: FoodObjects) {
@@ -828,27 +846,167 @@ export async function addPoiPinsLayer(
   dirLight.position.set(2, 5, 3)
   scene.add(dirLight)
 
-  const pinsMap = new Map<string, PinObjects>()
   const claimsMap = new Map<string, ClaimObjects>()
   const foodsMap = new Map<string, FoodObjects>()
   const loreMap = new Map<string, LoreObjects>()
   let loreAssets: LoreAssets | null = null
-  const models = buildProceduralPinModels(THREE)
-  let currentSpecs = initial
+  const models = buildProceduralPinModels(THREE, mergeGeometries)
+  const pins = new Map<string, PinEntry>()
+  const batches = new Map<string, PinBatch>()
+  const ringGeo = new THREE.RingGeometry(0.35, 0.55, 48)
+  ringGeo.rotateX(-Math.PI / 2)
+  // The rings pulse together in opacity, and each on its own beat in size.
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+  // The size of the pins at the last frame. The body matrices change only with it.
+  let bodyScale = -1
 
-  function rebuild(specs: PoiPinSpec[]) {
-    currentSpecs = specs
-    for (const { group } of pinsMap.values()) scene.remove(group)
-    pinsMap.clear()
-    for (const spec of specs) {
-      const pin = buildPin(THREE, spec, models)
-      scene.add(pin.group)
-      pinsMap.set(spec.id, pin)
+  // The parts of each category model, with their materials. A model that
+  // loads later replaces the primitive, so the key holds the model.
+  const parts = new Map<string, { key: string; geometry: T3.BufferGeometry; material: T3.Material; tinted: boolean; lift: number }[]>()
+  function partsFor(category: string) {
+    const model = models.get(category)
+    const key = `${category}:${model?.uuid ?? 'primitive'}`
+    const cached = parts.get(category)
+    if (cached?.[0]?.key.startsWith(key)) return cached
+    let list
+    if (model) {
+      list = model.children.map((child, i) => {
+        const mesh = child as T3.Mesh
+        return { key: `${key}:${i}`, geometry: mesh.geometry, ...pinPartMaterial(THREE, mesh), lift: 0 }
+      })
+    } else {
+      list = [{
+        key, geometry: buildPinGeometry(THREE, category), tinted: true, lift: PIN_HEIGHT / 2,
+        material: new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 80, transparent: true, opacity: 0.62 }),
+      }]
+    }
+    parts.set(category, list)
+    return list
+  }
+
+  function batchFor(key: string, geometry: T3.BufferGeometry, material: T3.Material, need: number, part: Omit<PinBatch, 'mesh' | 'xrayColor' | 'pins'>) {
+    const old = batches.get(key)
+    if (old && old.mesh.instanceMatrix.count >= need) return old
+    const capacity = Math.max(need, 16, (old?.mesh.instanceMatrix.count ?? 0) * 2)
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity)
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3)
+    // The pins spread over the island, so one bounding sphere would hold them all.
+    mesh.frustumCulled = false
+    mesh.count = 0
+    if (old) {
+      scene.remove(old.mesh)
+      old.mesh.dispose()
+    }
+    scene.add(mesh)
+    const batch: PinBatch = { mesh, xrayColor: new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3), pins: [], ...part }
+    batches.set(key, batch)
+    return batch
+  }
+
+  // Puts each pin into the batches of its parts and writes the colours.
+  // The matrices follow in the next frame.
+  function layout() {
+    const byCategory = new Map<string, PinEntry[]>()
+    for (const pin of pins.values()) {
+      const list = byCategory.get(pin.category) ?? []
+      list.push(pin)
+      byCategory.set(pin.category, list)
+    }
+    for (const batch of batches.values()) {
+      batch.pins = []
+      batch.mesh.count = 0
+    }
+    const color = new THREE.Color()
+    const fill = (batch: PinBatch, list: PinEntry[]) => {
+      batch.pins = list
+      batch.mesh.count = list.length
+      list.forEach((pin, i) => {
+        color.setHex(batch.tinted || batch.ring ? pin.color : pin.visited ? VISITED_WASH : 0xffffff)
+        batch.mesh.setColorAt(i, color)
+        color.setHex(pin.color)
+        batch.xrayColor.setXYZ(i, color.r, color.g, color.b)
+      })
+      batch.mesh.instanceColor!.needsUpdate = true
+      batch.xrayColor.needsUpdate = true
+    }
+    fill(batchFor('ring', ringGeo, ringMat, pins.size, { ring: true, tinted: true, lift: 0.05, size: 1 }), [...pins.values()])
+    for (const [category, list] of byCategory) {
+      const size = PIN_MODEL_SIZE[category] ?? 1
+      for (const part of partsFor(category)) {
+        fill(batchFor(part.key, part.geometry, part.material, list.length, { ring: false, tinted: part.tinted, lift: part.lift, size }), list)
+      }
+    }
+    bodyScale = -1
+  }
+
+  // Writes the matrix of each instance. A pin has no rotation, so the matrix
+  // is a uniform scale and a move.
+  function placeInstances(pinScale: number, t: number) {
+    const bodies = pinScale !== bodyScale
+    bodyScale = pinScale
+    for (const batch of batches.values()) {
+      if (batch.mesh.count === 0 || (!batch.ring && !bodies)) continue
+      const m = batch.mesh.instanceMatrix.array as Float32Array
+      batch.pins.forEach((pin, i) => {
+        const g = pinScale * pin.scale
+        const k = batch.ring ? 1 + Math.sin(t * 1.4 + pin.phase) * 0.12 : batch.size
+        const o = i * 16
+        m[o] = g * k; m[o + 1] = 0; m[o + 2] = 0; m[o + 3] = 0
+        m[o + 4] = 0; m[o + 5] = g * k; m[o + 6] = 0; m[o + 7] = 0
+        m[o + 8] = 0; m[o + 9] = 0; m[o + 10] = g * k; m[o + 11] = 0
+        m[o + 12] = pin.x; m[o + 13] = g * batch.lift * batch.size; m[o + 14] = pin.z; m[o + 15] = 1
+      })
+      batch.mesh.instanceMatrix.needsUpdate = true
     }
   }
 
+  // The page sends a new list after each camera move. The batches change
+  // only when a pin comes, goes, or changes.
+  function syncPins(specs: PoiPinSpec[]) {
+    let changed = false
+    const next = new Map(specs.map((spec) => [spec.id, spec]))
+    for (const [id, pin] of pins) {
+      const spec = next.get(id)
+      if (spec && pin.sig === pinSig(spec)) continue
+      pins.delete(id)
+      changed = true
+    }
+    for (const spec of next.values()) {
+      if (pins.has(spec.id)) continue
+      const { x, z } = toLocalXZ(spec.lat, spec.lon)
+      pins.set(spec.id, {
+        x, z, scale: spec.scale ?? 1, color: pinColor(spec), visited: spec.visited, category: spec.category,
+        phase: Math.random() * Math.PI * 2, sig: pinSig(spec),
+      })
+      changed = true
+    }
+    if (changed) layout()
+  }
+
+  // A batch of a model that a loaded model replaced stays empty, so it goes.
+  function dropBatches(keep: (key: string) => boolean) {
+    for (const [key, batch] of batches) {
+      if (keep(key)) continue
+      scene.remove(batch.mesh)
+      batch.mesh.dispose()
+      if (batch.mesh.material !== ringMat) (batch.mesh.material as T3.Material).dispose()
+      batches.delete(key)
+    }
+  }
+
+  function disposeGroup(group: T3.Object3D) {
+    group.traverse((o) => {
+      const mesh = o as T3.Mesh
+      mesh.geometry?.dispose()
+      ;(mesh.material as T3.Material | undefined)?.dispose()
+    })
+  }
+
   function rebuildClaims(specs: ClaimFlagSpec[]) {
-    for (const { group } of claimsMap.values()) scene.remove(group)
+    for (const { group } of claimsMap.values()) {
+      scene.remove(group)
+      disposeGroup(group)
+    }
     claimsMap.clear()
     for (const spec of specs) {
       const claim = buildClaim(THREE, spec)
@@ -864,7 +1022,7 @@ export async function addPoiPinsLayer(
     }
     foodsMap.clear()
     for (const spec of specs) {
-      const food = buildFoodTable(THREE, spec)
+      const food = buildFoodTable(THREE, mergeGeometries, spec)
       scene.add(food.group)
       foodsMap.set(spec.id, food)
     }
@@ -885,11 +1043,12 @@ export async function addPoiPinsLayer(
   }
 
   // Pins show their primitive at once, then swap to the downloaded model once it loads.
-  rebuild(initial)
-  void loadPinModels(THREE).then((loaded) => {
+  syncPins(initial)
+  void loadPinModels(THREE, mergeGeometries).then((loaded) => {
     if (loaded.size === 0) return
     for (const [category, model] of loaded) models.set(category, model)
-    rebuild(currentSpecs)
+    dropBatches((key) => key === 'ring' || !loaded.has(key.split(':')[0]))
+    layout()
     map.triggerRepaint()
   })
 
@@ -910,6 +1069,10 @@ export async function addPoiPinsLayer(
     }
     return mat
   }
+  // The pin batches take the pin colour from the instance colour.
+  const xrayInstanced = new THREE.MeshBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, depthFunc: THREE.GreaterDepth,
+  })
 
   function renderHidden(r: T3.WebGLRenderer) {
     const swapped: [T3.Mesh, T3.Material | T3.Material[]][] = []
@@ -926,12 +1089,24 @@ export async function addPoiPinsLayer(
       swapped.push([mesh, mesh.material])
       mesh.material = mat
     })
-    for (const pin of pinsMap.values()) swap(pin.group, xrayMaterial(pin.color))
+    const colors: [PinBatch, T3.InstancedBufferAttribute | null][] = []
+    for (const batch of batches.values()) {
+      if (batch.ring) {
+        batch.mesh.visible = false
+        hidden.push(batch.mesh)
+        continue
+      }
+      swapped.push([batch.mesh, batch.mesh.material])
+      colors.push([batch, batch.mesh.instanceColor])
+      batch.mesh.material = xrayInstanced
+      batch.mesh.instanceColor = batch.xrayColor
+    }
     for (const claim of claimsMap.values()) swap(claim.group, xrayMaterial(claim.color))
     for (const food of foodsMap.values()) swap(food.group, xrayMaterial(ochre))
     for (const lore of loreMap.values()) swap(lore.group, xrayMaterial(ochre))
     r.render(scene, camera)
     for (const [mesh, mat] of swapped) mesh.material = mat
+    for (const [batch, color] of colors) batch.mesh.instanceColor = color
     for (const o of hidden) o.visible = true
   }
 
@@ -946,7 +1121,7 @@ export async function addPoiPinsLayer(
       renderer.autoClear = false
     },
     render(_gl, options) {
-      if (!renderer || (pinsMap.size === 0 && claimsMap.size === 0 && foodsMap.size === 0 && loreMap.size === 0)) return
+      if (!renderer || (pins.size === 0 && claimsMap.size === 0 && foodsMap.size === 0 && loreMap.size === 0)) return
 
       const t = performance.now() / 1000
       lightScene(ambient, dirLight, 1.0, 1.8)
@@ -958,16 +1133,10 @@ export async function addPoiPinsLayer(
         ambient.color.lerp(FLOODLIGHT_COLOR, night)
       }
 
-      // Bob the whole head (cap + orb) + pulse the ground ring.
-      for (const { head, ring, phase } of pinsMap.values()) {
-        head.position.y = PIN_HEIGHT + Math.sin(t * 0.7 + phase) * 0.08
-        ;(ring.material as T3.MeshBasicMaterial).opacity = 0.3 + Math.abs(Math.sin(t * 1.4 + phase)) * 0.25
-        ring.scale.setScalar(1 + Math.sin(t * 1.4 + phase) * 0.12)
-      }
-
       // Constant screen size (same formula as companion characters)
       const pinScale = unitsToMetres(map.getZoom())
-      for (const { group, scale } of pinsMap.values()) group.scale.setScalar(pinScale * scale)
+      ringMat.opacity = 0.3 + Math.abs(Math.sin(t * 1.4)) * 0.25
+      placeInstances(pinScale, t)
       for (const claim of claimsMap.values()) {
         claim.group.scale.setScalar(pinScale)
         waveCloth(claim, t)
@@ -1001,6 +1170,10 @@ export async function addPoiPinsLayer(
       loreAssets = null
       for (const mat of xrayMaterials.values()) mat.dispose()
       xrayMaterials.clear()
+      xrayInstanced.dispose()
+      dropBatches(() => false)
+      ringMat.dispose()
+      pins.clear()
       renderer?.dispose()
       renderer = null
     },
@@ -1013,7 +1186,7 @@ export async function addPoiPinsLayer(
     remove() {
       try { if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID) } catch { /* map torn down */ }
     },
-    updatePins(specs) { rebuild(specs); map.triggerRepaint() },
+    updatePins(specs) { syncPins(specs); map.triggerRepaint() },
     updateClaims(specs) { rebuildClaims(specs); map.triggerRepaint() },
     updateFoods(specs) { rebuildFoods(specs); map.triggerRepaint() },
     updateLore(specs) { rebuildLore(specs); map.triggerRepaint() },
