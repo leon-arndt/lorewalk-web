@@ -158,6 +158,19 @@ Each of these changes with the day, so a street that the player knows still hold
 3. **The egg becomes ready** once it reaches its step requirement.
 4. **A toast appears** on any tab. A tap on the toast opens the Creatures tab. The player taps the egg there to hatch it.
 
+### Hatch animation, added 2026-12-19
+A tap on "Tap to hatch!" does not show the creature at once. `HatchRewardScreen.tsx` first plays a short scene.
+
+- **Egg**: the egg pops in, wobbles three times, and each wobble is bigger than the last. Three cracks open in turn, each with a click and a short vibration. Then the egg squashes and breaks: a flash, a ring, and pieces of shell.
+- **Length**: the scene takes 1.5 seconds for a common creature, 2.3 seconds for a rare one, and 3 seconds for an epic one. A tap on the screen breaks the egg at once.
+- **Rare**: gold rays turn behind the egg and the card, stars twinkle, stars and confetti burst out, and a gold "Rare find!" stamp lands on the card. The card gets a gold frame.
+- **Epic**: red and gold rays turn in opposite directions, the screen shakes, the flash comes twice, and a second wave of confetti follows. The stamp says "Epic find!" in red.
+- **Shiny**: a shiny creature of any rarity also gets the stars.
+- **Rarity**: the creature's own rarity sets the scene, not the egg tier.
+- **Save**: the save waits until the egg breaks, so the collection behind the scene does not show the creature early. If the player leaves during the scene, the egg stays ready.
+- **Reduced motion**: when the phone asks for reduced motion, the screen opens on the card and plays no scene.
+- **Sound**: the reveal reuses the two level-up chimes. The sound bank has no hatch event yet.
+
 ### Egg slots
 - The player starts with **3 egg slots**. All slots incubate at the same time.
 - Each check-in awards one egg, as long as a slot is free.

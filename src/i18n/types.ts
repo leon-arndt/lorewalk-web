@@ -256,6 +256,12 @@ export interface Translations {
   creature_max_level: string
   creature_from_starter_egg: string
   creature_hatched_from: string
+  hatch_tap_skip: string
+  hatch_stamp: string
+  hatch_shiny: string
+  hatch_continue: string
+  hatch_rarity_rare: string
+  hatch_rarity_epic: string
   creature_found_at: string
   creature_drag_food: string
   creature_about_hornbill: string

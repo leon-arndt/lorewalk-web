@@ -1,5 +1,7 @@
 ## WIP
 
+- **hatch animation**: the egg wobbles, cracks, and breaks before the creature shows, with more for a rare or an epic creature. `HatchRewardScreen.tsx` and `HatchEffects.tsx` hold it, GameDesign.md's "Hatch animation" section has the rules, and `e2e/hatch.spec.ts` passes. Nobody has seen it on a phone yet. Check the frame rate of the turning rays on a slow phone. The 7 translations come from the model. A real hatch sound in the sound bank is still open.
+
 - **notifications**: the code is on the branch `claude/awesome-cerf-ehd5g1` since 2026-12-18, and `e2e/notifications.spec.ts` passes. The "Notifications" section of CLAUDE.md explains it. The player allows notifications in Settings. The device shows a notice when creatures come home from a trip, and a daily nudge at 18:00.
   - Remaining steps:
     1. Build the APK. Allow notifications, send a squad, close the app, and wait for the notice. Then restart the phone with a trip on the way.

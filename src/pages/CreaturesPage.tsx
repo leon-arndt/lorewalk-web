@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { useProfile } from '@/contexts/ProfileContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { useReward } from '@/contexts/RewardContext'
-import { creatureCap, creatureName, isEggReady, STARTER_EGG_ID } from '@/lib/profile'
+import { creatureCap, creatureName, hatchEgg, isEggReady, STARTER_EGG_ID } from '@/lib/profile'
 import { getFoodDef } from '@/data/foods'
 import { EggPreview } from '@/components/UI/EggPreview'
 import { HatchRewardScreen } from '@/components/UI/HatchRewardScreen'
@@ -202,7 +202,10 @@ export function CreaturesPage() {
   const { eggs, hatchedCreatures, maxEggSlots } = profile
   const cap = creatureCap(profile.level, profile.bonusCreatureSlots)
   const full = hatchedCreatures.length >= cap
-  const [rewardCreature, setRewardCreature] = useState<HatchedCreature | null>(null)
+  // The egg on the hatch screen and the creature inside it. The save waits until the shell breaks,
+  // so the collection behind the screen does not give the creature away.
+  const [hatching, setHatching] = useState<{ egg: Egg; creature: HatchedCreature } | null>(null)
+  const rewardCreature = hatching?.creature ?? null
   // Keep the id, not a copy: the open sheet must show the creature's XP after a feed.
   // The feed tip on the map opens the creature that it names.
   const location = useLocation()
@@ -232,8 +235,9 @@ export function CreaturesPage() {
       showToast(t('creatures_storage_full'))
       return
     }
-    const creature = hatchReadyEgg(eggId)
-    if (creature) setRewardCreature(creature)
+    const egg = eggs.find((e) => e.id === eggId)
+    if (!egg || !isEggReady(egg)) return
+    setHatching({ egg, creature: hatchEgg(egg) })
   }
 
   const emptySlots = Math.max(0, maxEggSlots - eggs.length)
@@ -376,14 +380,16 @@ export function CreaturesPage() {
         onCancel={() => setReleaseTarget(null)}
       />
 
-      {rewardCreature && (
+      {hatching && rewardCreature && (
         <HatchRewardScreen
           creature={rewardCreature}
+          eggTier={hatching.egg.tier}
+          onBreak={() => hatchReadyEgg(hatching.egg.id, hatching.creature)}
           onRename={(nickname) => {
             renameCreature(rewardCreature.id, nickname)
-            setRewardCreature({ ...rewardCreature, nickname: nickname || undefined })
+            setHatching({ ...hatching, creature: { ...rewardCreature, nickname: nickname || undefined } })
           }}
-          onDismiss={() => setRewardCreature(null)}
+          onDismiss={() => setHatching(null)}
         />
       )}
     </div>

@@ -49,7 +49,7 @@ interface ProfileContextValue {
   applyTodaySteps: (dateKey: string, stepsToday: number, pastDays?: DaySteps[]) => void
   setDisplayName: (name: string) => void
   updateAppearance: (patch: Partial<PlayerAppearance>) => void
-  hatchReadyEgg: (eggId: string) => HatchedCreature | null
+  hatchReadyEgg: (eggId: string, made?: HatchedCreature) => HatchedCreature | null
   renameCreature: (creatureId: string, nickname: string) => void
   justReady: Egg[]
   clearJustReady: () => void
@@ -583,13 +583,14 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Hatch a single ready egg, triggered by the player tapping it in the Creatures tab.
-  function hatchReadyEgg(eggId: string): HatchedCreature | null {
+  // `made` is a creature that the hatch screen drew in advance, so the save keeps the one it showed.
+  function hatchReadyEgg(eggId: string, made?: HatchedCreature): HatchedCreature | null {
     const egg = profile.eggs.find((e) => e.id === eggId)
     if (!egg || !isEggReady(egg)) return null
     const cap = creatureCap(profile.level, profile.bonusCreatureSlots)
     if (profile.hatchedCreatures.length >= cap) return null
 
-    const creature = hatchEgg(egg)
+    const creature = made ?? hatchEgg(egg)
     const updated: PlayerProfile = {
       ...profile,
       eggs: profile.eggs.filter((e) => e.id !== eggId),
