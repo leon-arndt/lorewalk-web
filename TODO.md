@@ -1,5 +1,11 @@
 ## WIP
 
+- **map speed**: the code is on the branch `claude/funny-ride-9o6ypz` since 2026-12-19, and the e2e tests pass. The POI pins draw as instances, and the parts of a model merge by material. The "Pin batches" entry in the "Map" section of CLAUDE.md explains it. In a slowed browser, the pin layer went from about 395 draw calls in each frame to about 70, and from 24 ms to about 6 ms of CPU time in each frame.
+  - Remaining steps:
+    1. Install the APK on the Pixel 9a. Pan the map and walk. Compare the lag with the build before it.
+    2. If the map still lags, measure the GPU. The 8 blurred HUD controls draw their blur again on each map frame (`hudTag`, `vellum()`). A pitch of 60 instead of 70 also draws fewer far tiles and buildings. Both are design choices, so ask before you change them.
+  - Still open: the companions draw about 18 meshes for each creature, because each part moves. The 5 three.js layers each have their own renderer, and each one resets the GL state in each frame.
+
 - **notifications**: the code is on the branch `claude/awesome-cerf-ehd5g1` since 2026-12-18, and `e2e/notifications.spec.ts` passes. The "Notifications" section of CLAUDE.md explains it. The player allows notifications in Settings. The device shows a notice when creatures come home from a trip, and a daily nudge at 18:00.
   - Remaining steps:
     1. Build the APK. Allow notifications, send a squad, close the app, and wait for the notice. Then restart the phone with a trip on the way.
