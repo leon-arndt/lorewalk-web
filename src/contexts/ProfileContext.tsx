@@ -457,6 +457,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       newHistory,
       level,
       streakDays,
+      profile.dailySteps,
     )
 
     // Award a new egg from this POI if a slot is available
@@ -534,7 +535,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const streakDays = profile.streakDays + n
     const newMilestone = streakChestMilestoneFor(streakDays)
     const gotStreakChest = newMilestone > profile.streakChestMilestone
-    const achievements = checkAchievements(profile.achievements, profile.visitHistory, profile.level, streakDays)
+    const achievements = checkAchievements(profile.achievements, profile.visitHistory, profile.level, streakDays, profile.dailySteps)
     persist({
       ...profile,
       streakDays,
@@ -571,7 +572,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     const eggs = advanceEggs(profile.eggs, gained)
     const newlyReady = eggs.filter((egg, i) => isEggReady(egg) && !isEggReady(profile.eggs[i]))
-    persist(withStepGoalMonths({ ...profile, eggs, dailySteps }))
+    const achievements = checkAchievements(profile.achievements, profile.visitHistory, profile.level, profile.streakDays, dailySteps)
+    persist(withStepGoalMonths({ ...profile, eggs, dailySteps, achievements }))
     if (delta > 0) saveAppliedSteps(dateKey, stepsToday)
     if (newlyReady.length > 0) setJustReady(newlyReady)
   }

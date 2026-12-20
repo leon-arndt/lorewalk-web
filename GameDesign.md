@@ -443,6 +443,11 @@ A check-in unlocks an achievement as soon as its condition holds. The current se
 | streak_7 | Week Warrior | 7-day streak |
 | level_5 | Rising Explorer | Reach level 5 |
 | level_10 | Seasoned Explorer | Reach level 10 |
+| steps_day | Ten Thousand | 10,000 steps in one day |
+| steps_week | Steady Stride | 10,000 steps a day, 7 days in a row |
+| steps_month | Month of Miles | 100,000 steps in one calendar month |
+
+The three step achievements, added 2026-12-20, are free for every player. The app checks them each time it applies new steps, not only at a check-in. They are badges in the app, with no physical item, so they do not change the decision of the "Step Tokens" section: the physical token stays the only step reward of Premium, and the 100,000 steps of the month badge are half the Monthly Step Goal. A save from an older build gets each new achievement when it loads, and it keeps its unlock dates.
 
 ### Visit history
 Each check-in appends a `VisitRecord`: `poiId`, `poiName`, `category`, the `visitedAt` ISO timestamp, and `xpEarned`. The profile page shows these records as a feed in date order.

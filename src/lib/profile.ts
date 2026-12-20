@@ -128,10 +128,44 @@ export const ACHIEVEMENT_DEFS: Omit<Achievement, 'unlockedAt'>[] = [
   { id: 'streak_7',         name: 'Week Warrior',        icon: '⚡', description: 'Check in 7 days in a row' },
   { id: 'level_5',          name: 'Rising Explorer',     icon: '⭐', description: 'Reach level 5' },
   { id: 'level_10',         name: 'Seasoned Explorer',   icon: '🌟', description: 'Reach level 10' },
+  { id: 'steps_day',        name: 'Ten Thousand',        icon: '👟', description: 'Walk 10,000 steps in one day' },
+  { id: 'steps_week',       name: 'Steady Stride',       icon: '🥾', description: 'Walk 10,000 steps a day, 7 days in a row' },
+  { id: 'steps_month',      name: 'Month of Miles',      icon: '🗓️', description: 'Walk 100,000 steps in one month' },
 ]
 
 export function buildInitialAchievements(): Achievement[] {
   return ACHIEVEMENT_DEFS.map((def) => ({ ...def, unlockedAt: null }))
+}
+
+// A save keeps the list of achievements that existed when it was made. This
+// adds each new one, and keeps the unlock dates of the old ones.
+function withAllAchievements(saved: Achievement[]): Achievement[] {
+  const byId = new Map(saved.map((a) => [a.id, a]))
+  const known = ACHIEVEMENT_DEFS.map((def) => ({ ...def, unlockedAt: byId.get(def.id)?.unlockedAt ?? null }))
+  return [...known, ...saved.filter((a) => !ACHIEVEMENT_DEFS.some((def) => def.id === a.id))]
+}
+
+const STEP_BADGE_MONTH = 100_000
+
+// The longest run of days in a row with the daily step goal.
+function longestGoalRun(dailySteps: Record<string, number>): number {
+  const days = Object.keys(dailySteps).filter((d) => dailySteps[d] >= DAILY_STEP_GOAL).sort()
+  let best = 0
+  let run = 0
+  let prev = 0
+  for (const d of days) {
+    const t = Date.parse(`${d}T00:00:00Z`)
+    run = t - prev === 86_400_000 ? run + 1 : 1
+    prev = t
+    best = Math.max(best, run)
+  }
+  return best
+}
+
+function bestMonthSteps(dailySteps: Record<string, number>): number {
+  const months = new Map<string, number>()
+  for (const [d, steps] of Object.entries(dailySteps)) months.set(d.slice(0, 7), (months.get(d.slice(0, 7)) ?? 0) + steps)
+  return Math.max(0, ...months.values())
 }
 
 export interface FriendAchievement extends Omit<Achievement, 'unlockedAt'> {
@@ -150,6 +184,7 @@ export function checkAchievements(
   history: VisitRecord[],
   level: number,
   streak: number,
+  dailySteps: Record<string, number>,
 ): Achievement[] {
   const total = history.length
   const byCategory = (cat: string) => history.filter((v) => v.poiCategory === cat).length
@@ -169,6 +204,9 @@ export function checkAchievements(
     streak_7:        streak >= 7,
     level_5:         level >= 5,
     level_10:        level >= 10,
+    steps_day:       Object.values(dailySteps).some((n) => n >= DAILY_STEP_GOAL),
+    steps_week:      longestGoalRun(dailySteps) >= 7,
+    steps_month:     bestMonthSteps(dailySteps) >= STEP_BADGE_MONTH,
   }
 
   const now = new Date().toISOString()
@@ -766,7 +804,7 @@ function normalizeFields(saved: any): PlayerProfile {
     // Every list field gets a default. A profile without one, from an older
     // build or a broken save, crashed the app at the start with a blank screen.
     visitHistory: Array.isArray(parsed.visitHistory) ? parsed.visitHistory : [],
-    achievements: Array.isArray(parsed.achievements) ? parsed.achievements : buildInitialAchievements(),
+    achievements: withAllAchievements(Array.isArray(parsed.achievements) ? parsed.achievements : []),
     eggs,
     hatchedCreatures,
     foodInventory: parsed.foodInventory ?? [],

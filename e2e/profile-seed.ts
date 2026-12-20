@@ -5,6 +5,7 @@ const ACHIEVEMENT_IDS = [
   'first_step', 'explorer', 'history_buff', 'wanderer', 'legend', 'complete',
   'nature_lover', 'heritage_hunter', 'devout', 'museum_goer',
   'streak_3', 'streak_7', 'level_5', 'level_10',
+  'steps_day', 'steps_week', 'steps_month',
 ]
 const ACHIEVEMENTS = ACHIEVEMENT_IDS.map((id) => ({ id, name: id, description: '', icon: '⭐', unlockedAt: null }))
 
