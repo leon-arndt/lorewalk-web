@@ -237,16 +237,15 @@ export interface PlayerProfile {
   daily: DailyState
   trailBonusWeek: string | null   // the week whose trail bonus the player already got
   stepGoalMonths: string[]   // each 'YYYY-MM' in which the player walked the Monthly Step Goal with Premium, see lib/stepTokens.ts
-  stepTokens: StepToken[]    // the physical tokens the player collected
+  stepTokens: StepToken[]    // a pickup code for each goal month that the player claimed
 }
 
-// A physical token for a count of goal months. claimStepToken() in
-// ProfileContext is the only write.
+// The physical token of one goal month. claimStepToken() in ProfileContext is
+// the only write. The pickup code is the claim: staff scan it at the Community Walk.
 export interface StepToken {
-  milestone: number    // the count of goal months: 1, 3, 6, 12, then every 6
-  monthKey: string     // 'YYYY-MM' of the claim: a player collects one token each month
+  monthKey: string     // 'YYYY-MM' of the goal month: its design and its pickup window
   claimedAt: string
-  claimCode?: string   // pickup code from the claim_step_token RPC; absent on a dev offline claim
+  claimCode?: string   // pickup code from the claim_monthly_token RPC; absent on a dev offline claim
 }
 
 export interface PlayerAppearance {
@@ -421,7 +420,7 @@ export interface RewardConfig {
   subtitle?: string
   story?: string          // a short text under the subtitle, such as the story on a lore card
   items: RewardItem[]
-  stepToken?: number      // when set, renders StepTokenSvg instead of the emoji header
+  stepToken?: string      // a goal month: renders its token instead of the emoji header
 }
 
 // A landmark the player holds (claimed by finishing an expedition there). Held

@@ -326,39 +326,46 @@ The Geocaching tier is digital only, so its price covers no physical fulfillment
 
 The exact price waits on a real supplier quote. CLAUDE.md's "Monetisation costs" section holds the landed-cost numbers that any price point has to clear. A coin costs about SGD 13.50 at 30 pieces and about SGD 1.70 at 500 pieces, per the supplier pages of 2026-11.
 
-### Step Tokens (the flagship Premium perk), decided 2026-11-28
+### Step Tokens (the flagship Premium perk), monthly since 2026-12-20
 
 Lorewalk rewards a walk at any place. A player in Bedok who walks to work must earn the same reward as a player who goes to a landmark. The reward therefore counts steps, not places.
 
 - **Monthly Step Goal.** A player who walks 200,000 steps in a calendar month reaches the goal. That is about 6,500 steps each day. `MONTHLY_STEP_GOAL` in `src/lib/stepTokens.ts` holds the number.
 - **Goal month.** A month counts only if the player has Premium in that month. A free player sees the same progress bar, and the month counts when the player subscribes before the month closes.
-- **Step Token.** A count of goal months earns a **real metal token**: 1, 3, 6, and 12 months, then every 6 months. A player gets four tokens in the first year and never waits more than 6 months.
-- **One token each month, in order.** The hand-over is the monthly Community Walk.
+- **One token for each goal month.** Each goal month earns a **real metal token** with the design of that month. The January token is different from the February token, so a player collects a set over the year.
+- **Pickup in the next 3 months.** A month's steps are final only when the month ends. The player takes the pickup code of a goal month from the first day of the next month, and picks the token up at a Community Walk in one of the 3 months after the goal month. A player who walks the goal in January can pick the January token up at the walk in February, March, or April. After that the token is gone. The window caps the spare stock of each design at 3 months.
+- **Missed walks.** A player who misses a walk keeps every token that is still in its window, and can pick up two or three at one walk.
+- **No Premium needed at the pickup.** The goal month already needed Premium. A player who stops Premium keeps the tokens of the months that they paid for.
 - **A coin, not a medal.** The item is a die-cast challenge coin with two sides and no ribbon. A walk is not a race, and a ribbon medal is too much for it. The app says "token", because "coins" is the name of the soft currency.
 
 Why the goal is a month, and why only Premium months count:
 
-- **Income.** A token costs real money. If free months counted, a player could walk for a year and subscribe for one month to collect. A goal month with Premium means that each token has paid months behind it.
-- **A moment.** A sum of steps over a lifetime grows without effort. A goal for each month gives the player something to reach, and it lines up with the monthly bill and the monthly event.
-- **Faked steps.** The phone reports the steps, and the server cannot check them. The server can check the calendar and the entitlement. A player who fakes steps still needs as many paid months as a player who walks, and still comes to the event in person. Faked steps are then a fairness problem, not a cost.
+- **Income.** A token costs real money. If free months counted, a player could walk for a year and subscribe for one month to collect. A goal month with Premium means that each token has a paid month behind it.
+- **A moment.** A goal for each month gives the player something to reach, and it lines up with the monthly bill and the monthly event.
+- **Faked steps.** The phone reports the steps, and the server cannot check them. The server can check the calendar and the entitlement. A player who fakes steps still needs a paid month for each token, and still comes to the event in person. Faked steps are then a fairness problem, not a cost.
 
 The cost of the goal: a month with 190,000 steps counts as nothing. The player sees the bar and knows the number, so the rule is clear.
+
+The cost of the design: a player can get 12 tokens in a year, not 4 as with the ladder of 2026-11-28. Each month needs its own production run, with its own dies. CLAUDE.md "Monetisation costs" holds the numbers.
 
 The app side:
 
 - `profile.stepGoalMonths` holds each goal month as `YYYY-MM`. `withStepGoalMonths()` adds a month. It runs when the steps change, when Premium starts, and when the app loads a save.
 - A month can still count in the first 7 days of the next month. The phone gives the steps of the last 7 days, so a goal that the player reached on the last day is not lost.
-- `StepTokensSection.tsx` shows the steps of the month, the count of goal months, the next five tokens, and the claim on the profile page. `StepTokenSvg.tsx` draws a token.
-- The server keeps its own list of goal months. The `record_step_goal` RPC adds an open month for a player with an active entitlement. The `claim_step_token` RPC checks the entitlement, that list, the order, and the limit of one token each month, then returns a pickup code. The detail sheet of a collected token shows the code as a QR code, with the `qrcode` package that the friend invite already uses.
+- `profile.stepTokens` holds a pickup code for each goal month that the player claimed. `tokenState()` in `stepTokens.ts` gives the state of a goal month: earning while the month runs, ready or claimed in the 3 months after it, and missed after that.
+- `StepTokensSection.tsx` shows the steps of the month, a row for each token that is ready, and the tokens of the last 6 months on the profile page. The detail sheet of a claimed token shows the pickup code as a QR code, with the `qrcode` package that the friend invite already uses.
+- **Designs**: `StepTokenSvg.tsx` draws the token of a month. A month in `TOKEN_ART_MONTHS` (`src/data/stepTokenDesigns.ts`) shows the picture at `public/tokens/<YYYY-MM>.png`. Any other month shows a drawn placeholder with the month and the year. Add the picture of each design before its month starts.
+- The server keeps its own list of goal months. The `record_step_goal` RPC adds an open month for a player with an active entitlement. The `claim_monthly_token` RPC checks that list and the window of 3 months, then returns a pickup code. Staff scan the code with `redeem_monthly_token`, and the answer names the month, so staff hand over the right design. `supabase/migrations/20261220000000_monthly_step_tokens.sql` holds both functions.
 - A goal month that the player reached without a connection does not reach the server after the month closes. The app then shows a token that the server refuses.
 
-Still open: the supplier. `monthly-physical-reward.md` holds the design brief. No staff tool calls `redeem_step_token` yet. The app shows no reward screen at the moment a month reaches the goal.
+Still open: the supplier and the 12 designs. `monthly-physical-reward.md` holds the design brief. No staff tool calls `redeem_monthly_token` yet. The app shows no reward screen at the moment a month reaches the goal.
 
 ### Designs that came before, 2026-11-28
 
-Three designs came before the Step Tokens. They are here so that nobody builds them again without a reason.
+Four designs came before the monthly Step Tokens. They are here so that nobody builds them again without a reason.
 
-- **A new medal each month**, each with a Singapore dish and a festival. It needed 12 production runs each year, and festivals such as Hari Raya move to a different month.
+- **A token for a count of goal months**, from 2026-11-28 to 2026-12-20: a token at 1, 3, 6, and 12 goal months, then every 6 months, with one design for every player. It cost 4 tokens in the first year and one production run. The owner chose a token for each month instead, with its own design, so that every goal month has its own reward. The `step_token_claims` table and the `claim_step_token` and `redeem_step_token` functions are still in the Supabase project. Nothing calls them.
+- **A new medal each month**, each with a Singapore dish and a festival. It needed 12 production runs each year, and festivals such as Hari Raya move to a different month. The monthly Step Token brings back the 12 runs. A design can still avoid a festival with a moving date.
 - **A medal for a count of finished trails of the week.** A trail is in one area of Singapore, so a player far from that area got nothing for a week of walks.
 - **A medal for a sum of steps over a lifetime.** It gave no goal to reach and no reason to stay subscribed between two medals.
 
@@ -370,7 +377,7 @@ Lorewalk does **not** mail tokens. A player picks a Step Token up in person at t
 
 1. **Community 5k walk.** The walk is open to anyone and is not gated behind Premium. The walk itself draws the community. The token is the Premium hook.
 2. **Free drinks** afterwards.
-3. **Token pickup.** A Premium player who collected a Step Token in the app shows its QR code and takes the token on the spot. **parkrun** uses the same model: the app tracks the achievement, and the player claims the physical reward face to face at a recurring meetup, not by mail.
+3. **Token pickup.** A player shows the QR code of each token that is in its pickup window. Staff scan it, and the scan names the month, so the player takes the token with the design of that month. **parkrun** uses the same model: the app tracks the achievement, and the player claims the physical reward face to face at a recurring meetup, not by mail.
 
 In-person pickup removes shipping and customs completely. There is no address to collect, no courier, and no international fulfillment. It trades all of that for **event ops**: a monthly Meetup listing, a venue and a walk route, and a drinks budget in Singapore. Token ordering is **still unbuilt** and needs a chosen supplier before it can go live.
 

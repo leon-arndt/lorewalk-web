@@ -1,8 +1,8 @@
 import type { StepToken } from '@/types'
 
 // The Monthly Step Goal and the Step Tokens. A month in which a Premium player
-// walks the goal is a goal month. A count of goal months earns a physical
-// token. See GameDesign.md "Step Tokens".
+// walks the goal is a goal month, and each goal month earns a physical token
+// with the design of that month. See GameDesign.md "Step Tokens".
 export const MONTHLY_STEP_GOAL = 200_000
 
 // 'YYYY-MM' of the device clock.
@@ -47,38 +47,42 @@ export function withStepGoalMonths<T extends GoalState>(profile: T, now = Date.n
   return reached.length > 0 ? { ...profile, stepGoalMonths: [...profile.stepGoalMonths, ...reached] } : profile
 }
 
-// A token comes at 1, 3, 6, and 12 goal months, then every 6 months.
-export function nextStepTokenMilestone(after: number): number {
-  if (after < 1) return 1
-  if (after < 3) return 3
-  if (after < 6) return 6
-  if (after < 12) return 12
-  return after - (after % 6) + 6
+// Each goal month earns the token of that month, with its own design. The
+// hand-over is the Community Walk: a player collects the token at a walk in one
+// of the next 3 months. claim_monthly_token on the server uses the same window.
+export const TOKEN_HOLD_MONTHS = 3
+
+// The month `n` months after `monthKey`, as 'YYYY-MM'.
+export function addMonths(monthKey: string, n: number): string {
+  const [y, m] = monthKey.split('-').map(Number)
+  const d = new Date(y, m - 1 + n, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-function highestToken(tokens: StepToken[]): number {
-  return tokens.reduce((max, t) => Math.max(max, t.milestone), 0)
+export type TokenState = 'earning' | 'ready' | 'claimed' | 'missed'
+
+// Where the token of a goal month stands. It is 'earning' while its month runs,
+// 'ready' or 'claimed' in the 3 months after it, and 'missed' after that if the
+// player never took the pickup code. A claimed code stays with the player.
+export function tokenState(goalMonth: string, tokens: StepToken[], now = Date.now()): TokenState {
+  if (tokens.some((t) => t.monthKey === goalMonth)) return 'claimed'
+  const current = currentMonthKey(now)
+  if (goalMonth >= current) return 'earning'
+  return current <= addMonths(goalMonth, TOKEN_HOLD_MONTHS) ? 'ready' : 'missed'
 }
 
-// The next token of the player, if the goal months reach it. A player collects
-// in order, so a token is never skipped.
-export function pendingStepToken(goalMonths: number, tokens: StepToken[]): number | null {
-  const next = nextStepTokenMilestone(highestToken(tokens))
-  return goalMonths >= next ? next : null
+// The goal months whose token the player can claim now, oldest first.
+export function claimableTokens(goalMonths: string[], tokens: StepToken[], now = Date.now()): string[] {
+  return goalMonths.filter((m) => tokenState(m, tokens, now) === 'ready').sort()
 }
 
-// The hand-over is the monthly Community Walk, so a player collects one token each month.
-export function collectedStepTokenThisMonth(tokens: StepToken[], monthKey = currentMonthKey()): boolean {
-  return tokens.some((t) => t.monthKey === monthKey)
+// The last month in which a player can pick up the token of `goalMonth`.
+export function lastPickupMonth(goalMonth: string): string {
+  return addMonths(goalMonth, TOKEN_HOLD_MONTHS)
 }
 
-// The five tokens that the profile page shows: the ladder moves on after the 12-month token.
-export function stepTokenLadder(tokens: StepToken[]): number[] {
-  const ladder = [1, 3, 6, 12, 18]
-  const highest = highestToken(tokens)
-  while (highest >= ladder[3]) {
-    ladder.push(ladder[4] + 6)
-    ladder.shift()
-  }
-  return ladder
+// "January 2027" in the language of the player.
+export function monthName(monthKey: string, locale: string): string {
+  const [y, m] = monthKey.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
 }

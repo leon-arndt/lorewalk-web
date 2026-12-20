@@ -385,10 +385,11 @@ export interface Translations {
   step_token_desc: string
   step_token_collect: string
   step_token_premium: string
-  step_token_wait: string
   step_token_status_collected: string
   step_token_status_ready: string
   step_token_status_locked: string
+  step_token_status_missed: string
+  step_token_pickup_by: string
   step_token_pickup: string
   step_token_collected_title: string
   step_token_collected_subtitle: string

@@ -386,7 +386,7 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
         <div style={{ position: 'relative', lineHeight: 1, animation: 'rewardBounce 0.6s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
           <div className="reward-float">
             {stepToken
-              ? <StepTokenSvg milestone={stepToken} size={120} />
+              ? <StepTokenSvg monthKey={stepToken} size={120} />
               : <EmojiSprite id={spriteId ?? HEADER_SPRITES[emoji] ?? emoji} emoji={emoji} size={80} />
             }
           </div>

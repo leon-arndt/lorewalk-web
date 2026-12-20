@@ -848,7 +848,9 @@ function normalizeFields(saved: any): PlayerProfile {
     },
     trailBonusWeek: parsed.trailBonusWeek ?? null,
     stepGoalMonths: parsed.stepGoalMonths ?? [],
-    stepTokens: parsed.stepTokens ?? [],
+    // A token from before 2026-12-20 counted goal months and carries a milestone.
+    // Only dev builds could claim one, so it goes.
+    stepTokens: (parsed.stepTokens ?? []).filter((t: { milestone?: number }) => t.milestone === undefined),
     pendingStreakChest: parsed.pendingStreakChest ?? false,
     // Saves from before this feature existed start at their current milestone
     // rather than retroactively granting a chest for streak days already banked.

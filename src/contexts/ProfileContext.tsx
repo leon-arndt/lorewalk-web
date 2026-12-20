@@ -33,7 +33,7 @@ import {
   type InviteRefusal, type InviteReward, type SendResult,
 } from '@/lib/invites'
 import { SINGAPORE_POIS } from '@/data/singapore-pois'
-import { currentMonthKey, openGoalMonths, withStepGoalMonths, pendingStepToken, collectedStepTokenThisMonth } from '@/lib/stepTokens'
+import { addMonths, currentMonthKey, openGoalMonths, withStepGoalMonths, tokenState } from '@/lib/stepTokens'
 import type { DaySteps } from '@/lib/health'
 
 // Where a trip sets out: the place of the player at that moment.
@@ -84,7 +84,7 @@ interface ProfileContextValue {
   markNewsRead: (publishedAt: string) => void
   subscribePremium: (interval: 'monthly' | 'yearly') => void
   cancelPremium: () => void
-  claimStepToken: () => Promise<StepToken | null>
+  claimStepToken: (goalMonth: string) => Promise<StepToken | null>
   addDevGoalMonths: (n: number) => void
   claimPassport: (category: string) => number | null
   sendInvite: (to: { id: string; name: string }, poi: Poi) => Promise<SendResult | InviteRefusal>
@@ -963,30 +963,27 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [mode, profile.isPremium, profile.stepGoalMonths, recordStepGoalMonths])
 
   // A Step Token is a physical item, so the server issues the claim. The
-  // claim_step_token RPC checks the entitlement, the goal months that the
-  // server recorded, the order of the tokens, and the limit of one token each
-  // month. Only a dev build may claim offline.
-  async function claimStepToken(): Promise<StepToken | null> {
-    if (!profile.isPremium) return null
-    const milestone = pendingStepToken(profile.stepGoalMonths.length, profile.stepTokens)
-    if (milestone === null || collectedStepTokenThisMonth(profile.stepTokens)) return null
+  // claim_monthly_token RPC checks the goal months that the server recorded and
+  // the pickup window of 3 months. Only a dev build may claim offline.
+  async function claimStepToken(goalMonth: string): Promise<StepToken | null> {
+    if (!profile.stepGoalMonths.includes(goalMonth) || tokenState(goalMonth, profile.stepTokens) !== 'ready') return null
 
     let token: StepToken
     if (import.meta.env.DEV && mode !== 'online') {
-      token = { milestone, monthKey: currentMonthKey(), claimedAt: new Date().toISOString() }
+      token = { monthKey: goalMonth, claimedAt: new Date().toISOString() }
     } else {
       if (mode !== 'online' || !(await ensureSession())) return null
       await recordStepGoalMonths(profile.stepGoalMonths)
-      const { data, error } = await supabase.rpc('claim_step_token', { p_milestone: milestone })
-      const row = (data as { milestone: number; month_key: string; claim_code: string; claimed_at: string }[] | null)?.[0]
+      const { data, error } = await supabase.rpc('claim_monthly_token', { p_month_key: goalMonth })
+      const row = (data as { month_key: string; claim_code: string; claimed_at: string }[] | null)?.[0]
       if (error || !row) {
-        if (error) console.warn('claim_step_token failed', error.message)
+        if (error) console.warn('claim_monthly_token failed', error.message)
         return null
       }
-      token = { milestone: row.milestone, monthKey: row.month_key, claimedAt: row.claimed_at, claimCode: row.claim_code }
+      token = { monthKey: row.month_key, claimedAt: row.claimed_at, claimCode: row.claim_code }
     }
     setProfile((prev) => {
-      if (prev.stepTokens.some((t) => t.milestone === token.milestone)) return prev
+      if (prev.stepTokens.some((t) => t.monthKey === token.monthKey)) return prev
       const updated = { ...prev, stepTokens: [...prev.stepTokens, token] }
       saveProfile(updated)
       return updated
@@ -994,9 +991,13 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return token
   }
 
+  // Dev cheat: the months before this one, newest first, become goal months.
   function addDevGoalMonths(n: number) {
-    const stamp = Date.now()
-    const months = Array.from({ length: n }, (_, i) => `dev-${stamp}-${i}`)
+    const months: string[] = []
+    for (let back = 1; months.length < n && back < 120; back++) {
+      const m = addMonths(currentMonthKey(), -back)
+      if (!profile.stepGoalMonths.includes(m)) months.push(m)
+    }
     persist({ ...profile, stepGoalMonths: [...profile.stepGoalMonths, ...months] })
   }
 

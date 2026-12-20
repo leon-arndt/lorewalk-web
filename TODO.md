@@ -92,14 +92,15 @@
     4. Set `REVENUECAT_ALLOW_SANDBOX=true` on a test project only. Without it, the webhook ignores a purchase from a Play license tester. This applies to Premium too.
     5. Buy a pack on a device. Make sure that the coins arrive one time, and that a second device shows the same balance after sign-in.
     - Still open: a refund does not take the coins back.
-- **step tokens**: the code landed on 2026-11-28 and the tests pass. Nobody has applied the migration yet. A player who walks 200,000 steps in a month with Premium has a goal month. A count of goal months earns a physical token: 1, 3, 6, and 12 months, then every 6 months. `src/lib/stepTokens.ts` holds the rules, `StepTokensSection.tsx` holds the UI on the profile page, and `supabase/migrations/20261128000000_step_tokens.sql` holds the server side. GameDesign.md's "Step Tokens" section holds the design.
+- **step tokens**: monthly since 2026-12-20, and the tests pass. Nobody has applied the migrations yet. A player who walks 200,000 steps in a month with Premium has a goal month, and each goal month earns the token of that month, with its own design. The player picks it up at a Community Walk in one of the 3 months after it. `src/lib/stepTokens.ts` holds the rules, `StepTokensSection.tsx` holds the UI on the profile page, and `supabase/migrations/20261220000000_monthly_step_tokens.sql` holds the claim and the staff redemption. GameDesign.md's "Step Tokens" section holds the design.
   - Remaining steps:
-    1. Apply the migration with `npx supabase db push --remote`. Nobody has run its SQL yet.
-    2. Test in online mode with an active entitlement: reach the goal, then collect a token. The e2e tests claim offline only.
-    3. Build a staff tool that calls `redeem_step_token` at the Community Walk.
-    4. Show a reward screen at the moment a month reaches the goal.
-    5. Send `monthly-physical-reward.md` to the designer.
-  - Still open: the tokens in the app are placeholder drawings. Draw them again from the final designs.
+    1. Apply both migrations with `npx supabase db push --remote`: `20261128000000_step_tokens.sql` holds `step_goal_months`, and `20261220000000_monthly_step_tokens.sql` holds the claims. Nobody has run their SQL yet.
+    2. Test in online mode with an active entitlement: reach the goal in one month, then take the pickup code in the next month. The e2e tests claim offline only.
+    3. Build a staff tool that calls `redeem_monthly_token` at the Community Walk. It must show the month of each code, so staff hand over the right design.
+    4. Order a design for each month, and add its picture to `public/tokens/<YYYY-MM>.png` and its month to `TOKEN_ART_MONTHS` in `src/data/stepTokenDesigns.ts`. Without a picture, the app draws a placeholder with the month and the year.
+    5. Check the cost: a player can now get 12 tokens in a year, and each design is its own order. CLAUDE.md "Monetisation costs" holds the numbers.
+    6. Show a reward screen at the moment a month reaches the goal.
+    7. Send `monthly-physical-reward.md` to the designer. It still describes one design for every player.
   - Still open: the Weekly Walk is a second step goal, with a party of placeholder names. Decide if it stays.
   - The monthly step medal left the app on 2026-11-28. Its `medal_claims` table and its two functions are still in the Supabase project. Drop them in a migration after a check that the table holds no row of value.
 
