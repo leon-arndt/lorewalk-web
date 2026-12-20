@@ -13,6 +13,8 @@ import type { PlayerPosition } from '@/types'
 
 // How often the app reads Health Connect while it is open.
 const HEALTH_READ_MS = 60_000
+// How long the speed of a fast GPS fix stops the motion sensor.
+const RIDING_HOLD_MS = 30_000
 
 interface PlayerLocationContextValue {
   position: PlayerPosition | null
@@ -42,9 +44,11 @@ const PlayerLocationContext = createContext<PlayerLocationContextValue | null>(n
 export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   const { position, error, loading } = useGeolocation()
   const { steps: gpsSteps, distanceM: gpsDistanceM, addSteps } = useStepCounter(position)
-  // The bumps of a bus or a train look like steps to the motion sensor.
-  const riding = (position?.speed ?? 0) > MAX_WALK_SPEED_MS
-  const motionSteps = useMotionSteps(riding)
+  // The bumps of a bus or a train look like steps to the motion sensor. Indoors
+  // the GPS can stop, so the speed of the last fix holds only for a short time:
+  // a player who arrives by car and walks inside still counts steps.
+  const ridingUntil = position && (position.speed ?? 0) > MAX_WALK_SPEED_MS ? position.timestamp + RIDING_HOLD_MS : 0
+  const motionSteps = useMotionSteps(ridingUntil)
   const { applyTodaySteps } = useProfile()
   const [healthAvailable, setHealthAvailable] = useState(false)
   const [healthEnabled, setHealthEnabledState] = useState(isHealthStepsEnabled)

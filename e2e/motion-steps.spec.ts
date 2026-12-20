@@ -6,10 +6,10 @@ import { seedProfile } from './profile-seed'
 
 const style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dfe7dc' } }] }
 
-// Plays motion readings at 50 a second: the up and down of each footfall at
-// `hz` steps a second, for `ms`, on top of gravity.
-async function playMotion(page: Page, hz: number, ms: number, amplitude = 3) {
-  await page.evaluate(([hz, ms, amplitude]) => new Promise<void>((done) => {
+// Plays motion readings, one each `every` ms: the up and down of each footfall
+// at `hz` steps a second, for `ms`, on top of gravity.
+async function playMotion(page: Page, hz: number, ms: number, amplitude = 3, every = 20) {
+  await page.evaluate(([hz, ms, amplitude, every]) => new Promise<void>((done) => {
     const start = performance.now()
     const timer = setInterval(() => {
       const t = (performance.now() - start) / 1000
@@ -17,10 +17,10 @@ async function playMotion(page: Page, hz: number, ms: number, amplitude = 3) {
       const z = 9.81 + amplitude * Math.sin(2 * Math.PI * hz * t)
       window.dispatchEvent(new DeviceMotionEvent('devicemotion', {
         accelerationIncludingGravity: { x: 0.2, y: 0.1, z },
-        interval: 20,
+        interval: every,
       }))
-    }, 20)
-  }), [hz, ms, amplitude] as const)
+    }, every)
+  }), [hz, ms, amplitude, every] as const)
 }
 
 // The app is busy for a few seconds after it starts, and a busy page fires the
@@ -58,6 +58,15 @@ test('a walk with the page open counts its steps', async ({ page }) => {
   expect(steps).toBeLessThanOrEqual(10)
   await page.goto('/')
   await expect(page.getByText(`${steps} steps`)).toBeVisible()
+})
+
+test('a soft walk indoors counts its steps, also with few readings', async ({ page }) => {
+  // A phone in the hand during a slow walk moves about 1 m/s². A busy page gets
+  // about 25 readings a second instead of 60.
+  await playMotion(page, 1.8, 5000, 1.2, 40)
+  const steps = await motionSteps(page)
+  expect(steps).toBeGreaterThanOrEqual(7)
+  expect(steps).toBeLessThanOrEqual(10)
 })
 
 test('a shake of the phone counts no steps', async ({ page }) => {
