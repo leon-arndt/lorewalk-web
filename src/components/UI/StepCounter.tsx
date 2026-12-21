@@ -59,6 +59,8 @@ export function StepCounter({ steps, distanceM }: StepCounterProps) {
     const today = localDateKey(new Date())
     if (localStorage.getItem(RING_CELEBRATED_KEY) === today) return
     localStorage.setItem(RING_CELEBRATED_KEY, today)
+    // The flag in localStorage decides, so the check cannot run during render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setRingCelebrate(true)
   }, [steps])
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MutableRefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import { addCharacterLayer, tripProgress, type CharacterLayerHandle, type CharacterSpec, type TripSpec } from '@/lib/mapCharacters'
@@ -376,37 +376,39 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
   const hasZoomedToPlayerRef = useRef(false)
   const cameraTargetRef = useRef<[number, number] | null>(null)
   const positionRef = useRef(position)
-  positionRef.current = position
   const companionsRef = useRef<CharacterSpec[]>(companions)
-  companionsRef.current = companions
   const tripsRef = useRef<TripSpec[]>(trips)
-  tripsRef.current = trips
   const appearanceRef = useRef<PlayerAppearance>(appearance)
-  appearanceRef.current = appearance
 
   // Kept in refs so map event handlers never capture stale closures.
   const poisRef = useRef<Poi[]>(pois)
-  poisRef.current = pois
   // The click handlers live in a ref, so a new callback from the page does not
   // build every marker again. The map's own tap test reads it too.
   const clicksRef = useRef({ onSquadClick, onClaimClick, onFoodNodeClick, onShrineNodeClick, onFindClick })
-  useEffect(() => {
-    clicksRef.current = { onSquadClick, onClaimClick, onFoodNodeClick, onShrineNodeClick, onFindClick }
-  })
 
   const claimsRef = useRef<ClaimMarker[]>(claimMarkers)
   const foodsRef = useRef<FoodNodeMarker[]>(foodNodeMarkers)
   const loreRef = useRef<ShrineNodeMarker[]>(shrineNodeMarkers)
   const visitedPoisRef = useRef<Set<string>>(visitedPois)
-  visitedPoisRef.current = visitedPois
   const onPoiClickRef = useRef(onPoiClick)
-  onPoiClickRef.current = onPoiClick
   const onViewChangeRef = useRef(onViewChange)
-  onViewChangeRef.current = onViewChange
   const onBearingChangeRef = useRef(onBearingChange)
-  onBearingChangeRef.current = onBearingChange
   const onAwayChangeRef = useRef(onAwayChange)
-  onAwayChangeRef.current = onAwayChange
+  // A ref must not change during render. This runs before every other effect
+  // of the map, so each one reads the props of this render.
+  useLayoutEffect(() => {
+    positionRef.current = position
+    companionsRef.current = companions
+    tripsRef.current = trips
+    appearanceRef.current = appearance
+    poisRef.current = pois
+    visitedPoisRef.current = visitedPois
+    clicksRef.current = { onSquadClick, onClaimClick, onFoodNodeClick, onShrineNodeClick, onFindClick }
+    onPoiClickRef.current = onPoiClick
+    onViewChangeRef.current = onViewChange
+    onBearingChangeRef.current = onBearingChange
+    onAwayChangeRef.current = onAwayChange
+  })
   // The camera follows the player until the player pans, zooms, or turns the
   // map by hand. The recenter button turns following back on.
   const followingRef = useRef(true)
@@ -581,7 +583,7 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
       poiPinsRef.current?.remove()
       poiPinsRef.current = null
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   // Push POI + visited state updates into the pins layer.
   useEffect(() => {
@@ -624,7 +626,7 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
       charLayerRef.current?.remove()
       charLayerRef.current = null
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     charLayerRef.current?.setCharacters(companions)
@@ -683,7 +685,7 @@ export function MapView({ position, appearance, pois, visitedPois, onPoiClick, s
       playerAvatarRef.current?.remove()
       playerAvatarRef.current = null
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     playerAvatarRef.current?.setAppearance(appearance)

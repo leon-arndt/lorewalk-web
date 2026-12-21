@@ -8,18 +8,13 @@ interface GeolocationState {
 }
 
 export function useGeolocation(): GeolocationState {
-  const [state, setState] = useState<GeolocationState>({
-    position: null,
-    error: null,
-    loading: true,
-  })
+  const [state, setState] = useState<GeolocationState>(() => navigator.geolocation
+    ? { position: null, error: null, loading: true }
+    : { position: null, error: 'Geolocation not supported', loading: false })
   const watchIdRef = useRef<number | null>(null)
 
   useEffect(() => {
-    if (!navigator.geolocation) {
-      setState({ position: null, error: 'Geolocation not supported', loading: false })
-      return
-    }
+    if (!navigator.geolocation) return
 
     const options: PositionOptions = {
       enableHighAccuracy: true,

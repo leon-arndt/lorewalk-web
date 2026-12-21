@@ -57,7 +57,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
   const { profile, buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale } = useProfile()
   const { showReward } = useReward()
   const { t } = useLocale()
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
 
   useEffect(() => {
@@ -108,7 +108,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
     const complete = isWalkComplete(walk, currentSteps, now)
 
     function handleClaim() {
-      const result = claimWeeklyWalkReward(currentSteps)
+      const result = claimWeeklyWalkReward()
       if (!result) return
       showReward({
         emoji: '🎉',

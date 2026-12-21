@@ -179,16 +179,17 @@ export function MapPage() {
     return list
   }, [profile.foodNodes, profile.shrineNodes, profile.squads, profile.hatchedCreatures])
 
-  // A marker reads the clock to show its gift badge. This counts up at each
-  // return time, so the markers take their ready state when a trip is home.
-  const [returned, setReturned] = useState(0)
+  // A marker compares a trip with this clock to show its gift badge. The clock
+  // moves at each return time, so the markers take their ready state when a
+  // trip is home. A render must not read Date.now() itself.
+  const [tripClock, setTripClock] = useState(() => Date.now())
   useEffect(() => {
     const now = Date.now()
     const next = trips.map((t) => t.returnsAt).filter((ms) => ms > now).sort((a, b) => a - b)[0]
     if (next === undefined) return
-    const timer = setTimeout(() => setReturned((n) => n + 1), next - now + 50)
+    const timer = setTimeout(() => setTripClock(Date.now()), next - now + 50)
     return () => clearTimeout(timer)
-  }, [trips, returned])
+  }, [trips, tripClock])
 
   // The active squad's creatures become the 3D companions that walk with you -
   // unless that squad is away on an expedition: it then walks its trip.
@@ -222,11 +223,11 @@ export function MapPage() {
         const def = getFoodDef(n.foodId)
         const state: 'idle' | 'busy' | 'ready' = !n.expedition
           ? 'idle'
-          : Date.now() >= new Date(n.expedition.returnsAt).getTime() ? 'ready' : 'busy'
+          : tripClock >= new Date(n.expedition.returnsAt).getTime() ? 'ready' : 'busy'
         return { id: n.id, foodId: n.foodId, emoji: def?.emoji ?? '🍜', name: def?.name ?? 'Food', lat: n.lat, lon: n.lon, state }
       })
     },
-    [profile.foodNodes, returned, foodOpen], // eslint-disable-line react-hooks/exhaustive-deps
+    [profile.foodNodes, tripClock, foodOpen],
   )
 
   const selectedFoodNode = useMemo(
@@ -237,7 +238,7 @@ export function MapPage() {
   const shrineNodeMarkers = useMemo(
     () => {
       if (!loreOpen) return []
-      const now = Date.now()
+      const now = tripClock
       // A found node leaves the map when its time is up. The next sync puts a new one elsewhere.
       return profile.shrineNodes.filter((n) => !n.clearedUntil || now < new Date(n.clearedUntil).getTime()).map((n) => {
         const state: 'idle' | 'busy' | 'ready' | 'cleared' =
@@ -249,7 +250,7 @@ export function MapPage() {
         return { id: n.id, name: n.poiName, lat: n.lat, lon: n.lon, state }
       })
     },
-    [profile.shrineNodes, returned, loreOpen], // eslint-disable-line react-hooks/exhaustive-deps
+    [profile.shrineNodes, tripClock, loreOpen],
   )
 
   const selectedShrineNode = useMemo(
@@ -312,7 +313,7 @@ export function MapPage() {
 
   const squadMarkers = useMemo(() => {
     const byId = new Map(profile.hatchedCreatures.map((c) => [c.id, c]))
-    const now = Date.now()
+    const now = tripClock
     return profile.squads
       .filter((s) => s.expedition)
       .map((s) => ({
@@ -326,7 +327,7 @@ export function MapPage() {
         isActive: profile.activeSquadId === s.id,
         ready: now >= new Date(s.expedition!.returnsAt).getTime(),
       }))
-  }, [profile.squads, profile.hatchedCreatures, profile.activeSquadId, returned]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [profile.squads, profile.hatchedCreatures, profile.activeSquadId, tripClock])
 
   // Tracks POIs already auto-checked-in this session to prevent double-firing
   // while position keeps updating inside the radius.
@@ -615,13 +616,13 @@ export function MapPage() {
 
   // The creatures bring the food home by themselves: once a food trip is
   // back, the food goes to the pantry without a tap on the map. This runs when
-  // a trip returns (`returned`) and when the app opens with trips that came
+  // a trip returns (`tripClock`) and when the app opens with trips that came
   // home while it was closed. It waits while another reward screen shows, so
   // it never replaces one.
   useEffect(() => {
     if (pendingReward) return
     showFoodReward(collectReturnedFoodNodes())
-  }, [returned, profile.foodNodes, pendingReward]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tripClock, profile.foodNodes, pendingReward]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <MapView

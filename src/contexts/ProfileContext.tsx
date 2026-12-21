@@ -99,7 +99,7 @@ interface ProfileContextValue {
   collectShrineNode: (nodeId: string) => ShrineCollectResult | null
   buyTicket: () => boolean
   joinWeeklyWalk: (startSteps: number) => boolean
-  claimWeeklyWalkReward: (currentSteps: number) => { coins: number; egg: boolean } | null
+  claimWeeklyWalkReward: () => { coins: number; egg: boolean } | null
   expireWeeklyWalkIfStale: () => void
   account: Account | null
   cloudSave: CloudSaveState
@@ -1155,7 +1155,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return true
   }
 
-  function claimWeeklyWalkReward(_currentDistanceM: number): { coins: number; egg: boolean } | null {
+  function claimWeeklyWalkReward(): { coins: number; egg: boolean } | null {
     const walk = profile.weeklyWalk
     if (!walk || walk.rewardClaimed) return null
     const coins = Math.round(80 + Math.random() * 40)

@@ -777,17 +777,22 @@ export function normalizeProfile(parsed: any): PlayerProfile {
   return withStepGoalMonths(normalizeFields(parsed))
 }
 
+// The shapes of older saves, before each migration below.
+type SavedCreature = HatchedCreature & { bondLevel?: number }
+type SavedEgg = Egg & { tier?: EggTier }
+type SavedNode = { lat?: unknown; lon?: unknown }
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeFields(saved: any): PlayerProfile {
   const parsed = mergeMuseumIntoArts(saved)
   const squads = parsed.squads ?? createEmptySquads()
   // Migrate bondLevel → level + xp for saves created before the level system.
-  const hatchedCreatures = (parsed.hatchedCreatures ?? []).map((c: any) => {
+  const hatchedCreatures = (parsed.hatchedCreatures ?? []).map((c: SavedCreature) => {
     if (c.level !== undefined) return migrateRetiredSpecies(c as HatchedCreature)
     const { bondLevel, ...rest } = c
     return migrateRetiredSpecies({ ...rest, level: bondLevel ?? 1, xp: 0 } as HatchedCreature)
   })
-  const eggs: Egg[] = (parsed.eggs ?? []).map((e: any) => {
+  const eggs: Egg[] = (parsed.eggs ?? []).map((e: SavedEgg) => {
     // Migrate pre-steps saves: rename visitsRequired/visitsProgress → steps fields
     if (e.stepsRequired !== undefined) return e as Egg
     const tier: EggTier = e.tier ?? 'common'
@@ -808,11 +813,11 @@ function normalizeFields(saved: any): PlayerProfile {
     eggs,
     hatchedCreatures,
     foodInventory: parsed.foodInventory ?? [],
-    foodNodes: (parsed.foodNodes ?? []).filter((n: any) =>
+    foodNodes: (parsed.foodNodes ?? []).filter((n: SavedNode) =>
       typeof n.lat === 'number' && isFinite(n.lat) &&
       typeof n.lon === 'number' && isFinite(n.lon),
     ),
-    shrineNodes: (parsed.shrineNodes ?? []).filter((n: any) =>
+    shrineNodes: (parsed.shrineNodes ?? []).filter((n: SavedNode) =>
       typeof n.lat === 'number' && isFinite(n.lat) &&
       typeof n.lon === 'number' && isFinite(n.lon),
     ),

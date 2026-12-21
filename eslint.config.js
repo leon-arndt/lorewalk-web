@@ -30,4 +30,12 @@ export default defineConfig([
       }],
     },
   },
+  {
+    // A context file exports its provider and the hook that reads it. An edit
+    // there reloads the page instead of a fast refresh, which is acceptable.
+    files: ['src/contexts/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

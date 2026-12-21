@@ -96,6 +96,8 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
         // Save the new day at once: without it, every later fix still saw the
         // old date, reset the anchor again, and no step counted all day.
         base = { steps: 0, distanceM: 0 }
+        // Each GPS fix is an event from outside React, and this effect handles it.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setState(base)
         save(base, day)
         anchorRef.current = null

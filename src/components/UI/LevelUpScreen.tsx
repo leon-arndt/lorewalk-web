@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EmojiSprite } from '@/components/UI/EmojiSprite'
 import { useLocale } from '@/contexts/LocaleContext'
 import type { LevelReward } from '@/lib/profile'
@@ -31,7 +31,7 @@ function ParticleBurst({ cx, cy }: { cx: number; cy: number }) {
     return () => cancelAnimationFrame(id)
   }, [])
 
-  const particles = useMemo(() => {
+  const [particles] = useState(() => {
     const n = 26
     return Array.from({ length: n }, (_, i) => {
       const angle = (360 / n) * i + (Math.random() - 0.5) * (360 / n)
@@ -45,7 +45,7 @@ function ParticleBurst({ cx, cy }: { cx: number; cy: number }) {
         dur: 480 + Math.random() * 280,
       }
     })
-  }, [])
+  })
 
   return (
     <>
@@ -183,7 +183,7 @@ export function LevelUpScreen({ level, rewards, onDismiss }: {
     if (rewards.length === 0) return
     const t = setTimeout(() => revealNextAt(0), 1200)
     return () => clearTimeout(t)
-  }, [])
+  }, [rewards.length])
 
   function handleTap() {
     if (!allRevealed) {
