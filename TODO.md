@@ -1,5 +1,7 @@
 ## WIP
 
+- **creature field**: a Field view on the Creatures tab. The creatures at home walk on a small meadow, and a tap opens the creature. `src/lib/creatureField.ts` holds the 3D scene, and `src/components/UI/CreatureField.tsx` holds the canvas. `e2e/creature-field.spec.ts` passes. The CLAUDE.md section "Creature field" explains it. Nobody has seen it on a phone yet: open the Field view with 12 creatures on a mid-range Android phone, and check the frame rate and the heat. Next ideas: an area of the meadow for each type, a pet reward, and the bond levels.
+
 - **hatch animation**: the egg wobbles, cracks, and breaks before the creature shows, with more for a rare or an epic creature. `HatchRewardScreen.tsx` and `HatchEffects.tsx` hold it, GameDesign.md's "Hatch animation" section has the rules, and `e2e/hatch.spec.ts` passes. Nobody has seen it on a phone yet. Check the frame rate of the turning rays on a slow phone. The 7 translations come from the model. A real hatch sound in the sound bank is still open.
 
 - **map speed**: the code landed on main on 2026-12-19, and the e2e tests pass. The POI pins draw as instances, and the parts of a model merge by material. The "Pin batches" entry in the "Map" section of CLAUDE.md explains it. In a slowed browser, the pin layer went from about 395 draw calls in each frame to about 70, and from 24 ms to about 6 ms of CPU time in each frame.

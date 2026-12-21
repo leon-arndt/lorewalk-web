@@ -15,9 +15,11 @@ import { getCreaturePreviewURL } from '@/lib/creaturePreview'
 import { EmojiSprite } from '@/components/UI/EmojiSprite'
 import { ConfirmDialog } from '@/components/UI/ConfirmDialog'
 import { CreaturePreview } from '@/components/UI/CreaturePreview'
+import { CreatureField } from '@/components/UI/CreatureField'
+import { FIELD_MAX } from '@/lib/creatureField'
 import type { Egg, HatchedCreature } from '@/types'
 import type { Translations } from '@/i18n/types'
-import { categoryCss, forest, ink, inkHint, inkSoft, line, ochreInk, paperCard, pencil, stamp, paperLight } from '@/lib/theme'
+import { categoryCss, edge, forest, ink, inkHint, inkSoft, line, ochreInk, paperCard, paperShade, pencil, stamp, paperLight } from '@/lib/theme'
 import { paperPage, tape, TAPES } from '@/lib/paper'
 import { CategoryBadge } from '@/components/UI/Icons'
 
@@ -161,6 +163,43 @@ const TYPE_LABEL: Record<string, keyof Translations> = {
   food: 'category_food',
 }
 
+type CollectionView = 'grid' | 'field'
+const VIEW_KEY = 'lorewalk.creaturesView'
+
+function readView(): CollectionView {
+  try { return localStorage.getItem(VIEW_KEY) === 'field' ? 'field' : 'grid' } catch { return 'grid' }
+}
+
+function ViewSwitch({ view, onChange }: { view: CollectionView; onChange: (v: CollectionView) => void }) {
+  const { t } = useLocale()
+  const options = [
+    { id: 'grid', label: t('creatures_view_grid') },
+    { id: 'field', label: t('creatures_view_field') },
+  ] as const
+  return (
+    <div role="group" style={{ display: 'inline-flex', border: `1px solid ${edge}`, borderRadius: 999, padding: 2, background: paperCard }}>
+      {options.map((o) => {
+        const on = view === o.id
+        return (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.id)}
+            style={{
+              minHeight: 32, padding: '0 14px', border: 'none', borderRadius: 999, cursor: 'pointer',
+              background: on ? paperShade : 'transparent', color: on ? ink : inkSoft,
+              fontFamily: 'inherit', fontSize: 13, fontWeight: on ? 600 : 500,
+            }}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function PantrySection() {
   const { profile } = useProfile()
   const { foodInventory } = profile
@@ -215,10 +254,24 @@ export function CreaturesPage() {
   const selectedCreature = hatchedCreatures.find((c) => c.id === selectedId) ?? null
   const [typeFilter, setTypeFilter] = useState<string | null>(null)
   const [releaseTarget, setReleaseTarget] = useState<HatchedCreature | null>(null)
+  const [view, setView] = useState<CollectionView>(readView)
+  function changeView(next: CollectionView) {
+    setView(next)
+    try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode */ }
+  }
   const ownedTypes = TYPE_ORDER.filter((type) => hatchedCreatures.some((c) => c.poiCategory === type))
   // A released creature can take the last of its type with it; fall back to all.
   const activeType = typeFilter && ownedTypes.includes(typeFilter) ? typeFilter : null
   const shownCreatures = [...hatchedCreatures].reverse().filter((c) => !activeType || c.poiCategory === activeType)
+  // The field shows the creatures at home: a creature on a trip is away.
+  const awayIds = new Set([
+    ...profile.foodNodes.flatMap((n) => n.expedition?.creatureIds ?? []),
+    ...profile.shrineNodes.flatMap((n) => n.expedition?.creatureIds ?? []),
+    ...profile.squads.filter((sq) => sq.expedition).flatMap((sq) => sq.slots),
+  ])
+  const homeCreatures = shownCreatures.filter((c) => !awayIds.has(c.id))
+  const awayCount = shownCreatures.length - homeCreatures.length
+  const fieldCreatures = homeCreatures.map((c) => ({ id: c.id, species: c.species, isShiny: c.isShiny, category: c.poiCategory }))
 
   function confirmRelease() {
     if (!releaseTarget) return
@@ -323,7 +376,26 @@ export function CreaturesPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+        {hatchedCreatures.length > 0 && (
+          <div style={{ marginBottom: 12 }}>
+            <ViewSwitch view={view} onChange={changeView} />
+          </div>
+        )}
+
+        {view === 'field' && hatchedCreatures.length > 0 && (
+          <div>
+            <CreatureField creatures={fieldCreatures} onTap={setSelectedId} />
+            <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
+              <Mono>{homeCreatures.length === 0 ? t('creatures_field_empty') : t('creatures_field_hint')}</Mono>
+              {homeCreatures.length > FIELD_MAX && (
+                <Mono>{t('creatures_field_shown', { n: FIELD_MAX, total: homeCreatures.length })}</Mono>
+              )}
+              {awayCount > 0 && <Mono>{t('creatures_field_away', { n: awayCount })}</Mono>}
+            </div>
+          </div>
+        )}
+
+        {view === 'grid' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
           {shownCreatures.map((creature, i) => (
             <SpecimenCard
               key={creature.id}
@@ -333,7 +405,7 @@ export function CreaturesPage() {
               onTap={() => setSelectedId(creature.id)}
             />
           ))}
-        </div>
+        </div>}
 
         {hatchedCreatures.length === 0 && (
           <p style={{ margin: 0, fontSize: 13, color: inkSoft }}>{t('creatures_hatch_hint')}</p>

@@ -359,6 +359,15 @@ That page plays the effect with the game's own code on the game's map. See
 The map is light, so additive blending washes out there. Use normal blending
 for a color that must show in daylight.
 
+## Creature field
+
+The Field view of the Creatures tab draws the creatures at home on a meadow. `src/lib/creatureField.ts` holds the scene, and `src/components/UI/CreatureField.tsx` holds the canvas. GameDesign.md's "UI and UX Decisions" section holds the rules.
+
+- **Own canvas**: the field has its own WebGL canvas next to the map. It loads three.js only when the player opens the Field view, and it frees every model when the view closes.
+- **Frame rate**: the field draws at 30 frames a second at most. It stops while the page is in the background or the canvas is off the screen.
+- **Limit**: the field holds 12 creatures at most (`FIELD_MAX`). A roster that did not change keeps its models, so a profile change does not move a creature.
+- **Test hook**: in a dev build, `_field()` in the browser console gives the frame count and the screen position of each creature. React mounts the component two times in a dev build, so the component sets the hook, not the scene.
+
 ## Drawn previews
 
 `src/lib/creaturePreview.ts` draws the pictures of creatures, eggs, dishes, items, and the avatar with one offscreen three.js renderer.
@@ -419,6 +428,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. It also covers a walk on the day after the last stored count. `e2e/steps-speed.spec.ts` covers the vehicle limit.
 - `e2e/step-sensor.spec.ts` covers the day rule of the step sensor: the first read, a walk overnight, and a restart of the phone. It does not cover the plugin itself.
 - `e2e/motion-steps.spec.ts` covers the motion sensor: a walk, a soft walk with few readings, a shake, and a few steps without a rhythm. It plays the readings on the Settings page, after the app is idle, because a busy page fires them late.
+- `e2e/creature-field.spec.ts` covers the Field view of the Creatures tab: a tap that opens a creature, the creatures that are away, the limit of 12, the frame limit, and the saved choice of view.
 - `e2e/sheet-drag.spec.ts` covers the grab bar of a bottom sheet: a drag down that closes the sheet, and a drag up that opens it to the full height.
 - `e2e/step-badges.spec.ts` covers the step achievements: a day of 10,000 steps, 7 such days in a row, a gap in the run, a month of 100,000 steps, and an older save that gets the new achievements.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.

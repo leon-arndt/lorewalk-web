@@ -99,6 +99,12 @@ export interface Translations {
   creatures_recorded_word: string
   creatures_not_seen: string
   creatures_field_guide: string
+  creatures_view_grid: string
+  creatures_view_field: string
+  creatures_field_hint: string
+  creatures_field_away: string
+  creatures_field_shown: string
+  creatures_field_empty: string
   creatures_specimen_no: string
   creatures_ready: string
   creatures_tap_to_hatch: string
