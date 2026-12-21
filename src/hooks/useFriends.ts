@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase, UUID_RE } from '@/lib/supabase'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
 import type { Translations } from '@/i18n/types'
@@ -43,6 +43,9 @@ function makeCode(): string {
 }
 
 const TTL_MS = 72 * 3_600_000
+
+// Postgres unique-violation - collides on the UNIQUE(code) constraint.
+const UNIQUE_VIOLATION = '23505'
 
 const OFFLINE_CODE: FriendCode = {
   code: 'TEST-0000',
@@ -146,18 +149,24 @@ export function useFriends(
 
   const [friendCode, setFriendCode] = useState<FriendCode | null>(null)
   const [friends, setFriends] = useState<Friend[]>([])
-  const [loading, setLoading] = useState(true)
+  // The player id whose code and friends are loaded. A new id loads again.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [codeFailed, setCodeFailed] = useState(false)
 
-  useEffect(() => {
+  // Offline mode shows the test code and the test friends at once.
+  const [shownOffline, setShownOffline] = useState(false)
+  if (offline !== shownOffline) {
+    setShownOffline(offline)
     if (offline) {
       setFriendCode(OFFLINE_CODE)
       setFriends(OFFLINE_FRIENDS)
-      setLoading(false)
-      return
     }
-    if (ready) void loadAll()
-  }, [playerId, offline, ready])
+  }
+
+  // A new code takes the name of the moment. A rename alone must not load the
+  // code and the friends again.
+  const displayNameRef = useRef(displayName)
+  useEffect(() => { displayNameRef.current = displayName })
 
   // Keep the stored display_name current: an existing code snapshots the name at
   // insert time, so a later rename would otherwise show stale to anyone adding you.
@@ -191,13 +200,28 @@ export function useFriends(
     return () => clearTimeout(t)
   }, [playerId, displayName, level, totalSteps, achievementKey, appearanceKey, ready])
 
-  async function loadAll() {
-    setLoading(true)
-    await Promise.all([loadCode(), loadFriends()])
-    setLoading(false)
-  }
+  const insertCode = useCallback(async (): Promise<FriendCode | null> => {
+    // Let the table default (now() + 72h) stamp expires_at server-side; read it
+    // back rather than trusting the client clock.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const code = makeCode()
+      const { data, error } = await supabase
+        .from('friend_codes')
+        .insert({ player_id: playerId, display_name: displayNameRef.current, code })
+        .select('expires_at')
+        .single()
+      if (error) console.warn('friend code insert failed', error.message)
+      if (!error && data) {
+        const fc = { code, expiresAt: data.expires_at }
+        setFriendCode(fc)
+        return fc
+      }
+      if (error?.code !== UNIQUE_VIOLATION) break
+    }
+    return null
+  }, [playerId])
 
-  async function loadCode() {
+  const loadCode = useCallback(async () => {
     // Server-time filter (RPC compares against now()) so a skewed client clock
     // can't mislabel a code as expired or valid.
     const { data, error } = await supabase.rpc('get_active_friend_code', { p_player_id: playerId })
@@ -214,36 +238,23 @@ export function useFriends(
     } else {
       setCodeFailed(!(await insertCode()))
     }
-  }
+  }, [playerId, insertCode])
 
-  // Postgres unique-violation - collides on the UNIQUE(code) constraint.
-  const UNIQUE_VIOLATION = '23505'
-
-  async function insertCode(): Promise<FriendCode | null> {
-    // Let the table default (now() + 72h) stamp expires_at server-side; read it
-    // back rather than trusting the client clock.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const code = makeCode()
-      const { data, error } = await supabase
-        .from('friend_codes')
-        .insert({ player_id: playerId, display_name: displayName, code })
-        .select('expires_at')
-        .single()
-      if (error) console.warn('friend code insert failed', error.message)
-      if (!error && data) {
-        const fc = { code, expiresAt: data.expires_at }
-        setFriendCode(fc)
-        return fc
-      }
-      if (error?.code !== UNIQUE_VIOLATION) break
-    }
-    return null
-  }
-
-  async function loadFriends() {
+  const loadFriends = useCallback(async () => {
     const list = await fetchFriends(playerId)
     if (list) setFriends(list)
-  }
+  }, [playerId])
+
+  const loadAll = useCallback(async () => {
+    await Promise.all([loadCode(), loadFriends()])
+    setLoadedFor(playerId)
+  }, [playerId, loadCode, loadFriends])
+
+  useEffect(() => {
+    // Each setState in loadAll runs after a server call, not in this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (ready) void loadAll()
+  }, [ready, loadAll])
 
   // Resolves false when no new code came back, so the caller can say so.
   const regenerate = useCallback(async (): Promise<boolean> => {
@@ -259,7 +270,7 @@ export function useFriends(
     if (!fc) return false
     await supabase.from('friend_codes').delete().eq('player_id', playerId).neq('code', fc.code)
     return true
-  }, [playerId, displayName, offline, ready, friendCode])
+  }, [playerId, offline, ready, friendCode, insertCode])
 
   const addFriend = useCallback(
     async (raw: string): Promise<AddFriendResult> => {
@@ -298,12 +309,14 @@ export function useFriends(
       await loadFriends()
       return { ok: true, key: 'friends_added', vars: { name: row.friend_name ?? '' } }
     },
-    [playerId, displayName, offline, friendCode],
+    [displayName, offline, friendCode, loadFriends],
   )
 
   // The code card explains a blank code: still waiting for a session, or the
   // server refused.
   const codeStatus: 'ok' | 'waiting' | 'failed' = offline || friendCode ? 'ok' : !ready ? 'waiting' : codeFailed ? 'failed' : 'ok'
+
+  const loading = !offline && loadedFor !== playerId
 
   return { friendCode, friends, loading, addFriend, regenerate, codeStatus }
 }

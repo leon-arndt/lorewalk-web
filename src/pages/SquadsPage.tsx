@@ -57,7 +57,11 @@ function SquadCard({ squad, now, from }: { squad: Squad; now: number; from: LatL
   const [expeditionOpen, setExpeditionOpen] = useState(false)
   const [nameDraft, setNameDraft] = useState(squad.name)
   // Mirror external renames/resets into the controlled input.
-  useEffect(() => { setNameDraft(squad.name) }, [squad.name])
+  const [shownName, setShownName] = useState(squad.name)
+  if (shownName !== squad.name) {
+    setShownName(squad.name)
+    setNameDraft(squad.name)
+  }
 
   // What the squad is good at: the bonus that its members give at each type of
   // place. The same number applies to a check-in and to an expedition.

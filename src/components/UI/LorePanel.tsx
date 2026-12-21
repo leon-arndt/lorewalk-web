@@ -66,11 +66,11 @@ function InkBar({ value }: { value: number }) {
 
 // Lost Lore: creatures search a landmark for its story. A team without the
 // power cannot set out, so a search never fails.
-export function LorePanel({ node, position: _position, onStart, onCollect, onClose, isClosing = false }: Props) {
+export function LorePanel({ node, onStart, onCollect, onClose, isClosing = false }: Props) {
   const { t } = useLocale()
   const { profile, busyCreatureIds } = useProfile()
   const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [sortKey, setSortKey] = useState<SortKey>('power')

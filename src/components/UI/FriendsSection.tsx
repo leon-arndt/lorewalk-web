@@ -29,30 +29,33 @@ export function FriendsSection() {
     profile.appearance,
   )
 
-  const [qrUrl, setQrUrl] = useState<string | null>(null)
+  const [qr, setQr] = useState<{ code: string; url: string } | null>(null)
   const [input, setInput] = useState('')
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const [adding, setAdding] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [, setTick] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
   const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null)
 
   // The "Refreshes in Xh" label is computed at render; tick once a minute so it
   // counts down on its own instead of freezing until the next unrelated re-render.
   useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 60_000)
+    const t = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(t)
   }, [])
 
+  // The picture of an older code shows nothing while the new one draws.
+  const code = friendCode?.code ?? null
+  const qrUrl = qr?.code === code ? qr.url : null
   useEffect(() => {
-    if (!friendCode) { setQrUrl(null); return }
-    QRCode.toDataURL(friendCode.code, {
+    if (!code) return
+    QRCode.toDataURL(code, {
       width: 200, margin: 2,
       color: { dark: ink, light: '#ffffff' },
     })
-      .then(setQrUrl)
+      .then((url) => setQr({ code, url }))
       .catch(() => {})
-  }, [friendCode?.code])
+  }, [code])
 
   async function handleAdd() {
     if (!input.trim() || adding) return
@@ -87,7 +90,7 @@ export function FriendsSection() {
   }
 
   function hoursLeft(iso: string): string {
-    const h = Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 3_600_000))
+    const h = Math.max(0, Math.floor((new Date(iso).getTime() - now) / 3_600_000))
     return h === 0 ? t('friends_refreshing_soon') : t('friends_refreshes_in', { h })
   }
 

@@ -67,7 +67,7 @@ export function FoodNodePanel({ node, position, onStart, onCollect, onClose, isC
   const { profile, busyCreatureIds } = useProfile()
   const { sheet, handle } = useSheetDrag(onClose, { expandable: false })
   const def = getFoodDef(node.foodId)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [sortKey, setSortKey] = useState<SortKey>('power')

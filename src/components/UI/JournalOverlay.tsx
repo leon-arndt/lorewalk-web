@@ -157,7 +157,7 @@ function DayDetail({ dateKey, steps, onClose, onPhotosChanged }: {
 export function JournalOverlay({ onClose }: { onClose: () => void }) {
   const { t } = useLocale()
   const { profile } = useProfile()
-  const dailySteps = profile.dailySteps ?? {}
+  const dailySteps = useMemo(() => profile.dailySteps ?? {}, [profile.dailySteps])
   const [cursor, setCursor] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1) })
   const [selected, setSelected] = useState<string | null>(null)
   const [photoDates, setPhotoDates] = useState<Set<string>>(new Set())
