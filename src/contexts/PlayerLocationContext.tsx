@@ -9,10 +9,16 @@ import {
   isHealthAvailable, isHealthStepsEnabled, readRecentSteps, requestStepsPermission, setHealthStepsEnabled,
   type DaySteps, type HealthRead,
 } from '@/lib/health'
+import {
+  askSensorPermission, isSensorAvailable, isSensorStepsEnabled, loadSensorState, readSensorSteps,
+  sensorPermissionAsked, setSensorStepsEnabled, type SensorRead,
+} from '@/lib/stepSensor'
 import type { PlayerPosition } from '@/types'
 
 // How often the app reads Health Connect while it is open.
 const HEALTH_READ_MS = 60_000
+// How often the app reads the step sensor while it is open. A read is cheap.
+const SENSOR_READ_MS = 10_000
 // How long the speed of a fast GPS fix stops the motion sensor.
 const RIDING_HOLD_MS = 30_000
 
@@ -32,6 +38,14 @@ interface PlayerLocationContextValue {
     // The last read and when it ran, for the status line in Settings. Null until the first read.
     lastRead: { result: HealthRead; at: number } | null
     // Shows the permission prompt again, then reads. False when the player refuses.
+    allowAgain: () => Promise<boolean>
+  }
+  // Android only: the hardware step counter of the phone, also while the app is closed.
+  sensorSteps: {
+    available: boolean
+    enabled: boolean
+    setEnabled: (on: boolean) => Promise<boolean>
+    lastRead: { result: SensorRead; at: number } | null
     allowAgain: () => Promise<boolean>
   }
 }
@@ -66,6 +80,60 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   // Read when the app opens, when it comes back to the foreground, and now and
   // then while it is open. The phone counts in between, so nothing runs in the background.
   const healthOn = healthAvailable && healthEnabled
+
+  const [sensorAvailable, setSensorAvailable] = useState(false)
+  const [sensorEnabled, setSensorEnabledState] = useState(isSensorStepsEnabled)
+  const [sensorRead, setSensorRead] = useState<{ result: SensorRead; at: number } | null>(null)
+  // The count of the last good read. It starts from the stored count, so the
+  // steps of today show before the first read.
+  const [sensorDay, setSensorDay] = useState<{ date: string; steps: number } | null>(loadSensorState)
+  const sensorReadNowRef = useRef<() => void>(() => {})
+
+  useEffect(() => {
+    let cancelled = false
+    isSensorAvailable().then((ok) => { if (!cancelled) setSensorAvailable(ok) })
+    return () => { cancelled = true }
+  }, [])
+
+  // The sensor counts all the time. The app reads its total now and then, and
+  // asks for the permission by itself one time, at the first start.
+  const sensorOn = sensorAvailable && sensorEnabled
+  useEffect(() => {
+    if (!sensorOn) return
+    let cancelled = false
+    const read = () => {
+      if (document.visibilityState !== 'visible') return
+      readSensorSteps(localDateKey(new Date())).then((result) => {
+        if (cancelled) return
+        setSensorRead({ result, at: Date.now() })
+        if (result.status === 'ok') setSensorDay({ date: result.date, steps: result.steps })
+      })
+    }
+    sensorReadNowRef.current = read
+    const start = sensorPermissionAsked() ? Promise.resolve() : askSensorPermission().then(() => {})
+    void start.then(() => { if (!cancelled) read() })
+    const timer = setInterval(read, SENSOR_READ_MS)
+    document.addEventListener('visibilitychange', read)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', read)
+    }
+  }, [sensorOn])
+
+  const setSensorEnabled = useCallback(async (on: boolean) => {
+    if (on && !(await askSensorPermission())) return false
+    setSensorStepsEnabled(on)
+    setSensorEnabledState(on)
+    if (!on) setSensorRead(null)
+    return true
+  }, [])
+
+  const allowSensorAgain = useCallback(async () => {
+    const ok = await askSensorPermission()
+    sensorReadNowRef.current()
+    return ok
+  }, [])
   useEffect(() => {
     if (!healthOn) return
     let cancelled = false
@@ -107,7 +175,8 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   // walks. The highest one wins, so no step counts twice.
   const today = localDateKey(new Date())
   const healthToday = healthOn ? (healthDays.find((d) => d.date === today)?.steps ?? 0) : 0
-  const steps = Math.max(gpsSteps, motionSteps, healthToday)
+  const sensorToday = sensorOn && sensorDay?.date === today ? sensorDay.steps : 0
+  const steps = Math.max(gpsSteps, motionSteps, healthToday, sensorToday)
   const distanceM = Math.max(gpsDistanceM, steps * STRIDE_M)
 
   useEffect(() => {
@@ -119,6 +188,10 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
     <PlayerLocationContext.Provider value={{
       position, gpsError: error, gpsLoading: loading, steps, distanceM, addDevSteps: addSteps,
       healthSteps: { available: healthAvailable, enabled: healthEnabled, setEnabled, lastRead, allowAgain },
+      sensorSteps: {
+        available: sensorAvailable, enabled: sensorEnabled, setEnabled: setSensorEnabled,
+        lastRead: sensorRead, allowAgain: allowSensorAgain,
+      },
     }}>
       {children}
     </PlayerLocationContext.Provider>
