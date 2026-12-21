@@ -369,6 +369,8 @@ export const id: Translations = {
   account_delete_cancel: 'Pertahankan akunku',
   account_delete_busy: 'Menghapus…',
   account_delete_failed: 'Akun tidak terhapus. Periksa koneksimu dan coba lagi.',
+  account_delete_unreachable: 'Aplikasi tidak masuk ke server, jadi tidak bisa menghapus akun di sana. Kamu bisa menghapusnya dari perangkat ini dan mulai sebagai pemain baru.',
+  account_delete_device: 'Hapus dari perangkat ini',
 
   poi_tier_marker: 'Penanda',
   poi_tier_spot: 'Tempat sekitar',

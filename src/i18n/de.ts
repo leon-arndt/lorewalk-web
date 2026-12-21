@@ -369,6 +369,8 @@ export const de: Translations = {
   account_delete_cancel: 'Konto behalten',
   account_delete_busy: 'Wird gelöscht…',
   account_delete_failed: 'Das Konto wurde nicht gelöscht. Prüfe deine Verbindung und versuch es noch einmal.',
+  account_delete_unreachable: 'Die App ist nicht beim Server angemeldet und kann das Konto dort nicht löschen. Du kannst es auf diesem Gerät löschen und als neuer Spieler beginnen.',
+  account_delete_device: 'Auf diesem Gerät löschen',
 
   poi_tier_marker: 'Wegmarke',
   poi_tier_spot: 'Ort in der Nähe',

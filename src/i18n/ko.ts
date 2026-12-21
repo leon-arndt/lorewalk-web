@@ -369,6 +369,8 @@ export const ko: Translations = {
   account_delete_cancel: '계정 유지',
   account_delete_busy: '삭제 중…',
   account_delete_failed: '계정을 삭제하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+  account_delete_unreachable: '앱이 서버에 로그인되어 있지 않아 서버의 계정을 삭제할 수 없습니다. 이 기기에서 삭제하고 새 플레이어로 시작할 수 있습니다.',
+  account_delete_device: '이 기기에서 삭제',
 
   poi_tier_marker: '표식',
   poi_tier_spot: '동네 장소',

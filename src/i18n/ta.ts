@@ -369,6 +369,8 @@ export const ta: Translations = {
   account_delete_cancel: 'என் கணக்கை வைத்திரு',
   account_delete_busy: 'நீக்குகிறது…',
   account_delete_failed: 'கணக்கு நீக்கப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+  account_delete_unreachable: 'செயலி சேவையகத்தில் உள்நுழையவில்லை, எனவே அங்குள்ள கணக்கை நீக்க முடியாது. இந்தச் சாதனத்திலிருந்து நீக்கி, புதிய வீரராகத் தொடங்கலாம்.',
+  account_delete_device: 'இந்தச் சாதனத்திலிருந்து நீக்கு',
 
   poi_tier_marker: 'குறியீடு',
   poi_tier_spot: 'அருகிலுள்ள இடம்',
