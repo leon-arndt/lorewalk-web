@@ -12,13 +12,14 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const { t } = useLocale()
   const { profile, deleteAccount } = useProfile()
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'failed' | 'unreachable' | null>(null)
 
+  // After 'unreachable' the same button deletes the device copy only.
   async function handleDelete() {
     setBusy(true)
-    setFailed(false)
-    if (await deleteAccount()) return
-    setFailed(true)
+    const result = await deleteAccount({ deviceOnly: failed === 'unreachable' })
+    if (result === 'deleted') return
+    setFailed(result)
     setBusy(false)
   }
 
@@ -46,10 +47,14 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             {t('account_delete_subscription')}
           </p>
         )}
-        {failed && <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: stamp }}>{t('account_delete_failed')}</p>}
+        {failed && (
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: stamp }}>
+            {t(failed === 'unreachable' ? 'account_delete_unreachable' : 'account_delete_failed')}
+          </p>
+        )}
 
         <InkButton variant="danger" disabled={busy} onClick={() => void handleDelete()} style={{ marginTop: 4 }}>
-          {busy ? t('account_delete_busy') : t('account_delete_confirm')}
+          {busy ? t('account_delete_busy') : t(failed === 'unreachable' ? 'account_delete_device' : 'account_delete_confirm')}
         </InkButton>
         <InkButton variant="paper" disabled={busy} data-sfx="close" onClick={onClose}>
           {t('account_delete_cancel')}

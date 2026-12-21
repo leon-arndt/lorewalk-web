@@ -367,6 +367,8 @@ export interface Translations {
   account_delete_cancel: string
   account_delete_busy: string
   account_delete_failed: string
+  account_delete_unreachable: string
+  account_delete_device: string
   poi_tier_marker: string
   poi_tier_spot: string
   poi_trail_stop: string

@@ -369,6 +369,8 @@ export const zh: Translations = {
   account_delete_cancel: '保留我的账号',
   account_delete_busy: '删除中…',
   account_delete_failed: '账号未删除。请检查网络连接后重试。',
+  account_delete_unreachable: '应用未登录服务器，无法删除服务器上的账号。你可以从此设备删除，并以新玩家身份开始。',
+  account_delete_device: '从此设备删除',
 
   poi_tier_marker: '标记',
   poi_tier_spot: '街坊地点',

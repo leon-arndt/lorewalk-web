@@ -369,6 +369,8 @@ export const en: Translations = {
   account_delete_cancel: 'Keep my account',
   account_delete_busy: 'Deleting…',
   account_delete_failed: 'The account was not deleted. Check your connection and try again.',
+  account_delete_unreachable: 'The app is not signed in to the server, so it cannot delete the account there. You can delete it from this device and start as a new player.',
+  account_delete_device: 'Delete from this device',
 
   poi_tier_marker: 'Marker',
   poi_tier_spot: 'Local spot',

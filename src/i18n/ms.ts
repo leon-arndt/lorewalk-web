@@ -369,6 +369,8 @@ export const ms: Translations = {
   account_delete_cancel: 'Kekalkan akaun saya',
   account_delete_busy: 'Memadam…',
   account_delete_failed: 'Akaun tidak dipadam. Semak sambungan anda dan cuba lagi.',
+  account_delete_unreachable: 'Aplikasi tidak log masuk ke pelayan, jadi ia tidak dapat memadam akaun di sana. Anda boleh memadamnya dari peranti ini dan bermula sebagai pemain baharu.',
+  account_delete_device: 'Padam dari peranti ini',
 
   poi_tier_marker: 'Penanda',
   poi_tier_spot: 'Tempat setempat',

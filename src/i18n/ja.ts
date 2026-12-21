@@ -369,6 +369,8 @@ export const ja: Translations = {
   account_delete_cancel: 'アカウントを残す',
   account_delete_busy: '削除中…',
   account_delete_failed: 'アカウントを削除できませんでした。接続を確認して、もう一度お試しください。',
+  account_delete_unreachable: 'アプリがサーバーにサインインしていないため、サーバー上のアカウントを削除できません。この端末から削除して、新しいプレイヤーとして始めることができます。',
+  account_delete_device: 'この端末から削除',
 
   poi_tier_marker: 'マーカー',
   poi_tier_spot: '近所のスポット',

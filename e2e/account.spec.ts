@@ -35,13 +35,18 @@ test('an offline guest can delete, and the device starts over without a server c
   expect(calls.n).toBe(0)
 })
 
-test('a server account without a session is not deleted from the device alone', async ({ page }) => {
+test('a server account without a session asks first, then starts over on this device only', async ({ page }) => {
   await seedOffline(page, { id: '00000000-0000-4000-8000-000000000001', displayName: 'Server Player' })
+  const calls = await countDeleteCalls(page)
   await page.goto('/settings')
   await page.getByRole('button', { name: 'Delete account' }).click()
   const dialog = page.getByRole('alertdialog')
   await dialog.getByRole('button', { name: 'Delete forever' }).click()
-  await expect(dialog.getByText('The account was not deleted.', { exact: false })).toBeVisible()
+  await expect(dialog.getByText('cannot delete the account there', { exact: false })).toBeVisible()
   const name = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile')!).displayName)
   expect(name).toBe('Server Player')
+
+  await dialog.getByRole('button', { name: 'Delete from this device' }).click()
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('lorewalk_profile') ?? 'null')?.displayName === 'Explorer')
+  expect(calls.n).toBe(0)
 })

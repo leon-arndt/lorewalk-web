@@ -42,6 +42,8 @@ function originFields(from?: TripOrigin) {
   return from ? { fromLat: from.lat, fromLon: from.lon } : {}
 }
 
+export type DeleteResult = 'deleted' | 'failed' | 'unreachable'
+
 interface ProfileContextValue {
   profile: PlayerProfile
   visitedPois: Set<string>
@@ -106,7 +108,7 @@ interface ProfileContextValue {
   resolveCloudConflict: (keep: 'device' | 'cloud') => Promise<void>
   setCloudConflictOpen: (open: boolean) => void
   signOut: () => Promise<void>
-  deleteAccount: () => Promise<boolean>
+  deleteAccount: (opts?: { deviceOnly?: boolean }) => Promise<DeleteResult>
   // Reads the server-verified coin packs and adds the new ones. Resolves to
   // the number of coins that arrived.
   syncCoinGrants: () => Promise<number>
@@ -251,28 +253,34 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   // Not reversible. The server removes every row of the player and the auth
   // user itself (the delete_account RPC). Only after that succeeds does the
-  // device wipe its own copy and restart as a new guest. Resolves false, with
-  // nothing changed, when the server call fails.
+  // device wipe its own copy and restart as a new guest. Nothing changes when
+  // the server call fails.
   // Offline mode keeps no live account, but the stored session still works. A
   // guest_ profile never reached the server, so only the device copy goes.
-  const deleteAccount = useCallback(async (): Promise<boolean> => {
+  // A server profile without its session cannot reach its rows: the result is
+  // 'unreachable', and the player can choose deviceOnly to start over.
+  const deleteAccount = useCallback(async (opts?: { deviceOnly?: boolean }): Promise<DeleteResult> => {
     // An upload that lands after the delete would fail, but stop it anyway.
     cloudEngine.setUser(null)
-    const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }))
-    const onServer = !!session || !profile.id.startsWith('guest_')
-    const { error } = onServer
-      ? await supabase.rpc('delete_account')
-      : { error: null }
-    if (error) {
-      console.warn('delete_account failed', error.message)
-      cloudEngine.setUser(cloudUserId)
-      return false
+    if (!opts?.deviceOnly) {
+      const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }))
+      const ownSession = !!session && session.user.id === profile.id
+      if (!ownSession && !profile.id.startsWith('guest_')) {
+        cloudEngine.setUser(cloudUserId)
+        return 'unreachable'
+      }
+      const { error } = ownSession ? await supabase.rpc('delete_account') : { error: null }
+      if (error) {
+        console.warn('delete_account failed', error.message)
+        cloudEngine.setUser(cloudUserId)
+        return 'failed'
+      }
     }
     clearLocalPlayerData()
     await clearJournal().catch(() => { /* the album may not exist yet */ })
     await supabase.auth.signOut({ scope: 'local' }).catch(() => { /* the session is dead either way */ })
     window.location.reload()
-    return true
+    return 'deleted'
   }, [cloudEngine, cloudUserId, profile.id])
 
   // Server-verified entitlement sync. premium_entitlements is written only by
