@@ -412,6 +412,11 @@ export interface Translations {
   customize_style_pigtails: string
   customize_style_spiky: string
   settings_steps_section: string
+  settings_sensor_steps: string
+  settings_sensor_steps_desc: string
+  settings_sensor_steps_read: string
+  settings_sensor_steps_denied: string
+  settings_sensor_steps_error: string
   settings_health_steps: string
   settings_health_steps_desc: string
   settings_health_steps_denied: string

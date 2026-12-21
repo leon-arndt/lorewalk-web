@@ -81,8 +81,28 @@ export function SettingsPage() {
   const { mode, setMode } = useConnectionMode()
   const navigate = useNavigate()
   const [vibration, setVibration] = useState(isVibrationEnabled)
-  const { healthSteps } = usePlayerLocation()
+  const { healthSteps, sensorSteps } = usePlayerLocation()
   const [healthDenied, setHealthDenied] = useState(false)
+  const [sensorDenied, setSensorDenied] = useState(false)
+
+  async function handleToggleSensorSteps() {
+    setSensorDenied(!(await sensorSteps.setEnabled(!sensorSteps.enabled)))
+  }
+
+  async function handleAllowSensorAgain() {
+    setSensorDenied(!(await sensorSteps.allowAgain()))
+  }
+
+  function sensorStatus(): string | null {
+    const last = sensorSteps.lastRead
+    if (!sensorSteps.enabled || !last) return null
+    const r = last.result
+    if (r.status === 'no-permission') return t('settings_sensor_steps_denied')
+    if (r.status === 'error') return t('settings_sensor_steps_error', { message: r.message })
+    const time = new Date(last.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+    return t('settings_sensor_steps_read', { steps: r.steps.toLocaleString(locale), time })
+  }
+  const sensorNote = sensorStatus()
 
   async function handleToggleHealthSteps() {
     const ok = await healthSteps.setEnabled(!healthSteps.enabled)
@@ -199,17 +219,42 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {healthSteps.available && (
+        {(healthSteps.available || sensorSteps.available) && (
           <section>
             <SectionTitle>{t('settings_steps_section')}</SectionTitle>
             <div style={{ ...paperCardStyle, padding: '0 14px', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0' }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={rowTitle}>{t('settings_health_steps')}</div>
-                  <Mono style={rowNote}>{t('settings_health_steps_desc')}</Mono>
+              {sensorSteps.available && (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={rowTitle}>{t('settings_sensor_steps')}</div>
+                      <Mono style={rowNote}>{t('settings_sensor_steps_desc')}</Mono>
+                    </div>
+                    <ToggleSwitch checked={sensorSteps.enabled} onChange={handleToggleSensorSteps} />
+                  </div>
+                  {(sensorNote || sensorDenied) && (
+                    <div data-testid="sensor-steps-status" style={{ padding: '10px 0', borderTop: HAIRLINE, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <Mono style={{ ...rowNote, margin: 0, color: sensorSteps.lastRead?.result.status === 'ok' && !sensorDenied ? undefined : stamp }}>
+                        {sensorDenied ? t('settings_sensor_steps_denied') : sensorNote}
+                      </Mono>
+                      {sensorSteps.lastRead?.result.status === 'no-permission' && (
+                        <InkButton variant="paper" onClick={handleAllowSensorAgain} style={{ alignSelf: 'flex-start' }}>
+                          {t('settings_health_steps_allow')}
+                        </InkButton>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+              {healthSteps.available && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: sensorSteps.available ? HAIRLINE : undefined }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={rowTitle}>{t('settings_health_steps')}</div>
+                    <Mono style={rowNote}>{t('settings_health_steps_desc')}</Mono>
+                  </div>
+                  <ToggleSwitch checked={healthSteps.enabled} onChange={handleToggleHealthSteps} />
                 </div>
-                <ToggleSwitch checked={healthSteps.enabled} onChange={handleToggleHealthSteps} />
-              </div>
+              )}
               {healthNote && (
                 <div data-testid="health-steps-status" style={{ padding: '10px 0', borderTop: HAIRLINE, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <Mono style={{ ...rowNote, margin: 0, color: healthSteps.lastRead?.result.status === 'ok' ? undefined : stamp }}>
