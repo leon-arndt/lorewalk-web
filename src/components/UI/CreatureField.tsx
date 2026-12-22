@@ -2,8 +2,14 @@ import { useEffect, useRef } from 'react'
 import type { FieldCreature, FieldHandle } from '@/lib/creatureField'
 import { edge } from '@/lib/theme'
 
+// The meadow holds this many creatures at most, so a phone keeps its frame rate.
+// The constant lives here, not in lib/creatureField.ts, so the page does not
+// pull the scene and its models into the main bundle.
+export const FIELD_MAX = 12
+
 // The canvas of the meadow. three.js loads with the first open of the field.
-export function CreatureField({ creatures, onTap }: { creatures: FieldCreature[]; onTap: (id: string) => void }) {
+export function CreatureField({ creatures: all, onTap }: { creatures: FieldCreature[]; onTap: (id: string) => void }) {
+  const creatures = all.slice(0, FIELD_MAX)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const handleRef = useRef<FieldHandle | null>(null)
   const creaturesRef = useRef(creatures)

@@ -365,7 +365,7 @@ The Field view of the Creatures tab draws the creatures at home on a meadow. `sr
 
 - **Own canvas**: the field has its own WebGL canvas next to the map. It loads three.js only when the player opens the Field view, and it frees every model when the view closes.
 - **Frame rate**: the field draws at 30 frames a second at most. It stops while the page is in the background or the canvas is off the screen.
-- **Limit**: the field holds 12 creatures at most (`FIELD_MAX`). A roster that did not change keeps its models, so a profile change does not move a creature.
+- **Limit**: the field holds 12 creatures at most (`FIELD_MAX` in `CreatureField.tsx`). The constant is not in `creatureField.ts`, so the Creatures page does not pull the scene into the main bundle. A roster that did not change keeps its models, so a profile change does not move a creature.
 - **Test hook**: in a dev build, `_field()` in the browser console gives the frame count and the screen position of each creature. React mounts the component two times in a dev build, so the component sets the hook, not the scene.
 
 ## Drawn previews
@@ -391,6 +391,8 @@ The map follows the Singapore clock and the real weather. `src/lib/ambience.ts` 
 ## PWA Notes
 
 - `registerType: autoUpdate` updates the service worker on the next load, without a prompt.
+- **Missing files**: `vercel.json` sends every path to `index.html`, except the paths below `/assets/`. A file name in `/assets/` changes with each build. Before 2026-12-22 the rule covered `/assets/` too, so a request for the script of an older build got the HTML page. The script then failed, and the phone showed a blank page.
+- **Start retry**: right after a deploy, a page from the old cache can still ask for the script of the older build. An inline script in `index.html` catches the failed start. It removes the service worker and the Workbox caches, then loads the page one more time. The `lorewalk.bootRetry` key in `sessionStorage` allows one retry, and `main.tsx` clears the key when the app starts.
 - `viewport-fit=cover` plus the `pb-safe` class on BottomNav handles the iOS notch and home bar insets.
 - Both the Geolocation API and PWA install need HTTPS. Before you deploy, test on a device: run `vite --host` and put a tunnel such as ngrok in front of it.
 

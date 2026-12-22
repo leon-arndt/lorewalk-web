@@ -10,6 +10,25 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Lorewalk" />
     <title>Lorewalk</title>
+    <script>
+      // Right after a deploy, a page from the old cache can ask for a script
+      // that the new deploy no longer has. The script then fails, and the
+      // screen stays blank. Drop the old cache and load the page one time more.
+      addEventListener('error', function (e) {
+        var s = e.target
+        if (!s || s.tagName !== 'SCRIPT' || s.type !== 'module') return
+        try {
+          if (sessionStorage.getItem('lorewalk.bootRetry')) return
+          sessionStorage.setItem('lorewalk.bootRetry', '1')
+        } catch (_) { return }
+        var sw = navigator.serviceWorker
+        var jobs = [
+          sw ? sw.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister() })) }) : null,
+          self.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('workbox') === 0 }).map(function (k) { return caches.delete(k) })) }) : null,
+        ]
+        Promise.all(jobs).catch(function () {}).then(function () { location.reload() })
+      }, true)
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -8,10 +8,7 @@ import { disposeModel } from '@/lib/foodModels'
 
 // The meadow on the Creatures tab: the creatures at home wander on an oval of
 // grass, and a tap on one names it. It has its own small WebGL canvas next to
-// the map, so it draws at 30 frames a second at most, holds at most
-// FIELD_MAX creatures, and stops while the page is hidden or off the screen.
-
-export const FIELD_MAX = 12
+// the map, so it draws at 30 frames a second at most, and stops while the page is hidden or off the screen.
 
 export interface FieldCreature {
   id: string
@@ -225,8 +222,7 @@ export async function createCreatureField(canvas: HTMLCanvasElement, onTap: (id:
 
   // A roster that did not change keeps its walkers, so nobody jumps.
   let rosterSig = ''
-  function setCreatures(list: FieldCreature[]) {
-    const shown = list.slice(0, FIELD_MAX)
+  function setCreatures(shown: FieldCreature[]) {
     const sig = shown.map((c) => `${c.id}:${c.species}:${c.isShiny ? 1 : 0}`).join('|')
     if (sig === rosterSig) return
     rosterSig = sig

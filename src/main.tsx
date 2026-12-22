@@ -5,6 +5,9 @@ import './index.css'
 import App from './App.tsx'
 import { AppErrorBoundary } from '@/components/UI/AppErrorBoundary'
 
+// The app started, so a later failed start may try the reload in index.html again.
+try { sessionStorage.removeItem('lorewalk.bootRetry') } catch { /* private mode */ }
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppErrorBoundary>
