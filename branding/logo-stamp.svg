@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Lorewalk game icon: a red rubber stamp with a paw print and a dotted walking route around it, on paper">
+  <defs>
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="7" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="2" result="wear"/>
+      <feColorMatrix in="wear" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -24 0 0 0 18.6" result="worn"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="9" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -30 0 0 0 23.4" result="specks"/>
+      <feComposite in="worn" in2="specks" operator="in" result="mask"/>
+      <feComposite in="rough" in2="mask" operator="in"/>
+    </filter>
+    <g id="paw">
+      <path d="M256 458C274 458 288 474 288 485C288 496 274 498 256 493C238 498 224 496 224 485C224 474 238 458 256 458Z"/>
+      <ellipse cx="221" cy="455" rx="9" ry="12" transform="rotate(-28 221 455)"/>
+      <ellipse cx="242" cy="438" rx="9" ry="12" transform="rotate(-10 242 438)"/>
+      <ellipse cx="270" cy="438" rx="9" ry="12" transform="rotate(10 270 438)"/>
+      <ellipse cx="291" cy="455" rx="9" ry="12" transform="rotate(28 291 455)"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" fill="#F5EEDC"/>
+  <g filter="url(#ink)" fill="#A8361F" stroke-linecap="round">
+    <g transform="rotate(-12 256 256)">
+      <circle cx="256" cy="256" r="204" fill="none" stroke="#A8361F" stroke-width="26"/>
+      <circle cx="256" cy="256" r="146" fill="none" stroke="#A8361F" stroke-width="9"/>
+      <circle cx="256" cy="256" r="175" fill="none" stroke="#A8361F" stroke-width="11" stroke-dasharray="0.1 24" pathLength="1000" transform="rotate(-62 256 256)" style="stroke-dasharray:0.1 24.9;stroke-dashoffset:0" />
+      <path d="M256 106C245 93 236 85 236 74a20 20 0 0 1 40 0c0 11-9 19-20 32ZM256 67a7 7 0 1 0 0 14a7 7 0 0 0 0-14Z" transform="rotate(48 256 256)" fill-rule="evenodd" stroke="#F5EEDC" stroke-width="7" paint-order="stroke"/>
+      <use href="#paw" transform="translate(256 262) scale(2.25) translate(-256 -462)"/>
+    </g>
+  </g>
+</svg>
