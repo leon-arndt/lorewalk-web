@@ -318,5 +318,5 @@ export function useFriends(
 
   const loading = !offline && loadedFor !== playerId
 
-  return { friendCode, friends, loading, addFriend, regenerate, codeStatus }
+  return { friendCode, friends, loading, addFriend, regenerate, codeStatus, reloadFriends: loadFriends }
 }

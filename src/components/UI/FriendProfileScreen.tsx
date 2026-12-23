@@ -5,7 +5,13 @@ import { friendAchievementList, type FriendAchievement } from '@/lib/profile'
 import { PlayerFaceIcon } from '@/components/UI/PlayerFaceIcon'
 import { deterministicAppearance } from '@/data/cosmetics'
 import { AchievementCard, BadgeDetailSheet } from '@/components/UI/BadgeDetailSheet'
-import { Mono, NoteCard, Stamp } from '@/components/UI/Journal'
+import { InkButton, Mono, NoteCard, Stamp } from '@/components/UI/Journal'
+import { ConfirmDialog } from '@/components/UI/ConfirmDialog'
+import { ReportDialog } from '@/components/UI/ReportDialog'
+import { useProfile } from '@/contexts/ProfileContext'
+import { useReward } from '@/contexts/RewardContext'
+import { blockPlayer, removeFriend, reportPlayer, type ReportReason } from '@/lib/safety'
+import { UUID_RE } from '@/lib/supabase'
 import { useLocale } from '@/contexts/LocaleContext'
 import { forest, ink, inkHint, line, paperCard, paperShade } from '@/lib/theme'
 import { MONO, paperSheet, SCRIM } from '@/lib/paper'
@@ -17,14 +23,52 @@ import { SheetHandle } from '@/components/UI/SheetHandle'
 interface Props {
   friend: Friend
   onClose: () => void
+  // Called after the player removes or blocks this friend. Without it the
+  // sheet shows no safety actions.
+  onGone?: () => void
 }
 
 function formatSince(iso: string): string {
   return new Date(iso).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export function FriendProfileScreen({ friend, onClose }: Props) {
+export function FriendProfileScreen({ friend, onClose, onGone }: Props) {
   const { t } = useLocale()
+  const { socialUserId } = useProfile()
+  const { showToast } = useReward()
+  const [confirm, setConfirm] = useState<'remove' | 'block' | null>(null)
+  const [reporting, setReporting] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const name = friend.displayName
+  const canManage = !!onGone && !!socialUserId && UUID_RE.test(friend.playerId)
+
+  async function confirmAction() {
+    if (!confirm || busy) return
+    setBusy(true)
+    const ok = confirm === 'remove' ? await removeFriend(friend.playerId) : await blockPlayer(friend.playerId)
+    setBusy(false)
+    if (!ok) { showToast(t('safety_failed')); return }
+    showToast(t(confirm === 'remove' ? 'safety_removed' : 'safety_blocked', { name }))
+    setConfirm(null)
+    onGone?.()
+  }
+
+  async function sendReport(reason: ReportReason, note: string, alsoBlock: boolean) {
+    if (busy) return
+    setBusy(true)
+    const result = await reportPlayer(friend.playerId, reason, note)
+    const done = result === 'sent' || result === 'already'
+    const blocked = done && alsoBlock ? await blockPlayer(friend.playerId) : false
+    setBusy(false)
+    if (result === 'failed' || result === 'not_allowed') { showToast(t('safety_failed')); return }
+    showToast(
+      result === 'limit' ? t('safety_report_limit')
+      : result === 'already' ? t('safety_report_already', { name })
+      : t('safety_report_sent'),
+    )
+    setReporting(false)
+    if (blocked) onGone?.()
+  }
   const { sheet, handle, expanded } = useSheetDrag(onClose)
   const [badge, setBadge] = useState<FriendAchievement | null>(null)
   const achievements = friendAchievementList(friend.achievementIds)
@@ -107,8 +151,38 @@ export function FriendProfileScreen({ friend, onClose }: Props) {
               ))}
             </div>
           )}
+
+          {canManage && (
+            <div style={{ marginTop: 26, paddingTop: 14, borderTop: `1px solid ${line}`, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <InkButton variant="paper" onClick={() => setConfirm('remove')} style={{ flex: '1 1 auto', fontSize: 13 }}>
+                {t('safety_remove')}
+              </InkButton>
+              <InkButton variant="danger" onClick={() => setConfirm('block')} style={{ flex: '1 1 auto', fontSize: 13 }}>
+                {t('safety_block')}
+              </InkButton>
+              <InkButton variant="danger" onClick={() => setReporting(true)} style={{ flex: '1 1 auto', fontSize: 13 }}>
+                {t('safety_report')}
+              </InkButton>
+            </div>
+          )}
         </div>
       </motion.div>
+
+      <div onClick={(e) => e.stopPropagation()}>
+        <ConfirmDialog
+          open={confirm !== null}
+          danger
+          title={t(confirm === 'block' ? 'safety_block_title' : 'safety_remove_title', { name })}
+          body={t(confirm === 'block' ? 'safety_block_body' : 'safety_remove_body', { name })}
+          confirmLabel={t(confirm === 'block' ? 'safety_block_confirm' : 'safety_remove_confirm')}
+          cancelLabel={t('safety_cancel')}
+          onConfirm={() => void confirmAction()}
+          onCancel={() => setConfirm(null)}
+        />
+        {reporting && (
+          <ReportDialog name={name} busy={busy} onSend={(r, n, b) => void sendReport(r, n, b)} onCancel={() => setReporting(false)} />
+        )}
+      </div>
 
       {badge && (
         <BadgeDetailSheet

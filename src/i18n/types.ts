@@ -78,6 +78,34 @@ export interface Translations {
   friends_added: string
   friends_added_test: string
   friends_empty_text: string
+  safety_remove: string
+  safety_block: string
+  safety_report: string
+  safety_cancel: string
+  safety_remove_title: string
+  safety_remove_body: string
+  safety_remove_confirm: string
+  safety_removed: string
+  safety_block_title: string
+  safety_block_body: string
+  safety_block_confirm: string
+  safety_blocked: string
+  safety_failed: string
+  safety_report_title: string
+  safety_report_body: string
+  safety_reason_name: string
+  safety_reason_harassment: string
+  safety_reason_cheating: string
+  safety_reason_other: string
+  safety_report_note: string
+  safety_report_also_block: string
+  safety_report_send: string
+  safety_report_sent: string
+  safety_report_already: string
+  safety_report_limit: string
+  safety_blocked_title: string
+  safety_unblock: string
+  safety_unblocked: string
   friends_added_date: string
 
   creatures_title: string

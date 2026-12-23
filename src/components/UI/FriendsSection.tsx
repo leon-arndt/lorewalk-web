@@ -9,6 +9,7 @@ import { PlayerFaceIcon } from '@/components/UI/PlayerFaceIcon'
 import { deterministicAppearance } from '@/data/cosmetics'
 import { FriendProfileScreen } from '@/components/UI/FriendProfileScreen'
 import { InkButton, Mono, SectionTitle } from '@/components/UI/Journal'
+import { fetchBlocked, unblockPlayer, type BlockedPlayer } from '@/lib/safety'
 import { MONO, paperCardStyle } from '@/lib/paper'
 import { forest, ink, inkHint, inkSoft, line, paperCard, paperLight, paperShade, stamp, edge } from '@/lib/theme'
 
@@ -20,7 +21,7 @@ export function FriendsSection() {
   const { profile } = useProfile()
   const { t } = useLocale()
   const { showToast } = useReward()
-  const { friendCode, friends, loading, addFriend, regenerate, codeStatus } = useFriends(
+  const { friendCode, friends, loading, addFriend, regenerate, codeStatus, reloadFriends } = useFriends(
     profile.id,
     profile.displayName,
     profile.level,
@@ -36,6 +37,8 @@ export function FriendsSection() {
   const [copied, setCopied] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null)
+  // Counts the blocks, so the blocked list loads again after one.
+  const [blockVersion, setBlockVersion] = useState(0)
 
   // The "Refreshes in Xh" label is computed at render; tick once a minute so it
   // counts down on its own instead of freezing until the next unrelated re-render.
@@ -243,8 +246,64 @@ export function FriendsSection() {
       )}
 
       {selectedFriend && (
-        <FriendProfileScreen friend={selectedFriend} onClose={() => setSelectedFriend(null)} />
+        <FriendProfileScreen
+          friend={selectedFriend}
+          onClose={() => setSelectedFriend(null)}
+          onGone={() => {
+            setSelectedFriend(null)
+            setBlockVersion((v) => v + 1)
+            void reloadFriends()
+          }}
+        />
       )}
+
+      <BlockedList version={blockVersion} />
     </section>
+  )
+}
+
+// The players this player blocked, each with an Unblock button. Hidden when
+// the list is empty or the app is offline.
+function BlockedList({ version }: { version: number }) {
+  const { socialUserId } = useProfile()
+  const { t } = useLocale()
+  const { showToast } = useReward()
+  const [list, setList] = useState<BlockedPlayer[]>([])
+  const [busy, setBusy] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!socialUserId) return
+    let cancelled = false
+    void fetchBlocked().then((rows) => { if (!cancelled && rows) setList(rows) })
+    return () => { cancelled = true }
+  }, [socialUserId, version])
+
+  async function unblock(p: BlockedPlayer) {
+    if (busy) return
+    setBusy(p.playerId)
+    const ok = await unblockPlayer(p.playerId)
+    setBusy(null)
+    if (!ok) { showToast(t('safety_failed')); return }
+    setList((prev) => prev.filter((x) => x.playerId !== p.playerId))
+    showToast(t('safety_unblocked', { name: p.name }))
+  }
+
+  if (!socialUserId || list.length === 0) return null
+  return (
+    <div style={{ marginTop: 16 }} data-testid="blocked-list">
+      <Mono style={{ display: 'block', marginBottom: 8 }}>{t('safety_blocked_title')}</Mono>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {list.map((p) => (
+          <div key={p.playerId} style={{ ...paperCardStyle, display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 12px' }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500, color: inkSoft, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {p.name}
+            </span>
+            <InkButton variant="paper" disabled={busy === p.playerId} onClick={() => void unblock(p)} style={{ fontSize: 13 }}>
+              {t('safety_unblock')}
+            </InkButton>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }

@@ -601,6 +601,16 @@ A player asks a friend to a place that the player visited. The friend gets a rea
 - **Server**: the `place_invites` table carries the invite between friends. The `send_place_invite` RPC checks the friendship and the limits. The `meet_place_invite` RPC records the meeting. The server cannot see the position of the friend, so the client reports the meeting, as it reports check-ins. Offline, the friends are test friends, and an invite stays on the device.
 - **Code**: `src/lib/invites.ts` holds the rules and the server calls, `src/components/UI/InvitesSection.tsx` holds the list, and `supabase/migrations/20261218000000_place_invites.sql` holds the table and the functions.
 
+### Block, report, and remove a friend, added 2026-12-23
+A player can end a friendship, block a player, and report a player. The friend sheet on the Profile tab holds three buttons: "Remove friend", "Block", and "Report". The buttons show only online, because the offline friends are test friends.
+
+- **Remove friend**: the friendship ends for both players. A friend code adds the friend again.
+- **Block**: the friendship ends, and the open invites between the two players go: "Meet me there" invites, and party invites that would put them in one party. Neither player can add the other by friend code until the blocker unblocks. The blocked player gets no message. The code lookup answers "not found", so a block does not show.
+- **Unblock**: the Friends section lists the blocked players, each with an "Unblock" button. An unblock does not bring back the friendship.
+- **Report**: the player picks a reason (offensive name, harassment or spam, cheating, or something else) and can add a note of up to 500 characters. "Also block" is on by default. A player reports a friend or a player that they blocked, one time a day for each player, and at most 10 reports a day.
+- **Review**: only the Lorewalk team reads the reports, in the `player_reports` table of the Supabase dashboard. Each report has a `status` of `open` or `done`. The game has no ban yet. A ban would be weak, because a banned player can start a new anonymous account.
+- **Code**: `src/lib/safety.ts` holds the server calls, `src/components/UI/ReportDialog.tsx` the report form, and `supabase/migrations/20261224000000_blocks_reports.sql` the tables and the functions.
+
 ### Persistence
 Squads live on `PlayerProfile` in `localStorage`, next to the creatures. The app creates three empty squads on first load. It migrates an older saved profile without a `squads` field to three empty squads. This follows the same defensive pattern as `eggs` and `maxEggSlots`. A `VisitRecord` now also stores `lat` and `lon`, so a visited POI can serve as an expedition target.
 

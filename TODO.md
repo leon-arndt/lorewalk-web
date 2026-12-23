@@ -1,5 +1,12 @@
 ## WIP
 
+- **block and report**: the code is on main since 2026-12-23, and `e2e/safety.spec.ts` passes. The friend sheet has "Remove friend", "Block", and "Report". `supabase/migrations/20261224000000_blocks_reports.sql` holds the server side, and a local Postgres 16 ran each rule of it. `src/lib/safety.ts` holds the client calls. GameDesign.md's "Block, report, and remove a friend" section holds the rules.
+  - Remaining steps:
+    1. Apply the migration to the `lorewalk` Supabase project, after `20261223000000_walk_parties.sql`.
+    2. Test online on two devices: block, try the friend code from both sides, unblock, and report.
+    3. Ask a native speaker to read the new strings. The 7 translations come from the model.
+  - Still open: the team reads reports in the dashboard by hand, and nobody gets a notice of a new report. No ban exists. A party member who is not a friend cannot be reported or blocked from the party roster.
+
 - **party walk and Lone badges**: the code is on main since 2026-12-23, and the e2e tests pass. A party of up to 4 friends walks 60,000 steps together in one week. A solo walk of 30,000 steps gives the Lone badge of the month, with one animal for each month. `supabase/migrations/20261223000000_walk_parties.sql` holds the server side, `src/lib/walkParty.ts` the client calls, and `src/components/UI/WeeklyWalkPanel.tsx` the panel. GameDesign.md's "Level system" section holds the rules.
   - Remaining steps:
     1. Apply the migration to the `lorewalk` Supabase project.
