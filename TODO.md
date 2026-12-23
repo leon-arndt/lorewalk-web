@@ -1,5 +1,7 @@
 ## WIP
 
+- **back button**: the back button of the phone closes the open card, and the map asks for a second press before the exit. `src/lib/backButton.ts` holds the code, and `e2e/back-button.spec.ts` passes. Remaining steps: build the APK, and check it on a phone. Also ask a native speaker to read the 7 translations of `toast_back_to_exit`.
+
 - **supabase project**: on 2026-12-23 the `lorewalk` project started in the Mediplay Pte Ltd organization, with every migration and anonymous sign-ins on. A live test signed in, made a party, and deleted the account. The CLAUDE.md section "Supabase project" explains it. `.env.production.local` on the dev machine holds the keys.
   - Remaining steps:
     1. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Production environment of the host, then deploy again.

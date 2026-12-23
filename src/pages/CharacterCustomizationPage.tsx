@@ -400,7 +400,7 @@ export function CharacterCustomizationPage() {
       ...paperPage, paddingBottom: 'calc(88px + env(safe-area-inset-bottom))',
     }}>
       <div style={{ flexShrink: 0 }}>
-        <PageHeader back={() => navigate('/profile')} title={t('customize_title')} />
+        <PageHeader back={() => navigate('/profile', { replace: true })} title={t('customize_title')} />
       </div>
 
       {/* The avatar is a large photo glued on the page */}

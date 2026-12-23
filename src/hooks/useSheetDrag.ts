@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { useAnimate, useDragControls, type PanInfo } from 'motion/react'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 const CLOSE_OFFSET_PX = 80
 const CLOSE_SPEED = 600
@@ -18,6 +19,12 @@ export function useSheetDrag(onClose: () => void, { expandable = true } = {}) {
   const controls = useDragControls()
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const [expanded, setExpanded] = useState(false)
+
+  useBackHandler(() => {
+    // The map stays mounted below the other tabs, with its open panel.
+    if (scope.current?.checkVisibility?.() === false) return false
+    onClose()
+  })
 
   function dismiss() {
     if (!scope.current) { onClose(); return }

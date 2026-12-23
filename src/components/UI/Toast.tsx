@@ -35,7 +35,7 @@ export function Toast() {
             transition={popSpring}
             role="status"
             onClick={() => {
-              if (toast.to) navigate(toast.to)
+              if (toast.to) navigate(toast.to, { replace: true })
               dismissToast()
             }}
             style={{

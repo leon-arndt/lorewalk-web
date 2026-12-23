@@ -15,6 +15,7 @@ import { playSfx } from '@/lib/sfx'
 import { getCreaturePreviewURL } from '@/lib/creaturePreview'
 import { vibrate } from '@/lib/haptics'
 import { categoryCss, ink, inkSoft, line, paperCard, paperLight, ochre, ochreInk, edge, stamp } from '@/lib/theme'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 // How long the egg wobbles and cracks before it breaks. A rarer creature makes the player wait longer.
 const BUILD_S: Record<HatchRarity, number> = { common: 1.5, rare: 2.3, epic: 3.0 }
@@ -106,6 +107,12 @@ export function HatchRewardScreen({ creature, eggTier, onBreak, onRename, onDism
     onRename(trimmed)
     setEditing(false)
   }
+
+  useBackHandler(() => {
+    if (phase === 'egg') breakShell()
+    else if (editing) setEditing(false)
+    else onDismiss()
+  })
 
   const cardInk = RARITY_INK[rarity]
 

@@ -12,6 +12,7 @@ import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
 import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
 import { SheetHandle } from '@/components/UI/SheetHandle'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 const CATEGORY_KEY: Record<NewsCategory, keyof Translations> = {
   update: 'news_category_update',
@@ -111,6 +112,7 @@ function PostDetail({ post, onClose }: { post: NewsPost; onClose: () => void }) 
 const emptyNote = { margin: 0, padding: '32px 4px', textAlign: 'center', fontSize: 13, color: inkHint } as const
 
 export function NewsOverlay({ onClose }: { onClose: () => void }) {
+  useBackHandler(onClose)
   const { t, locale } = useLocale()
   const { profile, markNewsRead } = useProfile()
   const { posts, loading, error } = useNews()

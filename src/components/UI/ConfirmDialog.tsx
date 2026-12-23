@@ -4,6 +4,7 @@ import { backdropIn, popSpring, tapScale } from '@/lib/motion'
 import { InkButton } from '@/components/UI/Journal'
 import { SCRIM } from '@/lib/paper'
 import { ink, inkSoft, paperLight, edge } from '@/lib/theme'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 // In-game replacement for window.confirm. `danger` paints the confirm button
 // red, for an action that destroys something, such as a creature release.
@@ -20,6 +21,7 @@ export function ConfirmDialog({ open, icon, title, body, confirmLabel, cancelLab
   onConfirm: () => void
   onCancel: () => void
 }) {
+  useBackHandler(onCancel, open)
   return createPortal(
     <AnimatePresence>
       {open && (

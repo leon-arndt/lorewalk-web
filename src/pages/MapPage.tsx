@@ -400,7 +400,7 @@ export function MapPage() {
     else if (dist !== null) showToast(t('find_walk_closer', { radius: FIND_PICKUP_RADIUS_M, dist }))
   }, [finds, position, mode, takeFind, showToast, t])
 
-  const handleSquadClick = useCallback(() => navigate('/squads'), [navigate])
+  const handleSquadClick = useCallback(() => navigate('/squads', { replace: true }), [navigate])
   const handlePoiClick = useCallback((poi: Poi) => {
     if (panelCloseTimer.current) { clearTimeout(panelCloseTimer.current); panelCloseTimer.current = null }
     setIsPanelClosing(false)
@@ -513,9 +513,9 @@ export function MapPage() {
 
   const handleGoal = useCallback(() => {
     if (!nextGoal) return
-    if (nextGoal.kind === 'egg' || nextGoal.kind === 'hatch') navigate('/creatures')
-    else if (nextGoal.kind === 'squad') navigate('/squads')
-    else if (nextGoal.kind === 'chest') navigate('/profile')
+    if (nextGoal.kind === 'egg' || nextGoal.kind === 'hatch') navigate('/creatures', { replace: true })
+    else if (nextGoal.kind === 'squad') navigate('/squads', { replace: true })
+    else if (nextGoal.kind === 'chest') navigate('/profile', { replace: true })
     else if (nextGoal.kind === 'food' || nextGoal.kind === 'lore') {
       // The guide points at a dish or a lore scroll: show it and open its panel.
       const node = nextGoal.kind === 'food'
@@ -825,7 +825,7 @@ export function MapPage() {
               label: t('guide_feed_action'),
               onClick: () => {
                 closeFeedTip()
-                navigate('/creatures', { state: { creatureId: profile.hatchedCreatures[0].id } })
+                navigate('/creatures', { replace: true, state: { creatureId: profile.hatchedCreatures[0].id } })
               },
             }}
           />

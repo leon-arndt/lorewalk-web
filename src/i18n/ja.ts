@@ -412,6 +412,7 @@ export const ja: Translations = {
   toast_starter_egg_ready: '🥚 はじめての卵が孵化できます。タップしてクリーチャーを開こう。',
   toast_egg_ready_many: '🥚 {n}個の卵が孵化できます。タップしてクリーチャーを開こう。',
   toast_coins_collected: '+{coins} 🪙 受け取りました',
+  toast_back_to_exit: 'もう一度「戻る」を押すと終了します',
   food_expedition_complete_subtitle: 'クリーチャーが{food}を持ち帰りました。',
   squads_expedition_reward_title: '遠征完了！',
   squads_expedition_reward_subtitle: '部隊が{name}を拠点にしました。',

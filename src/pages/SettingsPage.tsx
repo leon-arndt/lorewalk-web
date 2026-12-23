@@ -153,7 +153,7 @@ export function SettingsPage() {
         padding: 'calc(env(safe-area-inset-top) + 16px) 16px 10px', borderBottom: `1px solid ${edge}`,
         display: 'flex', alignItems: 'center', gap: 12,
       }}>
-        <BackButton onClick={() => navigate('/profile')} style={{ marginLeft: -4 }} />
+        <BackButton onClick={() => navigate('/profile', { replace: true })} style={{ marginLeft: -4 }} />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600, lineHeight: '30px', letterSpacing: '-0.01em', color: ink }}>{t('settings_title')}</h1>
           <span aria-hidden style={{ display: 'block', width: 36, height: 3, borderRadius: 2, background: stamp, marginTop: 1 }} />

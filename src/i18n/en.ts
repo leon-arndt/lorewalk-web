@@ -412,6 +412,7 @@ export const en: Translations = {
   toast_starter_egg_ready: '🥚 Your starter egg is ready to hatch. Tap to open Creatures.',
   toast_egg_ready_many: '🥚 {n} eggs are ready to hatch. Tap to open Creatures.',
   toast_coins_collected: '+{coins} 🪙 collected',
+  toast_back_to_exit: 'Press back again to exit',
   food_expedition_complete_subtitle: 'Your creatures brought back {food}.',
   squads_expedition_reward_title: 'Expedition complete!',
   squads_expedition_reward_subtitle: 'Your squad now holds {name}.',

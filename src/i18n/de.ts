@@ -412,6 +412,7 @@ export const de: Translations = {
   toast_starter_egg_ready: '🥚 Dein Startei kann schlüpfen. Tippe, um Wesen zu öffnen.',
   toast_egg_ready_many: '🥚 {n} Eier können schlüpfen. Tippe, um Wesen zu öffnen.',
   toast_coins_collected: '+{coins} 🪙 eingesammelt',
+  toast_back_to_exit: 'Zum Beenden noch einmal auf Zurück drücken',
   food_expedition_complete_subtitle: 'Deine Wesen haben {food} mitgebracht.',
   squads_expedition_reward_title: 'Expedition abgeschlossen!',
   squads_expedition_reward_subtitle: 'Dein Trupp besitzt jetzt {name}.',

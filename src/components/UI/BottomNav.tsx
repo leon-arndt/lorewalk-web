@@ -68,6 +68,7 @@ export function BottomNav() {
           <NavLink
             key={to}
             to={to}
+            replace
             end={to === '/'}
             style={{
               position: 'relative',

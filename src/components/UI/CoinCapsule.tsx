@@ -9,10 +9,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import { CountBump } from '@/components/UI/CountBump'
 import { EmojiSprite } from '@/components/UI/EmojiSprite'
 import { sheetIn } from '@/lib/motion'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 export function CoinCapsule() {
   const { profile } = useProfile()
   const [open, setOpen] = useState(false)
+  useBackHandler(() => setOpen(false), open)
 
   return (
     <>

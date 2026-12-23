@@ -412,6 +412,7 @@ export const ta: Translations = {
   toast_starter_egg_ready: '🥚 தொடக்க முட்டை பொரிக்கத் தயார். உயிரினங்களைத் திறக்கத் தட்டவும்.',
   toast_egg_ready_many: '🥚 {n} முட்டைகள் பொரிக்கத் தயார். உயிரினங்களைத் திறக்கத் தட்டவும்.',
   toast_coins_collected: '+{coins} 🪙 சேகரிக்கப்பட்டது',
+  toast_back_to_exit: 'வெளியேற மீண்டும் ஒருமுறை பின் பொத்தானை அழுத்தவும்',
   food_expedition_complete_subtitle: 'உங்கள் உயிரினங்கள் {food} கொண்டு வந்தன.',
   squads_expedition_reward_title: 'பயணம் முடிந்தது!',
   squads_expedition_reward_subtitle: 'உங்கள் அணி இப்போது {name} ஐ வைத்துள்ளது.',

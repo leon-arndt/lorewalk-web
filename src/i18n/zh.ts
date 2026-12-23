@@ -412,6 +412,7 @@ export const zh: Translations = {
   toast_starter_egg_ready: '🥚 你的新手蛋可以孵化了。点击打开生物。',
   toast_egg_ready_many: '🥚 {n} 颗蛋可以孵化了。点击打开生物。',
   toast_coins_collected: '已收取 +{coins} 🪙',
+  toast_back_to_exit: '再按一次返回键退出游戏',
   food_expedition_complete_subtitle: '你的生物带回了{food}。',
   squads_expedition_reward_title: '探险完成！',
   squads_expedition_reward_subtitle: '你的小队现在持有{name}。',

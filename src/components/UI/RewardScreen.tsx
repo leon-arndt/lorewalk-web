@@ -15,6 +15,7 @@ import type { Translations } from '@/i18n/types'
 import { InkButton, NoteCard, Stamp } from '@/components/UI/Journal'
 import { MONO, SCRIM_DEEP, monoLabel } from '@/lib/paper'
 import { categoryCss, forest, indigo, ink, inkSoft, line, ochre, ochreInk, paper, paperCard, paperLight, paperShade, stamp } from '@/lib/theme'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 // Header emojis that have a 3D icon, for callers that pass no spriteId.
 const HEADER_SPRITES: Record<string, string> = {
@@ -485,8 +486,6 @@ export function RewardScreen() {
     return () => clearTimeout(id)
   }, [pendingReward, fast])
 
-  if (!pendingReward) return null
-
   function handleTap() {
     const elapsed = performance.now() - openedAt.current
     if (elapsed < TAP_GUARD_MS) return
@@ -497,6 +496,9 @@ export function RewardScreen() {
     }
     dismissReward()
   }
+  useBackHandler(handleTap, pendingReward !== null)
+
+  if (!pendingReward) return null
 
   return (
     <div

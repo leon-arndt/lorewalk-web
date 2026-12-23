@@ -412,6 +412,7 @@ export const ko: Translations = {
   toast_starter_egg_ready: '🥚 시작 알이 부화할 준비가 되었습니다. 탭하여 생물을 여세요.',
   toast_egg_ready_many: '🥚 알 {n}개가 부화할 준비가 되었습니다. 탭하여 생물을 여세요.',
   toast_coins_collected: '+{coins} 🪙 받았습니다',
+  toast_back_to_exit: '뒤로 버튼을 한 번 더 누르면 종료됩니다',
   food_expedition_complete_subtitle: '생물들이 {food}을(를) 가져왔습니다.',
   squads_expedition_reward_title: '탐험 완료!',
   squads_expedition_reward_subtitle: '분대가 이제 {name}을(를) 보유합니다.',

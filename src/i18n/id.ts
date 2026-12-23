@@ -412,6 +412,7 @@ export const id: Translations = {
   toast_starter_egg_ready: '🥚 Telur awalmu siap menetas. Ketuk untuk membuka Makhluk.',
   toast_egg_ready_many: '🥚 {n} telur siap menetas. Ketuk untuk membuka Makhluk.',
   toast_coins_collected: '+{coins} 🪙 terkumpul',
+  toast_back_to_exit: 'Tekan kembali sekali lagi untuk keluar',
   food_expedition_complete_subtitle: 'Makhlukmu membawa pulang {food}.',
   squads_expedition_reward_title: 'Ekspedisi Selesai!',
   squads_expedition_reward_subtitle: 'Skuadmu sekarang memiliki {name}.',

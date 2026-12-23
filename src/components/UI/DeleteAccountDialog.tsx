@@ -5,6 +5,7 @@ import { useProfile } from '@/contexts/ProfileContext'
 import { InkButton } from '@/components/UI/Journal'
 import { SCRIM } from '@/lib/paper'
 import { ink, inkSoft, ochre, paperCard, paperLight, stamp, edge } from '@/lib/theme'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 // The last stop before an account deletion. On success the app reloads as a
 // new guest, so this dialog only ever has to show the wait and the failure.
@@ -13,6 +14,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const { profile, deleteAccount } = useProfile()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<'failed' | 'unreachable' | null>(null)
+  useBackHandler(() => { if (!busy) onClose() })
 
   // After 'unreachable' the same button deletes the device copy only.
   async function handleDelete() {

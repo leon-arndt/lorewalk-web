@@ -5,6 +5,7 @@ import { useProfile } from '@/contexts/ProfileContext'
 import { InkButton, Mono } from '@/components/UI/Journal'
 import { SCRIM } from '@/lib/paper'
 import { accentSoft, forest, ink, inkSoft, line, paperCard, paperLight, edge } from '@/lib/theme'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 type Choice = 'device' | 'cloud'
 
@@ -14,6 +15,12 @@ export function CloudConflictDialog() {
   const { t, locale } = useLocale()
   const { profile, cloudSave, resolveCloudConflict, setCloudConflictOpen } = useProfile()
   const [choice, setChoice] = useState<Choice | null>(null)
+
+  function decideLater() {
+    setChoice(null)
+    setCloudConflictOpen(false)
+  }
+  useBackHandler(decideLater, !!cloudSave.conflict && cloudSave.conflictOpen)
 
   const conflict = cloudSave.conflict
   if (!conflict || !cloudSave.conflictOpen) return null
@@ -90,7 +97,7 @@ export function CloudConflictDialog() {
         >
           {t('account_conflict_confirm')}
         </InkButton>
-        <InkButton variant="paper" data-sfx="close" onClick={() => { setChoice(null); setCloudConflictOpen(false) }}>
+        <InkButton variant="paper" data-sfx="close" onClick={decideLater}>
           {t('account_conflict_later')}
         </InkButton>
       </div>

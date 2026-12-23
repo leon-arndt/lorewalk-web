@@ -132,7 +132,7 @@ export function ProfilePage() {
         )}
         right={
           <button
-            onClick={() => navigate('/settings')}
+            onClick={() => navigate('/settings', { replace: true })}
             aria-label={t('profile_settings')}
             style={{
               ...paperTag, width: 44, height: 44, padding: 0, cursor: 'pointer',
@@ -153,7 +153,7 @@ export function ProfilePage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
             {/* Avatar: a photo glued in. Tapping it opens character customization. */}
             <button
-              onClick={() => navigate('/customize')}
+              onClick={() => navigate('/customize', { replace: true })}
               aria-label={t('profile_customize')}
               data-sfx="click"
               style={{

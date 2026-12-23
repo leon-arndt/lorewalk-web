@@ -16,6 +16,7 @@ import { motion } from 'motion/react'
 import { sheetIn, backdropIn } from '@/lib/motion'
 import { sheetMaxHeight, useSheetDrag } from '@/hooks/useSheetDrag'
 import { SheetHandle } from '@/components/UI/SheetHandle'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -155,6 +156,7 @@ function DayDetail({ dateKey, steps, onClose, onPhotosChanged }: {
 }
 
 export function JournalOverlay({ onClose }: { onClose: () => void }) {
+  useBackHandler(onClose)
   const { t } = useLocale()
   const { profile } = useProfile()
   const dailySteps = useMemo(() => profile.dailySteps ?? {}, [profile.dailySteps])

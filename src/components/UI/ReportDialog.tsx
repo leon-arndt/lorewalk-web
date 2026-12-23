@@ -8,6 +8,7 @@ import { edge, ink, inkSoft, paperCard, paperLight } from '@/lib/theme'
 import { useLocale } from '@/contexts/LocaleContext'
 import { REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason } from '@/lib/safety'
 import type { Translations } from '@/i18n/types'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 const REASON_KEY: Record<ReportReason, keyof Translations> = {
   name: 'safety_reason_name',
@@ -27,6 +28,7 @@ export function ReportDialog({ name, busy, onSend, onCancel }: {
   const [reason, setReason] = useState<ReportReason | null>(null)
   const [note, setNote] = useState('')
   const [alsoBlock, setAlsoBlock] = useState(true)
+  useBackHandler(onCancel)
 
   return createPortal(
     <motion.div

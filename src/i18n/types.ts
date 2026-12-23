@@ -410,6 +410,7 @@ export interface Translations {
   toast_starter_egg_ready: string
   toast_egg_ready_many: string
   toast_coins_collected: string
+  toast_back_to_exit: string
   food_expedition_complete_subtitle: string
   squads_expedition_reward_title: string
   squads_expedition_reward_subtitle: string

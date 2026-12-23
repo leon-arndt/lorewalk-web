@@ -10,6 +10,7 @@ import { SCRIM_DEEP } from '@/lib/paper'
 import { playSfx } from '@/lib/sfx'
 import { vibrate } from '@/lib/haptics'
 import { forest, indigo, ink, inkHint, inkSoft, line, ochre, paperCard, stamp, pencil } from '@/lib/theme'
+import { useBackHandler } from '@/hooks/useBackHandler'
 
 const BURST_COLORS = [stamp, ochre, forest, ochre, indigo]
 
@@ -192,6 +193,7 @@ export function LevelUpScreen({ level, rewards, onDismiss }: {
       onDismiss()
     }
   }
+  useBackHandler(handleTap)
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}

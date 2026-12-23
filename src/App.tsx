@@ -16,6 +16,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { BottomNav } from '@/components/UI/BottomNav'
 import { LevelUpScreen } from '@/components/UI/LevelUpScreen'
 import { RewardScreen } from '@/components/UI/RewardScreen'
+import { PageBack } from '@/components/UI/PageBack'
 import { Toast } from '@/components/UI/Toast'
 import { CloudConflictDialog } from '@/components/UI/CloudConflictDialog'
 import { MapPage } from '@/pages/MapPage'
@@ -210,6 +211,7 @@ export default function App() {
             <LevelUpOverlay />
             <RewardScreen />
             <Toast />
+            <PageBack />
             <EggReadyToast />
             <PreviewWarmup />
             <NotificationScheduler />

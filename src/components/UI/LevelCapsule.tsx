@@ -11,7 +11,7 @@ export function LevelCapsule({ level }: { level: number }) {
   return (
     <button
      
-      onClick={() => navigate('/profile')}
+      onClick={() => navigate('/profile', { replace: true })}
       style={{
         display: 'flex', alignItems: 'center', gap: 5,
         ...hudTag,
