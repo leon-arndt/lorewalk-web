@@ -386,7 +386,7 @@ export interface WeeklyPartyWalk {
   totalTargetSteps: number
   partyMembers: PartyMember[]
   joinedAt: string          // ISO when player joined
-  startSteps: number        // player step count at join time
+  startSteps: number        // the steps of the join day before the join (profile.dailySteps)
   completedAt: string | null
   rewardClaimed: boolean
 }

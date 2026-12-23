@@ -929,7 +929,6 @@ export function MapPage() {
 
       {(weeklyWalkOpen || isWeeklyWalkClosing) && (
         <WeeklyWalkPanel
-          currentSteps={steps}
           onClose={handleWeeklyWalkClose}
           isClosing={isWeeklyWalkClosing}
         />

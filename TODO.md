@@ -78,7 +78,7 @@
     6. Test in a browser on two devices: sign in on the first device, sign in on the second device, and make sure that the progress follows. Then play on both devices without a connection, and make sure that the app asks which save to keep.
     7. Run `npm run android` and test the sign-in on a phone. Nobody has run the native sign-in sheet yet.
     8. Delete a test account in Settings. Make sure that its rows and its auth user are gone, and that the same Google account can sign in again as a new player.
-  - Still open: Google Play also requires a web address where a player can ask for deletion without the app. Nobody has made that page. The journal photos stay on the device, because they live in IndexedDB. The weekly party walk measures progress from the step count of one device, so a second device shows a different number.
+  - Still open: Google Play also requires a web address where a player can ask for deletion without the app. Nobody has made that page. The journal photos stay on the device, because they live in IndexedDB. Since 2026-12-23 the weekly party walk adds up `profile.dailySteps` for each day since the join, so it follows the cloud save. Before that it measured from the step count of the day on one device, and it lost the earlier days at midnight.
 - **premium payment**: the client and the server both have scaffolding, but the flow is not live.
   - Client: `src/lib/billing.ts` wraps RevenueCat's `@revenuecat/purchases-capacitor` SDK. `PremiumModal.tsx` calls it when the app runs native and online.
   - Server: `supabase/functions/revenuecat-webhook` writes the `premium_entitlements` table from `supabase/migrations/20260721000000_premium_entitlements.sql`. `ProfileContext.tsx` reconciles `isPremium` against that row once online.

@@ -18,7 +18,6 @@ import { useSheetDrag } from '@/hooks/useSheetDrag'
 import { SheetHandle } from '@/components/UI/SheetHandle'
 
 interface Props {
-  currentSteps: number
   onClose: () => void
   isClosing?: boolean
 }
@@ -53,7 +52,7 @@ function formatSteps(steps: number) {
   return steps.toLocaleString() + ' steps'
 }
 
-export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Props) {
+export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
   const { profile, buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale } = useProfile()
   const { showReward } = useReward()
   const { t } = useLocale()
@@ -104,8 +103,8 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
 
   // ── Active walk ───────────────────────────────────────────────────────────────
   if (walk && !walk.rewardClaimed) {
-    const totalSteps = partyTotalSteps(walk, currentSteps, now)
-    const complete = isWalkComplete(walk, currentSteps, now)
+    const totalSteps = partyTotalSteps(walk, profile.dailySteps, now)
+    const complete = isWalkComplete(walk, profile.dailySteps, now)
 
     function handleClaim() {
       const result = claimWeeklyWalkReward()
@@ -152,7 +151,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 18 }}>
           {walk.partyMembers.map((m) => {
             const contributed = m.isPlayer
-              ? playerProgressSteps(walk, currentSteps)
+              ? playerProgressSteps(walk, profile.dailySteps, now)
               : mockMemberProgressSteps(walk.joinedAt, m.targetSteps, now)
             const done = contributed >= m.targetSteps
             return (
@@ -168,7 +167,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontSize: 13, fontWeight: 500, color: m.isPlayer ? ink : inkSoft, whiteSpace: 'nowrap' }}>
-                      {m.name} {m.isPlayer ? '(you)' : ''}
+                      {m.name}
                     </span>
                     <Mono style={{ fontWeight: done ? 500 : 400, color: done ? forest : inkSoft, textAlign: 'right' }}>
                       {formatSteps(Math.min(Math.round(contributed), m.targetSteps))} / {formatSteps(m.targetSteps)}
@@ -228,7 +227,7 @@ export function WeeklyWalkPanel({ currentSteps, onClose, isClosing = false }: Pr
   }
 
   function handleJoin() {
-    joinWeeklyWalk(currentSteps)
+    joinWeeklyWalk()
   }
 
   return (

@@ -1075,22 +1075,31 @@ export function mockMemberProgressSteps(joinedAt: string, targetSteps: number, n
 
 // Player's contributed steps - capped at the combined party goal, not an equal
 // share of it, so one person walking it all finishes the party walk alone.
-export function playerProgressSteps(walk: WeeklyPartyWalk, currentSteps: number): number {
-  const gained = Math.max(0, currentSteps - walk.startSteps)
+// The walk lasts a week, so it adds up each day since the join. The count of
+// one day starts at 0 at midnight, and a walk that measured from it lost the
+// days before. startSteps holds the steps of the join day before the join.
+export function playerProgressSteps(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): number {
+  const joinDay = localDateKey(new Date(walk.joinedAt))
+  const today = localDateKey(new Date(now))
+  let walked = 0
+  for (const [day, steps] of Object.entries(dailySteps)) {
+    if (day >= joinDay && day <= today) walked += steps
+  }
+  const gained = Math.max(0, walked - walk.startSteps)
   return Math.min(walk.totalTargetSteps, gained)
 }
 
 // Total combined steps across all party members.
-export function partyTotalSteps(walk: WeeklyPartyWalk, currentSteps: number, now = Date.now()): number {
+export function partyTotalSteps(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): number {
   return walk.partyMembers.reduce((sum, m) => {
-    if (m.isPlayer) return sum + playerProgressSteps(walk, currentSteps)
+    if (m.isPlayer) return sum + playerProgressSteps(walk, dailySteps, now)
     return sum + mockMemberProgressSteps(walk.joinedAt, m.targetSteps, now)
   }, 0)
 }
 
 // True once combined steps hit the target.
-export function isWalkComplete(walk: WeeklyPartyWalk, currentSteps: number, now = Date.now()): boolean {
-  return partyTotalSteps(walk, currentSteps, now) >= walk.totalTargetSteps
+export function isWalkComplete(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): boolean {
+  return partyTotalSteps(walk, dailySteps, now) >= walk.totalTargetSteps
 }
 
 // Walk expires if the player is still on last week's walk.

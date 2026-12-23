@@ -100,7 +100,7 @@ interface ProfileContextValue {
   startShrineExpedition: (nodeId: string, creatureIds: string[], from?: TripOrigin) => void
   collectShrineNode: (nodeId: string) => ShrineCollectResult | null
   buyTicket: () => boolean
-  joinWeeklyWalk: (startSteps: number) => boolean
+  joinWeeklyWalk: () => boolean
   claimWeeklyWalkReward: () => { coins: number; egg: boolean } | null
   expireWeeklyWalkIfStale: () => void
   account: Account | null
@@ -1156,9 +1156,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   // ─── Weekly party walk ─────────────────────────────────────────────────────
 
-  function joinWeeklyWalk(startSteps: number): boolean {
+  function joinWeeklyWalk(): boolean {
     if (profile.tickets < 1) return false
-    const walk = buildWeeklyWalk(startSteps)
+    const walk = buildWeeklyWalk(profile.dailySteps[localDateKey(new Date())] ?? 0)
     persist({ ...profile, tickets: profile.tickets - 1, weeklyWalk: walk })
     return true
   }
