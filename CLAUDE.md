@@ -16,7 +16,7 @@ TODO.md has two sections. **WIP** holds work in progress across agents and chats
 
 Lorewalk Web is a browser-based PWA companion to the Lorewalk Android game. Players explore the map, view nearby historical POIs, and manage their creature collection and expeditions. The web app has no AR. Chrome installs it on Android through "Add to Home Screen".
 
-The main Lorewalk game and its design documents live in `../Lorewalk` (Unity and ARCore). This repo shares the same Supabase backend.
+The Unity game and its design documents live in `../Lorewalk` (Unity and ARCore). Since 2026-12-23, Lorewalk Web is the main project. It has its own Supabase project, and the Unity client does not use it.
 
 ## Documentation style
 
@@ -71,7 +71,7 @@ The design keeps its tensions simple on purpose. There is no combat, no PvP, and
 - **Framework**: React 19 and TypeScript on Vite
 - **Map**: MapLibre GL JS with OpenFreeMap "Liberty" vector tiles (3D buildings, transit POIs), tilted 70 degrees
 - **3D**: three.js. Custom MapLibre layers draw the animated creature companions, the POI pins, and the MRT lines (`mapCharacters.ts`, `mapPoiPins.ts`, `mapMrt.ts`)
-- **Backend**: Supabase JS SDK (`@supabase/supabase-js`), against the same Supabase project as the Unity client
+- **Backend**: Supabase JS SDK (`@supabase/supabase-js`), against the `lorewalk` project. See the Supabase project section
 - **Native**: a Capacitor 7 Android wrapper. `@devmaxime/capacitor-health-connect` reads step data. `qrcode` renders the friend-invite QR. `@revenuecat/purchases-capacitor` handles Play Billing for Premium subscriptions (see `src/lib/billing.ts`). `@capgo/capacitor-social-login` opens the native Google sign-in sheet (see `src/lib/googleAuth.ts`). `@capacitor/local-notifications` shows the notices (see `src/lib/notifications.ts`)
 - **Styling**: Tailwind CSS v4, through `@tailwindcss/vite`. The app has a field journal look. `src/lib/theme.ts` holds the palette, `src/lib/paper.ts` holds the paper surfaces, the tape, and the corner size, and `src/components/UI/Journal.tsx` holds the building blocks (`PageHeader`, `SectionTitle`, `NoteCard`, `Stamp`, `Postmark`, `InkButton`, `Mono`, `Chip`, `BackButton`, `CloseButton`). `src/components/UI/Icons.tsx` holds the line icons (`Icon`) and the type sticker (`CategoryBadge`). Fredoka is the main font and DM Mono is the typewriter font, both from `@fontsource`. GameDesign.md's "UI and UX Decisions" section holds the rules
 - **Animation**: `motion` (the new name of Framer Motion). Import from `motion/react`. The page transitions in `App.tsx` use `AnimatePresence initial={false}`. A motion component on the page that the app opened on then skips its `initial` state. A screen that must always animate wraps itself in its own `AnimatePresence`, as `HatchRewardScreen.tsx` does. `src/lib/motion.ts` holds the shared springs and presets: `sheetIn`, `panelMotion`, `backdropIn`, `popIn`. Use them for a new sheet or panel. A bottom sheet also gets `useSheetDrag()` from `src/hooks/useSheetDrag.ts` and the `SheetHandle` grab bar from `src/components/UI/SheetHandle.tsx`: a drag down on the bar closes the sheet, and a drag up opens a long sheet to the full screen height. `src/lib/ripple.ts` gives every button a press squish and a Material-style ripple from one listener in `App.tsx`. Add `data-no-ripple` to a button that must not show them
@@ -165,32 +165,17 @@ VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 
 `VITE_GOOGLE_CLIENT_ID` is optional. Without it the app hides Google sign-in, and the cloud save stays off.
 
+## Supabase project
+
+- **Project**: `lorewalk` in the Mediplay Pte Ltd organization, in the Singapore region (`ap-southeast-1`), ref `cjtjvhxcdrsnyygpbcki`. It started on 2026-12-23 with no data. The migrations in `supabase/migrations/` built every table.
+- **CLI**: run `npx supabase login` with the company account, then `npx supabase link --project-ref cjtjvhxcdrsnyygpbcki`. Put the database password in `SUPABASE_DB_PASSWORD`. Keep the password in the company password manager, never in the repo.
+- **Migrations**: add a file to `supabase/migrations/`, then run `npx supabase migration list --remote` and `npx supabase db push --remote`.
+- **Keys**: `.env.production.local` holds the URL and the anon key, for a build. `.env.local` stays without them, so the dev server and the e2e tests run without a server. The host needs the same two values in its Production environment.
+- **Auth settings**: anonymous sign-ins are on. The Google provider is not set up yet. The "Dashboard settings" entry below lists what Google sign-in needs.
+
 ## Supabase RPC
 
-`usePois` calls `get_pois_near(p_lat, p_lon, p_radius_m)`. This Postgres function uses `ST_DWithin` and returns nearby POIs as one list. Each row carries a `kind` field, either `'permanent'` or `'temporary'`. The function must exist in the Supabase project that the Unity client shares.
-
-Example signature:
-```sql
-create or replace function get_pois_near(p_lat float8, p_lon float8, p_radius_m float8)
-returns setof json language sql stable as $$
-  select json_build_object(
-    'id', id, 'name', name, 'description', description,
-    'latitude', ST_Y(geom::geometry), 'longitude', ST_X(geom::geometry),
-    'kind', 'permanent', 'premium_only', premium_only,
-    'creature_reward_id', creature_reward_id
-  ) from permanent_pois
-  where ST_DWithin(geom, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, p_radius_m)
-  union all
-  select json_build_object(
-    'id', id, 'name', name, 'description', description,
-    'latitude', ST_Y(geom::geometry), 'longitude', ST_X(geom::geometry),
-    'kind', 'temporary', 'active_until', active_until,
-    'creature_reward_id', creature_reward_id
-  ) from temporary_pois
-  where ST_DWithin(geom, ST_SetSRID(ST_MakePoint(p_lon, p_lat), 4326)::geography, p_radius_m)
-    and now() between active_from and active_until;
-$$;
-```
+`usePois` calls `get_pois_near(p_lat, p_lon, p_radius_m)`. This Postgres function uses `ST_DWithin` and returns nearby POIs as one list. Each row carries a `kind` field, either `'permanent'` or `'temporary'`. `supabase/migrations/20261224010000_pois.sql` holds the function and its two tables. The tables are empty, so the function returns no rows, and the app shows the bundled list in `src/data/singapore-pois.ts`. `supabase/seed.sql` fills `permanent_pois`.
 
 `useFriends` needs three more tables. `friend_codes` and `friendships` support code-based friend adding. `player_public_stats` holds what a friend's profile card shows: level, total steps, and unlocked achievement ids.
 

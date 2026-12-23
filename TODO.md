@@ -1,17 +1,23 @@
 ## WIP
 
+- **supabase project**: on 2026-12-23 the `lorewalk` project started in the Mediplay Pte Ltd organization, with every migration and anonymous sign-ins on. A live test signed in, made a party, and deleted the account. The CLAUDE.md section "Supabase project" explains it. `.env.production.local` on the dev machine holds the keys.
+  - Remaining steps:
+    1. Put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Production environment of the host, then deploy again.
+    2. Build the APK, and check that the app goes online on a phone.
+    3. Set up the Google provider (Authentication, Sign In / Providers) with the web client id, and turn on "Allow manual linking". Set `VITE_GOOGLE_CLIENT_ID`.
+    4. Move to the Pro plan before the launch. The free plan pauses a project after a week without use.
+  - Still open: `permanent_pois` is empty, and the app shows the bundled landmarks. The GitHub repo is not in a company account.
+
 - **block and report**: the code is on main since 2026-12-23, and `e2e/safety.spec.ts` passes. The friend sheet has "Remove friend", "Block", and "Report". `supabase/migrations/20261224000000_blocks_reports.sql` holds the server side, and a local Postgres 16 ran each rule of it. `src/lib/safety.ts` holds the client calls. GameDesign.md's "Block, report, and remove a friend" section holds the rules.
   - Remaining steps:
-    1. Apply the migration to the `lorewalk` Supabase project, after `20261223000000_walk_parties.sql`.
-    2. Test online on two devices: block, try the friend code from both sides, unblock, and report.
-    3. Ask a native speaker to read the new strings. The 7 translations come from the model.
+    1. Test online on two devices: block, try the friend code from both sides, unblock, and report.
+    2. Ask a native speaker to read the new strings. The 7 translations come from the model.
   - Still open: the team reads reports in the dashboard by hand, and nobody gets a notice of a new report. No ban exists. A party member who is not a friend cannot be reported or blocked from the party roster.
 
 - **party walk and Lone badges**: the code is on main since 2026-12-23, and the e2e tests pass. A party of up to 4 friends walks 60,000 steps together in one week. A solo walk of 30,000 steps gives the Lone badge of the month, with one animal for each month. `supabase/migrations/20261223000000_walk_parties.sql` holds the server side, `src/lib/walkParty.ts` the client calls, and `src/components/UI/WeeklyWalkPanel.tsx` the panel. GameDesign.md's "Level system" section holds the rules.
   - Remaining steps:
-    1. Apply the migration to the `lorewalk` Supabase project.
-    2. Test online on two devices: start a party, invite the friend, join on the second device, walk, and claim on both devices.
-    3. Ask a native speaker to read the new strings. The 7 translations come from the model.
+    1. Test online on two devices: start a party, invite the friend, join on the second device, walk, and claim on both devices.
+    2. Ask a native speaker to read the new strings. The 7 translations come from the model.
   - Still open: no push notice tells a friend about a new party invite. The friend sees it when they open the Weekly Walk panel.
 
 - **creature field**: the code landed on main on 2026-12-22. A Field view on the Creatures tab. The creatures at home walk on a small meadow, and a tap opens the creature. `src/lib/creatureField.ts` holds the 3D scene, and `src/components/UI/CreatureField.tsx` holds the canvas. `e2e/creature-field.spec.ts` passes. The CLAUDE.md section "Creature field" explains it. Nobody has seen it on a phone yet: open the Field view with 12 creatures on a mid-range Android phone, and check the frame rate and the heat. Next ideas: an area of the meadow for each type, a pet reward, and the bond levels.
@@ -101,14 +107,14 @@
     2. Create a RevenueCat project, link it to Play Console, and add a `premium` entitlement with Monthly and Annual packages on the default offering. Set its public API key as `VITE_REVENUECAT_ANDROID_KEY`.
     3. The migration is already in the project. Run `supabase functions deploy revenuecat-webhook` with `REVENUECAT_WEBHOOK_SECRET` set. Enter the same secret value in the RevenueCat webhook config.
     4. Ship at least an internal-testing Play Console release, then test a real purchase on a device. Play Billing does not work in a plain browser tab.
-  - Coin packs: the client and the server exist, but no store product does. `ShopPage.tsx` buys a pack through `purchaseCoinPack()` in `billing.ts`. The webhook writes a `coin_grants` row (`supabase/migrations/20261125000000_coin_grants.sql`), and `syncCoinGrants()` in `ProfileContext.tsx` adds the coins. Nobody has run the migration or a real purchase.
+  - Coin packs: the client and the server exist, but no store product does. `ShopPage.tsx` buys a pack through `purchaseCoinPack()` in `billing.ts`. The webhook writes a `coin_grants` row (`supabase/migrations/20261125000000_coin_grants.sql`), and `syncCoinGrants()` in `ProfileContext.tsx` adds the coins. The migration is in the project since 2026-12-23. Nobody has made a real purchase.
     1. In Play Console, create four in-app products: `lorewalk_coins_100`, `lorewalk_coins_600`, `lorewalk_coins_1000`, and `lorewalk_coins_2500`.
     2. In RevenueCat, add an offering with the id `coins` and one package for each product.
-    3. Apply the migration, then deploy the webhook again.
+    3. Deploy the webhook again.
     4. Set `REVENUECAT_ALLOW_SANDBOX=true` on a test project only. Without it, the webhook ignores a purchase from a Play license tester. This applies to Premium too.
     5. Buy a pack on a device. Make sure that the coins arrive one time, and that a second device shows the same balance after sign-in.
     - Still open: a refund does not take the coins back.
-- **step tokens**: monthly since 2026-12-20, and the tests pass. Nobody has applied the migrations yet. A player who walks 200,000 steps in a month with Premium has a goal month, and each goal month earns the token of that month, with its own design. The player picks it up at a Community Walk in one of the 3 months after it. `src/lib/stepTokens.ts` holds the rules, `StepTokensSection.tsx` holds the UI on the profile page, and `supabase/migrations/20261220000000_monthly_step_tokens.sql` holds the claim and the staff redemption. GameDesign.md's "Step Tokens" section holds the design.
+- **step tokens**: monthly since 2026-12-20, and the tests pass. The migrations are in the project since 2026-12-23. A player who walks 200,000 steps in a month with Premium has a goal month, and each goal month earns the token of that month, with its own design. The player picks it up at a Community Walk in one of the 3 months after it. `src/lib/stepTokens.ts` holds the rules, `StepTokensSection.tsx` holds the UI on the profile page, and `supabase/migrations/20261220000000_monthly_step_tokens.sql` holds the claim and the staff redemption. GameDesign.md's "Step Tokens" section holds the design.
   - Remaining steps:
     1. Apply both migrations with `npx supabase db push --remote`: `20261128000000_step_tokens.sql` holds `step_goal_months`, and `20261220000000_monthly_step_tokens.sql` holds the claims. Nobody has run their SQL yet.
     2. Test in online mode with an active entitlement: reach the goal in one month, then take the pickup code in the next month. The e2e tests claim offline only.
