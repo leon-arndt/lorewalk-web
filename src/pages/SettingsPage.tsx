@@ -23,7 +23,7 @@ import { LanguageDropdown } from '@/components/UI/LanguageDropdown'
 const NOTIFICATION_PREFS: { key: NotificationPrefKey; titleKey: keyof Translations; descKey: keyof Translations }[] = [
   { key: 'tripNotifications', titleKey: 'settings_notif_trips', descKey: 'settings_notif_trips_desc' },
   { key: 'dailyMotivationNotifications', titleKey: 'settings_daily_motivation', descKey: 'settings_daily_motivation_desc' },
-  { key: 'partyWalkNotifications', titleKey: 'settings_notif_party_walk', descKey: 'settings_notif_party_walk_desc' },
+  { key: 'partyWalkNotifications', titleKey: 'settings_notif_weekly_walk', descKey: 'settings_notif_weekly_walk_desc' },
   { key: 'challengesNotifications', titleKey: 'settings_notif_challenges', descKey: 'settings_notif_challenges_desc' },
   { key: 'friendsAndGiftsNotifications', titleKey: 'settings_notif_friends_gifts', descKey: 'settings_notif_friends_gifts_desc' },
   { key: 'latestNewsNotifications', titleKey: 'settings_notif_latest_news', descKey: 'settings_notif_latest_news_desc' },

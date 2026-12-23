@@ -1,4 +1,4 @@
-import type { Achievement, Claim, CreatureLevelUp, DailyState, Egg, EggTier, FoodCollectResult, FoodItem, FoodNode, FoodSpot, HatchedCreature, PartyMember, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
+import type { Achievement, Claim, CreatureLevelUp, DailyState, Egg, EggTier, FoodCollectResult, FoodItem, FoodNode, FoodSpot, HatchedCreature, PlayerProfile, Poi, PoiTier, Squad, SquadExpedition, ShrineNode, VisitRecord, WeeklyPartyWalk } from '@/types'
 import type { FoodDef } from '@/data/foods'
 import { FOODS, getFoodDef, randomFood, pickFood, isSnack, foodPowerRequirement } from '@/data/foods'
 import { haversineDistance } from '@/lib/mapUtils'
@@ -835,7 +835,7 @@ function normalizeFields(saved: any): PlayerProfile {
     loreCards: Array.isArray(parsed.loreCards) ? parsed.loreCards : [],
     // A save from before the guide belongs to a player who knows the game.
     guide: parsed.guide?.step ? { ...parsed.guide, fed: parsed.guide.fed ?? parsed.guide.step === 'done' } : GUIDE_DONE,
-    weeklyWalk: parsed.weeklyWalk ?? null,
+    weeklyWalk: normalizeWeeklyWalk(parsed.weeklyWalk),
     dailySteps: parsed.dailySteps ?? {},
     isPremium: parsed.isPremium ?? false,
     premiumInterval: parsed.premiumInterval ?? null,
@@ -1018,17 +1018,7 @@ export const TICKET_COST_COINS = 200
 
 // ─── Weekly party walk ────────────────────────────────────────────────────────
 
-export const WEEKLY_WALK_PARTY_SIZE = 5
 export const WEEKLY_WALK_TARGET_STEPS = 30_000
-// How long mock members take to complete their share (drives their simulated pace)
-const MOCK_MEMBER_DURATION_MS = import.meta.env.DEV ? 120_000 : 5 * 24 * 3_600_000
-
-const MOCK_PARTY_POOL: Array<{ name: string; emoji: string }> = [
-  { name: 'Aisha', emoji: '🌿' },
-  { name: 'Rajan', emoji: '🐓' },
-  { name: 'Wei Ling', emoji: '🧭' },
-  { name: 'Priya', emoji: '🌸' },
-]
 
 // Returns the Monday 00:00 UTC of the week containing `now`.
 export function weekStart(now = Date.now()): string {
@@ -1040,25 +1030,20 @@ export function weekStart(now = Date.now()): string {
   return d.toISOString()
 }
 
+// A save from before 2026-12-23 holds a party of placeholder members. The walk
+// is solo now, so the party goes.
+function normalizeWeeklyWalk(walk: (WeeklyPartyWalk & { partyMembers?: unknown }) | null | undefined): WeeklyPartyWalk | null {
+  if (!walk) return null
+  const solo = { ...walk, totalTargetSteps: WEEKLY_WALK_TARGET_STEPS }
+  delete solo.partyMembers
+  return solo
+}
+
 export function buildWeeklyWalk(startSteps: number): WeeklyPartyWalk {
-  const targetPerMember = WEEKLY_WALK_TARGET_STEPS / WEEKLY_WALK_PARTY_SIZE
-  const members: PartyMember[] = [
-    // Pikmin-Bloom-style: the player isn't capped to an equal share - walking the
-    // whole combined goal solo finishes the party walk, same as any real member.
-    { id: 'player', name: 'You', emoji: '🧭', targetSteps: WEEKLY_WALK_TARGET_STEPS, isPlayer: true },
-    ...MOCK_PARTY_POOL.slice(0, WEEKLY_WALK_PARTY_SIZE - 1).map((m) => ({
-      id: `mock_${m.name}`,
-      name: m.name,
-      emoji: m.emoji,
-      targetSteps: targetPerMember,
-      isPlayer: false,
-    })),
-  ]
   return {
     id: `walk_${Date.now()}`,
     weekStart: weekStart(),
     totalTargetSteps: WEEKLY_WALK_TARGET_STEPS,
-    partyMembers: members,
     joinedAt: new Date().toISOString(),
     startSteps,
     completedAt: null,
@@ -1066,18 +1051,10 @@ export function buildWeeklyWalk(startSteps: number): WeeklyPartyWalk {
   }
 }
 
-// Steps contributed by a mock member based on time elapsed since join.
-export function mockMemberProgressSteps(joinedAt: string, targetSteps: number, now = Date.now()): number {
-  const elapsed = now - new Date(joinedAt).getTime()
-  const fraction = Math.min(1, elapsed / MOCK_MEMBER_DURATION_MS)
-  return Math.round(fraction * targetSteps)
-}
-
-// Player's contributed steps - capped at the combined party goal, not an equal
-// share of it, so one person walking it all finishes the party walk alone.
-// The walk lasts a week, so it adds up each day since the join. The count of
-// one day starts at 0 at midnight, and a walk that measured from it lost the
-// days before. startSteps holds the steps of the join day before the join.
+// The player's steps on the walk, capped at the goal. The walk lasts a week,
+// so it adds up each day since the join. The count of one day starts at 0 at
+// midnight, and a walk that measured from it lost the days before. startSteps
+// holds the steps of the join day before the join.
 export function playerProgressSteps(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): number {
   const joinDay = localDateKey(new Date(walk.joinedAt))
   const today = localDateKey(new Date(now))
@@ -1089,17 +1066,9 @@ export function playerProgressSteps(walk: WeeklyPartyWalk, dailySteps: Record<st
   return Math.min(walk.totalTargetSteps, gained)
 }
 
-// Total combined steps across all party members.
-export function partyTotalSteps(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): number {
-  return walk.partyMembers.reduce((sum, m) => {
-    if (m.isPlayer) return sum + playerProgressSteps(walk, dailySteps, now)
-    return sum + mockMemberProgressSteps(walk.joinedAt, m.targetSteps, now)
-  }, 0)
-}
-
-// True once combined steps hit the target.
+// True once the player walked the goal.
 export function isWalkComplete(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): boolean {
-  return partyTotalSteps(walk, dailySteps, now) >= walk.totalTargetSteps
+  return playerProgressSteps(walk, dailySteps, now) >= walk.totalTargetSteps
 }
 
 // Walk expires if the player is still on last week's walk.

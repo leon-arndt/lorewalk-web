@@ -425,7 +425,8 @@ A guest profile lives on one device. A player who signs in with Google in Settin
 - Each POI check-in awards XP equal to `poi.points`, which is 5 to 10 XP.
 - The XP needed for the next level is `currentLevel × 100`. Level 1 to 2 costs 100 XP, level 2 to 3 costs 200 XP, and so on.
 - A level-up resets the XP inside the level. `totalXp` accumulates and never resets.
-- **The weekly party walk opens at level 5**, added 2026-11-27 (`WEEKLY_WALK_UNLOCK_LEVEL` in `profile.ts`). Below that level the map button shows a lock, and a tap shows a toast with the level. A player who already has a walk keeps it. Level 5 needs 1,000 XP in total.
+- **The Weekly Walk is solo**, since 2026-12-23. The player spends a ticket and walks 30,000 steps in one week for 75 XP, 80 to 120 coins, a rare egg, and the Weekly Walker badge. Only the steps after the join count: the walk adds up `profile.dailySteps` for each day since the join, less the steps of the join day before the join. A new walk starts each Monday. Before 2026-12-23 it was a "party walk" with four placeholder members, whose steps grew with the clock and gave 24,000 of the 30,000 steps. A party can come back with real friends when the server holds the steps of each player for each week. `normalizeWeeklyWalk()` in `profile.ts` removes the party from an older save.
+- **The Weekly Walk opens at level 5**, added 2026-11-27 (`WEEKLY_WALK_UNLOCK_LEVEL` in `profile.ts`). Below that level the map button shows a lock, and a tap shows a toast with the level. A player who already has a walk keeps it. Level 5 needs 1,000 XP in total.
 
 ### Daily streak
 - The streak rises when the player checks in on consecutive calendar days.

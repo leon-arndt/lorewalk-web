@@ -15,7 +15,7 @@
     1. Build the APK. Allow notifications, send a squad, close the app, and wait for the notice. Then restart the phone with a trip on the way.
     2. Check the small icon of the notice in the status bar. Android draws the app icon as a white shape, so it can need its own icon in `capacitor.config.ts`.
     3. Ask a native speaker to read the new strings. The 7 translations come from the model.
-  - Still open: the party walk, challenges, friends, and news notices need a push service, such as Firebase Cloud Messaging, and a server that sends. iOS is out of scope, because the app ships on Android only.
+  - Still open: the weekly walk, challenges, friends, and news notices need a push service, such as Firebase Cloud Messaging, and a server that sends. iOS is out of scope, because the app ships on Android only.
 
 - **tab speed**: the code landed on 2026-11-29 and the tests pass. The first visit to the Creatures tab froze the slide-in, because `src/lib/creaturePreview.ts` encoded each thumbnail with `toDataURL()`. The "Drawn previews" section of CLAUDE.md explains the fix. The covered map now jumps its camera instead of an ease (`MapView.tsx`). Remaining step: install the APK and open each tab after a cold start. The second start must show the thumbnails at once.
 - **sound editor**: a VSCode extension that edits the game's sound events, in the vein of FMOD. `tools/vscode-soundbank/` holds the extension. It is plain JavaScript with no build step, and F5 starts it through `.vscode/launch.json`. It reads and writes `public/sounds/soundbank.json`, which `src/lib/sfx.ts` loads at runtime. A sound pack is a directory below `public/sounds/packs/` with a `pack.json` manifest. Five events exist so far: `ui/click`, `ui/close`, `music/town-theme`, `reward/creature-level-up`, and `reward/level-up`. The background music runs through the bank as a `bus: "music"` event. Nobody has heard the two level-up chimes on a phone yet. Remaining work: add real events for check-in and hatch, source more CC0 packs, and add a player-facing pack picker in Settings. The license of `town-theme.mp3` is not recorded. Confirm it before any public release.
@@ -78,7 +78,7 @@
     6. Test in a browser on two devices: sign in on the first device, sign in on the second device, and make sure that the progress follows. Then play on both devices without a connection, and make sure that the app asks which save to keep.
     7. Run `npm run android` and test the sign-in on a phone. Nobody has run the native sign-in sheet yet.
     8. Delete a test account in Settings. Make sure that its rows and its auth user are gone, and that the same Google account can sign in again as a new player.
-  - Still open: Google Play also requires a web address where a player can ask for deletion without the app. Nobody has made that page. The journal photos stay on the device, because they live in IndexedDB. Since 2026-12-23 the weekly party walk adds up `profile.dailySteps` for each day since the join, so it follows the cloud save. Before that it measured from the step count of the day on one device, and it lost the earlier days at midnight.
+  - Still open: Google Play also requires a web address where a player can ask for deletion without the app. Nobody has made that page. The journal photos stay on the device, because they live in IndexedDB. Since 2026-12-23 the Weekly Walk adds up `profile.dailySteps` for each day since the join, so it follows the cloud save. Before that it measured from the step count of the day on one device, and it lost the earlier days at midnight.
 - **premium payment**: the client and the server both have scaffolding, but the flow is not live.
   - Client: `src/lib/billing.ts` wraps RevenueCat's `@revenuecat/purchases-capacitor` SDK. `PremiumModal.tsx` calls it when the app runs native and online.
   - Server: `supabase/functions/revenuecat-webhook` writes the `premium_entitlements` table from `supabase/migrations/20260721000000_premium_entitlements.sql`. `ProfileContext.tsx` reconciles `isPremium` against that row once online.
@@ -103,7 +103,7 @@
     5. Check the cost: a player can now get 12 tokens in a year, and each design is its own order. CLAUDE.md "Monetisation costs" holds the numbers.
     6. Show a reward screen at the moment a month reaches the goal.
     7. Send `monthly-physical-reward.md` to the designer. It still describes one design for every player.
-  - Still open: the Weekly Walk is a second step goal, with a party of placeholder names. Decide if it stays.
+  - Still open: the Weekly Walk is a second step goal next to the Monthly Step Goal. Since 2026-12-23 it is solo, without the placeholder party. Decide if it stays. A party with real friends needs the steps of each player for each week on the server.
   - The monthly step medal left the app on 2026-11-28. Its `medal_claims` table and its two functions are still in the Supabase project. Drop them in a migration after a check that the table holds no row of value.
 
 ## Backlog

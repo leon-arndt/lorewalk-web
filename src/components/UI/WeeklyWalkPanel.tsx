@@ -4,13 +4,11 @@ import { useReward } from '@/contexts/RewardContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import {
   WEEKLY_WALK_TARGET_STEPS, TICKET_COST_COINS,
-  mockMemberProgressSteps, playerProgressSteps, partyTotalSteps, isWalkComplete, isWalkExpired,
+  playerProgressSteps, isWalkComplete, isWalkExpired,
 } from '@/lib/profile'
 import { paperCardStyle, paperSheet } from '@/lib/paper'
 import { EmojiSprite } from '@/components/UI/EmojiSprite'
-import { PlayerFaceIcon } from '@/components/UI/PlayerFaceIcon'
-import { deterministicAppearance } from '@/data/cosmetics'
-import { forest, ink, inkSoft, paperLight, paperShade, stamp } from '@/lib/theme'
+import { forest, ink, inkSoft, paperLight, stamp } from '@/lib/theme'
 import { CloseButton, InkButton, Mono, NoteCard } from '@/components/UI/Journal'
 import { motion } from 'motion/react'
 import { panelMotion } from '@/lib/motion'
@@ -87,7 +85,7 @@ export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
           <div style={{ fontSize: 48, marginBottom: 12 }}>🗓️</div>
           <h2 style={{ ...titleStyle, margin: '0 0 6px' }}>{t('weekly_walk_ended')}</h2>
           <p style={{ margin: '0 0 20px', fontSize: 13, lineHeight: 1.5, color: inkSoft }}>
-            Last week's party walk has ended. A new one starts every Monday.
+            {t('weekly_walk_ended_desc')}
           </p>
           <InkButton
             onClick={() => { expireWeeklyWalkIfStale(); onClose() }}
@@ -103,7 +101,7 @@ export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
 
   // ── Active walk ───────────────────────────────────────────────────────────────
   if (walk && !walk.rewardClaimed) {
-    const totalSteps = partyTotalSteps(walk, profile.dailySteps, now)
+    const walked = playerProgressSteps(walk, profile.dailySteps, now)
     const complete = isWalkComplete(walk, profile.dailySteps, now)
 
     function handleClaim() {
@@ -112,7 +110,7 @@ export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
       showReward({
         emoji: '🎉',
         title: t('weekly_walk_complete_title'),
-        subtitle: `Your party walked ${WEEKLY_WALK_TARGET_STEPS.toLocaleString()} steps together this week.`,
+        subtitle: t('weekly_walk_complete_subtitle', { steps: WEEKLY_WALK_TARGET_STEPS.toLocaleString() }),
         items: [
           { type: 'xp', amount: 75 },
           { type: 'coins', amount: result.coins },
@@ -131,54 +129,21 @@ export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, paddingRight: 40 }}>
           <EmojiSprite id="item_sneaker" emoji="🚶" size={40} />
           <div style={{ minWidth: 0 }}>
-            <h2 style={titleStyle}>{t('weekly_party_walk_title')}</h2>
-            <Mono style={typed}>Combined goal: {WEEKLY_WALK_TARGET_STEPS.toLocaleString()} steps</Mono>
+            <h2 style={titleStyle}>{t('weekly_walk_title')}</h2>
+            <Mono style={typed}>{t('weekly_walk_goal', { steps: WEEKLY_WALK_TARGET_STEPS.toLocaleString() })}</Mono>
           </div>
         </div>
 
         {/* Overall progress */}
         <NoteCard style={{ marginBottom: 16, padding: '10px 12px 12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0 10px', flexWrap: 'wrap', marginBottom: 8 }}>
-            <span style={{ fontSize: 15, fontWeight: 500, color: ink }}>{t('weekly_party_progress')}</span>
+            <span style={{ fontSize: 15, fontWeight: 500, color: ink }}>{t('weekly_walk_progress')}</span>
             <Mono style={{ fontSize: 12, lineHeight: '18px', fontWeight: 500, color: ink }}>
-              {formatSteps(Math.min(totalSteps, WEEKLY_WALK_TARGET_STEPS))} / {WEEKLY_WALK_TARGET_STEPS.toLocaleString()} steps
+              {formatSteps(walked)} / {formatSteps(WEEKLY_WALK_TARGET_STEPS)}
             </Mono>
           </div>
-          <ProgressBar value={totalSteps} max={WEEKLY_WALK_TARGET_STEPS} />
+          <ProgressBar value={walked} max={WEEKLY_WALK_TARGET_STEPS} />
         </NoteCard>
-
-        {/* Per-member list */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 18 }}>
-          {walk.partyMembers.map((m) => {
-            const contributed = m.isPlayer
-              ? playerProgressSteps(walk, profile.dailySteps, now)
-              : mockMemberProgressSteps(walk.joinedAt, m.targetSteps, now)
-            const done = contributed >= m.targetSteps
-            return (
-              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{
-                  width: 36, height: 36, borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
-                  background: paperShade, border: `1.5px solid ${done ? forest : ink}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 15,
-                }}>
-                  <PlayerFaceIcon appearance={m.isPlayer ? profile.appearance : deterministicAppearance(m.name)} size={30} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: 13, fontWeight: 500, color: m.isPlayer ? ink : inkSoft, whiteSpace: 'nowrap' }}>
-                      {m.name}
-                    </span>
-                    <Mono style={{ fontWeight: done ? 500 : 400, color: done ? forest : inkSoft, textAlign: 'right' }}>
-                      {formatSteps(Math.min(Math.round(contributed), m.targetSteps))} / {formatSteps(m.targetSteps)}
-                    </Mono>
-                  </div>
-                  <ProgressBar value={contributed} max={m.targetSteps} />
-                </div>
-              </div>
-            )
-          })}
-        </div>
 
         {complete ? (
           <InkButton
@@ -196,7 +161,7 @@ export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
             padding: '10px 14px', borderRadius: 6, border: '1.5px dashed #8C7A5C', textAlign: 'center',
           }}>
             <Mono style={typed}>
-              Keep walking! Your steps are being tracked automatically.
+              {t('weekly_walk_counting')}
             </Mono>
           </div>
         )}
@@ -237,12 +202,10 @@ export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
       {/* Title */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10, paddingRight: 40 }}>
         <EmojiSprite id="item_sneaker" emoji="🚶" size={44} />
-        <h2 style={titleStyle}>{t('weekly_party_walk_title')}</h2>
+        <h2 style={titleStyle}>{t('weekly_walk_title')}</h2>
       </div>
       <p style={{ margin: '0 0 16px', fontSize: 13, color: inkSoft, lineHeight: 1.5 }}>
-        Walk {WEEKLY_WALK_TARGET_STEPS.toLocaleString()} steps combined with your party this week.
-        Your own steps count toward the whole goal, so you can finish it solo if the rest of the party falls behind.
-        Resets every Monday.
+        {t('weekly_walk_intro', { steps: WEEKLY_WALK_TARGET_STEPS.toLocaleString() })}
       </p>
 
       {/* Reward preview */}

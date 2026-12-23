@@ -370,21 +370,12 @@ export interface ShrineCollectResult {
   levelUps: CreatureLevelUp[]
 }
 
-// ─── Weekly party walk ───────────────────────────────────────────────────────
-
-export interface PartyMember {
-  id: string
-  name: string
-  emoji: string       // creature emoji representing them on the party screen
-  targetSteps: number  // their share of the total goal
-  isPlayer: boolean
-}
+// ─── Weekly walk ─────────────────────────────────────────────────────────────
 
 export interface WeeklyPartyWalk {
   id: string
   weekStart: string         // ISO Monday midnight UTC
   totalTargetSteps: number
-  partyMembers: PartyMember[]
   joinedAt: string          // ISO when player joined
   startSteps: number        // the steps of the join day before the join (profile.dailySteps)
   completedAt: string | null

@@ -51,8 +51,8 @@ export interface Translations {
   settings_notifications: string
   settings_daily_motivation: string
   settings_daily_motivation_desc: string
-  settings_notif_party_walk: string
-  settings_notif_party_walk_desc: string
+  settings_notif_weekly_walk: string
+  settings_notif_weekly_walk_desc: string
   settings_notif_challenges: string
   settings_notif_challenges_desc: string
   settings_notif_friends_gifts: string
@@ -278,11 +278,16 @@ export interface Translations {
   weekly_walk_ended: string
   weekly_walk_complete_title: string
   weekly_walker_label: string
-  weekly_party_walk_title: string
-  weekly_party_progress: string
+  weekly_walk_title: string
+  weekly_walk_progress: string
   weekly_reward_claimed: string
   weekly_next_starts_monday: string
   weekly_rare_egg: string
+  weekly_walk_goal: string
+  weekly_walk_intro: string
+  weekly_walk_ended_desc: string
+  weekly_walk_complete_subtitle: string
+  weekly_walk_counting: string
   weekly_walker_badge: string
 
   friends_qr_alt: string
