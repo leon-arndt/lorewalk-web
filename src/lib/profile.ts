@@ -836,6 +836,7 @@ function normalizeFields(saved: any): PlayerProfile {
     // A save from before the guide belongs to a player who knows the game.
     guide: parsed.guide?.step ? { ...parsed.guide, fed: parsed.guide.fed ?? parsed.guide.step === 'done' } : GUIDE_DONE,
     weeklyWalk: normalizeWeeklyWalk(parsed.weeklyWalk),
+    loneBadges: Array.isArray(parsed.loneBadges) ? parsed.loneBadges : [],
     dailySteps: parsed.dailySteps ?? {},
     isPremium: parsed.isPremium ?? false,
     premiumInterval: parsed.premiumInterval ?? null,
@@ -914,6 +915,7 @@ export function loadProfile(): PlayerProfile {
     loreCards: [],
     guide: { step: 'egg', seen: null, at: new Date().toISOString(), fed: false },
     weeklyWalk: null,
+    loneBadges: [],
     dailySteps: {},
     isPremium: false,
     premiumInterval: null,
@@ -1016,9 +1018,12 @@ export function saveAppliedSteps(dateKey: string, steps: number) {
 
 export const TICKET_COST_COINS = 200
 
-// ─── Weekly party walk ────────────────────────────────────────────────────────
+// ─── Weekly Walk ─────────────────────────────────────────────────────────────
 
+// A solo walk asks 30,000 steps of one player. A party of friends walks
+// PARTY_TARGET_STEPS in lib/walkParty.ts together.
 export const WEEKLY_WALK_TARGET_STEPS = 30_000
+export const PARTY_WALK_TARGET_STEPS = 60_000
 
 // Returns the Monday 00:00 UTC of the week containing `now`.
 export function weekStart(now = Date.now()): string {
@@ -1030,31 +1035,33 @@ export function weekStart(now = Date.now()): string {
   return d.toISOString()
 }
 
-// A save from before 2026-12-23 holds a party of placeholder members. The walk
-// is solo now, so the party goes.
+// A save from before 2026-12-23 holds a party of placeholder members. That
+// party goes, and the walk is solo.
 function normalizeWeeklyWalk(walk: (WeeklyPartyWalk & { partyMembers?: unknown }) | null | undefined): WeeklyPartyWalk | null {
   if (!walk) return null
-  const solo = { ...walk, totalTargetSteps: WEEKLY_WALK_TARGET_STEPS }
-  delete solo.partyMembers
-  return solo
+  const partyId = typeof walk.partyId === 'string' ? walk.partyId : null
+  const next = { ...walk, partyId, totalTargetSteps: partyId ? PARTY_WALK_TARGET_STEPS : WEEKLY_WALK_TARGET_STEPS }
+  delete next.partyMembers
+  return next
 }
 
-export function buildWeeklyWalk(startSteps: number): WeeklyPartyWalk {
+export function buildWeeklyWalk(startSteps: number, partyId: string | null = null): WeeklyPartyWalk {
   return {
     id: `walk_${Date.now()}`,
     weekStart: weekStart(),
-    totalTargetSteps: WEEKLY_WALK_TARGET_STEPS,
+    totalTargetSteps: partyId ? PARTY_WALK_TARGET_STEPS : WEEKLY_WALK_TARGET_STEPS,
     joinedAt: new Date().toISOString(),
     startSteps,
+    partyId,
     completedAt: null,
     rewardClaimed: false,
   }
 }
 
-// The player's steps on the walk, capped at the goal. The walk lasts a week,
-// so it adds up each day since the join. The count of one day starts at 0 at
-// midnight, and a walk that measured from it lost the days before. startSteps
-// holds the steps of the join day before the join.
+// The player's own steps on the walk, capped at the goal. The walk lasts a
+// week, so it adds up each day since the join. The count of one day starts at
+// 0 at midnight, and a walk that measured from it lost the days before.
+// startSteps holds the steps of the join day before the join.
 export function playerProgressSteps(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): number {
   const joinDay = localDateKey(new Date(walk.joinedAt))
   const today = localDateKey(new Date(now))
@@ -1066,7 +1073,8 @@ export function playerProgressSteps(walk: WeeklyPartyWalk, dailySteps: Record<st
   return Math.min(walk.totalTargetSteps, gained)
 }
 
-// True once the player walked the goal.
+// True once the player walked the goal of a solo walk. A party walk adds up
+// the steps of every member: see partyTotal() in lib/walkParty.ts.
 export function isWalkComplete(walk: WeeklyPartyWalk, dailySteps: Record<string, number>, now = Date.now()): boolean {
   return playerProgressSteps(walk, dailySteps, now) >= walk.totalTargetSteps
 }

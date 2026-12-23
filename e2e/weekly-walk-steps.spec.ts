@@ -29,7 +29,7 @@ test('the weekly walk keeps the steps of the days before today', async ({ page }
   await page.goto('/')
   await page.getByRole('button', { name: 'Weekly Walk' }).click()
   // 4,000 + 6,000 + 2,000, less the 1,000 of Monday before the join. Sunday is before the walk.
-  await expect(page.getByText('11,000 steps / 30,000 steps').first()).toBeVisible()
+  await expect(page.getByText('11,000 / 30,000 steps').first()).toBeVisible()
 })
 
 test('a save with the old placeholder party shows a solo walk', async ({ page }) => {
@@ -54,7 +54,7 @@ test('a save with the old placeholder party shows a solo walk', async ({ page })
   })
   await page.goto('/')
   await page.getByRole('button', { name: 'Weekly Walk' }).click()
-  await expect(page.getByText('2,000 steps / 30,000 steps')).toBeVisible()
+  await expect(page.getByText('2,000 / 30,000 steps')).toBeVisible()
   await expect(page.getByText('Aisha')).toHaveCount(0)
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile') ?? '{}').weeklyWalk)
   expect(saved.partyMembers).toBeUndefined()

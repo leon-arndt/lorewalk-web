@@ -277,7 +277,6 @@ export interface Translations {
   weekly_walk_locked: string
   weekly_walk_ended: string
   weekly_walk_complete_title: string
-  weekly_walker_label: string
   weekly_walk_title: string
   weekly_walk_progress: string
   weekly_reward_claimed: string
@@ -288,7 +287,55 @@ export interface Translations {
   weekly_walk_ended_desc: string
   weekly_walk_complete_subtitle: string
   weekly_walk_counting: string
-  weekly_walker_badge: string
+  weekly_steps_of: string
+  weekly_steps_n: string
+  weekly_claim: string
+  weekly_rewards_title: string
+  weekly_reward_coins: string
+  weekly_tickets_one: string
+  weekly_tickets_many: string
+  weekly_ticket_note: string
+  weekly_need_ticket: string
+  weekly_buy_ticket: string
+  weekly_solo_title: string
+  weekly_solo_desc: string
+  weekly_solo_desc_owned: string
+  weekly_party_title: string
+  weekly_party_desc: string
+  weekly_party_offline: string
+  weekly_party_offline_progress: string
+  weekly_party_walk_title: string
+  weekly_party_goal: string
+  weekly_party_progress: string
+  weekly_party_complete_subtitle: string
+  weekly_party_invite_from: string
+  weekly_party_join: string
+  weekly_party_decline: string
+  weekly_party_you: string
+  weekly_party_invited: string
+  weekly_party_invite_friend: string
+  weekly_party_no_friends: string
+  weekly_party_sent: string
+  weekly_party_full: string
+  weekly_party_already: string
+  weekly_party_busy: string
+  weekly_party_gone: string
+  weekly_party_error: string
+  lone_badges_title: string
+  lone_badges_note: string
+  lone_badges_hint: string
+  lone_badge_m01: string
+  lone_badge_m02: string
+  lone_badge_m03: string
+  lone_badge_m04: string
+  lone_badge_m05: string
+  lone_badge_m06: string
+  lone_badge_m07: string
+  lone_badge_m08: string
+  lone_badge_m09: string
+  lone_badge_m10: string
+  lone_badge_m11: string
+  lone_badge_m12: string
 
   friends_qr_alt: string
   friends_tap_to_copy: string

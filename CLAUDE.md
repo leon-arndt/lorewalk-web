@@ -115,6 +115,7 @@ src/
     journalDb.ts           # IndexedDB store for journal photos
     passport.ts            # the passport: a page for each type, stamps from the visits, goals that pay out
     invites.ts             # "Meet me there": invites to a place, the meeting, the reward, the server calls
+    walkParty.ts           # the party walk of the Weekly Walk: the server calls and the party total
     notifications.ts       # the notification opt-in, the plan of notices, and the delivery on Android and the web
     mapCharacters.ts       # three.js creature companions (loads /models/creature-<cat>.glb)
     playerAvatar.ts        # chibi player avatar: /models/avatar-*.glb, tints + item add-ons
@@ -209,6 +210,7 @@ The anon key ships in the client bundle, so anyone can call the Supabase REST AP
 - **`step_token_claims`**: a table from the ladder of tokens that the app had before 2026-12-20. The `claim_step_token` and `redeem_step_token` functions belong to it. Nothing calls them.
 - **`coin_grants`**: one row for each verified coin pack purchase. Only the RevenueCat webhook writes, and a player reads only their own rows. `syncCoinGrants()` in `ProfileContext.tsx` adds each new row to `profile.coins` and records its id in `profile.coinGrantsApplied`. The table makes sure that a paid pack arrives one time. The coin balance itself stays client data.
 - **`place_invites`**: the "Meet me there" invites. The sender and the receiver read the row. The `send_place_invite` RPC is the only way to write a row, and it checks the friendship and the limit of 3 open invites. The `meet_place_invite` RPC records the meeting, only for the receiver and only before the invite ends. `supabase/migrations/20261218000000_place_invites.sql` holds the table and both functions.
+- **`walk_party_members`**: one row for each player in a party walk, invited or joined. A player reads every row of a party that they are in or invited to. The `create_walk_party`, `invite_to_walk_party`, `join_walk_party`, `decline_walk_party`, and `report_walk_steps` RPCs are the only way to write. The invite checks the friendship and the limit of 4 players. A step report never lowers a count, and it stops at 60,000. `supabase/migrations/20261223000000_walk_parties.sql` holds the table and the functions.
 - **`player_saves`**: a player reads only their own row. The `save_profile` RPC is the only way to write a row, and it refuses an anonymous account.
 - **Account deletion**: the `delete_account` RPC deletes every row of the caller in the tables above, then the auth user. `deleteAccount()` in `ProfileContext.tsx` calls it, wipes the profile and the journal photos on the device, and reloads the app as a new guest. A server profile without its session cannot call the RPC, so the dialog then offers to delete the copy on the device only. A new table that keys on the player id needs a `delete` line in that function. The function does not cancel a Play subscription.
 
@@ -432,6 +434,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/motion-steps.spec.ts` covers the motion sensor: a walk, a soft walk with few readings, a shake, and a few steps without a rhythm. It plays the readings on the Settings page, after the app is idle, because a busy page fires them late.
 - `e2e/creature-field.spec.ts` covers the Field view of the Creatures tab: a tap that opens a creature, the creatures that are away, the limit of 12, the frame limit, and the saved choice of view.
 - `e2e/sheet-drag.spec.ts` covers the grab bar of a bottom sheet: a drag down that closes the sheet, and a drag up that opens it to the full height.
+- `e2e/walk-party.spec.ts` covers the Lone badge of a solo walk, one time for each month, and the party walk: a new party, the total of the members, the step report, the claim, an invite that the player joins, and an invite to a friend. It answers every Supabase request itself, so it does not cover the RPCs on a real server.
 - `e2e/weekly-walk-steps.spec.ts` covers the Weekly Walk: it adds up each day since the join, less the steps of the join day before the join, and an older save loses its placeholder party.
 - `e2e/step-badges.spec.ts` covers the step achievements: a day of 10,000 steps, 7 such days in a row, a gap in the run, a month of 100,000 steps, and an older save that gets the new achievements.
 - `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.

@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useMemo, useCallback, useEffect, u
 import type { ReactNode } from 'react'
 import type { Claim, CreatureLevelUp, DailyFind, Egg, StepToken, ExpeditionCollectResult, ExpeditionTarget, FoodCollectResult, FoodSpot, GuideState, HatchedCreature, NotificationPrefKey, PlaceInvite, PlayerAppearance, PlayerProfile, Poi, PremiumInterval, ShrineCollectResult, SquadExpedition } from '@/types'
 import { useConnectionMode } from '@/contexts/ConnectionModeContext'
+import { reportPartySteps } from '@/lib/walkParty'
 import { supabase, ensureSession } from '@/lib/supabase'
 import { useAccount, type Account } from '@/hooks/useAccount'
 import { CloudSaveEngine, type CloudSaveState } from '@/lib/cloudSave'
@@ -25,7 +26,7 @@ import {
   levelRewardsFor, applyLevelRewards, type LevelReward,
   spawnFoodNodes, onlySnacksInReach, makeFoodItem, collectReturnedFood,
   spawnShrineNodes, solveLoreResult, SHRINE_DURATION_MS, LORE_FOUND_MS, LORE_CREATURE_XP, creaturePower,
-  TICKET_COST_COINS, buildWeeklyWalk, isWalkExpired,
+  TICKET_COST_COINS, buildWeeklyWalk, isWalkExpired, playerProgressSteps,
 } from '@/lib/profile'
 import { claimPassportGoal } from '@/lib/passport'
 import {
@@ -100,8 +101,10 @@ interface ProfileContextValue {
   startShrineExpedition: (nodeId: string, creatureIds: string[], from?: TripOrigin) => void
   collectShrineNode: (nodeId: string) => ShrineCollectResult | null
   buyTicket: () => boolean
-  joinWeeklyWalk: () => boolean
-  claimWeeklyWalkReward: () => { coins: number; egg: boolean } | null
+  joinWeeklyWalk: (partyId?: string | null) => boolean
+  claimWeeklyWalkReward: () => { coins: number; egg: boolean; loneBadge: string | null } | null
+  // The player id for the friend features online, or null while they cannot run.
+  socialUserId: string | null
   expireWeeklyWalkIfStale: () => void
   account: Account | null
   cloudSave: CloudSaveState
@@ -409,6 +412,29 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const id = setInterval(() => { if (document.visibilityState === 'visible') void syncInvites() }, 120_000)
     return () => { document.removeEventListener('visibilitychange', onVisibility); clearInterval(id) }
   }, [invitesUserId, syncInvites])
+
+  // Party walk. Each member reports their own steps since the join, and every
+  // member reads the rows of the party. A report goes at most one time each
+  // minute, and when the app goes to the background.
+  const partyWalk = profile.weeklyWalk
+  const partyId = invitesUserId && partyWalk?.partyId && !partyWalk.rewardClaimed && !isWalkExpired(partyWalk) ? partyWalk.partyId : null
+  const partySteps = partyWalk && partyId ? playerProgressSteps(partyWalk, profile.dailySteps) : 0
+  const partyReport = useRef({ partyId: '', steps: -1, at: 0 })
+  useEffect(() => {
+    if (!partyId) return
+    const report = (force: boolean) => {
+      const last = partyReport.current
+      if (last.partyId === partyId && last.steps === partySteps) return
+      if (!force && last.partyId === partyId && Date.now() - last.at < 60_000) return
+      partyReport.current = { partyId, steps: partySteps, at: Date.now() }
+      void reportPartySteps(partyId, partySteps).then((ok) => { if (!ok) partyReport.current.steps = -1 })
+    }
+    report(false)
+    const id = setInterval(() => report(false), 60_000)
+    const onVisibility = () => { if (document.visibilityState === 'hidden') report(true) }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisibility) }
+  }, [partyId, partySteps])
 
   const visitedPois = useMemo(
     () => new Set(profile.visitHistory.map((v) => v.poiId)),
@@ -1154,30 +1180,37 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return true
   }
 
-  // ─── Weekly party walk ─────────────────────────────────────────────────────
+  // ─── Weekly Walk ───────────────────────────────────────────────────────────
 
-  function joinWeeklyWalk(): boolean {
+  // A party walk passes the id of the party that the server made or joined.
+  function joinWeeklyWalk(partyId: string | null = null): boolean {
     if (profile.tickets < 1) return false
-    const walk = buildWeeklyWalk(profile.dailySteps[localDateKey(new Date())] ?? 0)
+    const walk = buildWeeklyWalk(profile.dailySteps[localDateKey(new Date())] ?? 0, partyId)
     persist({ ...profile, tickets: profile.tickets - 1, weeklyWalk: walk })
     return true
   }
 
-  function claimWeeklyWalkReward(): { coins: number; egg: boolean } | null {
+  // The panel checks the goal first: a party walk adds up the steps of every
+  // member, and only the server knows them. A solo walk earns the Lone badge
+  // of the month, one time for each month.
+  function claimWeeklyWalkReward(): { coins: number; egg: boolean; loneBadge: string | null } | null {
     const walk = profile.weeklyWalk
     if (!walk || walk.rewardClaimed) return null
     const coins = Math.round(80 + Math.random() * 40)
     const egg = true
     const { level, xp: newXp } = applyXp(profile.level, profile.xp, 75)
-    const eggs = [...profile.eggs, createEggFor('weekly_walk', 'Weekly Party Walk', 'landmark')]
+    const eggs = [...profile.eggs, createEggFor('weekly_walk', 'Weekly Walk', 'landmark')]
+    const month = localDateKey(new Date()).slice(0, 7)
+    const loneBadge = !walk.partyId && !profile.loneBadges.includes(month) ? month : null
     const built: PlayerProfile = {
       ...profile,
       weeklyWalk: { ...walk, completedAt: walk.completedAt ?? new Date().toISOString(), rewardClaimed: true },
+      loneBadges: loneBadge ? [...profile.loneBadges, loneBadge] : profile.loneBadges,
       coins: profile.coins + coins,
       eggs, level, xp: newXp, totalXp: profile.totalXp + 75,
     }
     persist(withLevelUpRewards(profile, built))
-    return { coins, egg }
+    return { coins, egg, loneBadge }
   }
 
   function expireWeeklyWalkIfStale() {
@@ -1194,7 +1227,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       syncFoodNodes, collectFind, startExpedition, startFoodExpedition, collectFoodNode, collectReturnedFoodNodes, busyCreatureIds, collectExpedition, recallSquad, collectClaim,
       releaseCreature, buyCreatureSlots, buyEggSlot, buyStreakFreeze, addCoins, feedCreature, addXp, addDevEgg, addDevStreakDays, openStreakChest, claimStepToken, addDevGoalMonths, toggleDevPremium, toggleNotificationPref, markNewsRead, subscribePremium, cancelPremium, 
       syncShrineNodes, startShrineExpedition, collectShrineNode, closeGuideCard, closeFeedTip,
-      buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale,
+      buyTicket, joinWeeklyWalk, claimWeeklyWalkReward, expireWeeklyWalkIfStale, socialUserId: invitesUserId,
       account, cloudSave, resolveCloudConflict, setCloudConflictOpen, signOut, deleteAccount,
       syncCoinGrants, coinsDelivered, clearCoinsDelivered,
       claimPassport, sendInvite, meetInvites, claimInvite, devSeedInvite, devMeetInvite,

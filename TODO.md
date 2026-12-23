@@ -1,5 +1,12 @@
 ## WIP
 
+- **party walk and Lone badges**: the code is on main since 2026-12-23, and the e2e tests pass. A party of up to 4 friends walks 60,000 steps together in one week. A solo walk of 30,000 steps gives the Lone badge of the month, with one animal for each month. `supabase/migrations/20261223000000_walk_parties.sql` holds the server side, `src/lib/walkParty.ts` the client calls, and `src/components/UI/WeeklyWalkPanel.tsx` the panel. GameDesign.md's "Level system" section holds the rules.
+  - Remaining steps:
+    1. Apply the migration to the `lorewalk` Supabase project.
+    2. Test online on two devices: start a party, invite the friend, join on the second device, walk, and claim on both devices.
+    3. Ask a native speaker to read the new strings. The 7 translations come from the model.
+  - Still open: no push notice tells a friend about a new party invite. The friend sees it when they open the Weekly Walk panel.
+
 - **creature field**: the code landed on main on 2026-12-22. A Field view on the Creatures tab. The creatures at home walk on a small meadow, and a tap opens the creature. `src/lib/creatureField.ts` holds the 3D scene, and `src/components/UI/CreatureField.tsx` holds the canvas. `e2e/creature-field.spec.ts` passes. The CLAUDE.md section "Creature field" explains it. Nobody has seen it on a phone yet: open the Field view with 12 creatures on a mid-range Android phone, and check the frame rate and the heat. Next ideas: an area of the meadow for each type, a pet reward, and the bond levels.
 
 - **hatch animation**: the egg wobbles, cracks, and breaks before the creature shows, with more for a rare or an epic creature. `HatchRewardScreen.tsx` and `HatchEffects.tsx` hold it, GameDesign.md's "Hatch animation" section has the rules, and `e2e/hatch.spec.ts` passes. Nobody has seen it on a phone yet. Check the frame rate of the turning rays on a slow phone. The 7 translations come from the model. A real hatch sound in the sound bank is still open.
@@ -103,7 +110,7 @@
     5. Check the cost: a player can now get 12 tokens in a year, and each design is its own order. CLAUDE.md "Monetisation costs" holds the numbers.
     6. Show a reward screen at the moment a month reaches the goal.
     7. Send `monthly-physical-reward.md` to the designer. It still describes one design for every player.
-  - Still open: the Weekly Walk is a second step goal next to the Monthly Step Goal. Since 2026-12-23 it is solo, without the placeholder party. Decide if it stays. A party with real friends needs the steps of each player for each week on the server.
+  - Still open: the Weekly Walk is a second step goal next to the Monthly Step Goal. Since 2026-12-23 it has a solo walk with a Lone badge for each month, and a party walk with real friends.
   - The monthly step medal left the app on 2026-11-28. Its `medal_claims` table and its two functions are still in the Supabase project. Drop them in a migration after a check that the table holds no row of value.
 
 ## Backlog

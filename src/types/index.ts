@@ -223,6 +223,7 @@ export interface PlayerProfile {
   invitesIn: PlaceInvite[]    // "Meet me there": friends asked this player to a place, see lib/invites.ts
   invitesOut: PlaceInvite[]   // invites that this player sent
   weeklyWalk: WeeklyPartyWalk | null
+  loneBadges: string[]   // months (YYYY-MM) with a finished solo Weekly Walk, see data/loneBadges.ts
   dailySteps: Record<string, number>   // local date (YYYY-MM-DD) -> steps that day
   isPremium: boolean   // client-side only for now; not server-verified, see lib/profile.ts
   premiumInterval: PremiumInterval | null   // billing cycle while isPremium; null when not subscribed
@@ -378,6 +379,7 @@ export interface WeeklyPartyWalk {
   totalTargetSteps: number
   joinedAt: string          // ISO when player joined
   startSteps: number        // the steps of the join day before the join (profile.dailySteps)
+  partyId: string | null    // the party on the server, see lib/walkParty.ts; null for a solo walk
   completedAt: string | null
   rewardClaimed: boolean
 }

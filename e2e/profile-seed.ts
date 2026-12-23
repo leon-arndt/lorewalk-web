@@ -44,6 +44,7 @@ export function makeProfile(overrides: Record<string, unknown> = {}) {
     invitesIn: [],
     invitesOut: [],
     weeklyWalk: null,
+    loneBadges: [],
     dailySteps: {},
     ...overrides,
   }

@@ -9,6 +9,7 @@ import { PassportSection } from '@/components/UI/PassportSection'
 import { InvitesSection } from '@/components/UI/InvitesSection'
 import { AchievementCard, BadgeDetailSheet } from '@/components/UI/BadgeDetailSheet'
 import { StepTokensSection } from '@/components/UI/StepTokensSection'
+import { LoneBadgesSection } from '@/components/UI/LoneBadgesSection'
 import { LoreSection } from '@/components/UI/LoreSection'
 import { VisitHistoryItem } from '@/components/UI/VisitHistoryItem'
 import { VisitHistoryScreen } from '@/components/UI/VisitHistoryScreen'
@@ -320,6 +321,8 @@ export function ProfilePage() {
         </section>
 
         <StepTokensSection onGoPremium={() => setShowPremiumModal(true)} />
+
+        <LoneBadgesSection />
 
         <PassportSection />
 
