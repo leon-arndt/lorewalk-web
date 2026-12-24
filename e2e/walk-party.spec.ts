@@ -125,10 +125,12 @@ test('a solo walk earns the Lone badge of the month, one time', async ({ page })
   expect(saved.weeklyWalk.rewardClaimed).toBe(true)
 
   // A reload would seed the old profile again, so the test goes by the nav.
-  // The first tap ends the reveal, the next one closes the reward screen.
+  // The first tap ends the reveal, the next one closes the reward screen. The
+  // button pulses without end once the reveal ends, so the click does not wait
+  // for it to stand still.
   const collect = page.getByRole('button', { name: 'Collect!' })
   await expect(async () => {
-    if (await collect.isVisible()) await collect.click({ timeout: 1000 })
+    if (await collect.isVisible()) await collect.click({ timeout: 1000, force: true })
     await expect(collect).toHaveCount(0, { timeout: 500 })
   }).toPass()
   await page.getByRole('link', { name: 'Profile' }).click()

@@ -94,6 +94,25 @@ test('a trip that comes home while the app is open brings its food without a tap
   await expect(page.locator('[data-food-node="fn-1"]')).toHaveCount(0)
 })
 
+test('a tap during the reveal of the food reward does not open it a second time', async ({ page }) => {
+  // A tap before the reveal ended remounted the card, and the big food icon
+  // bounced in again, so the reward looked like it opened twice.
+  await page.addInitScript(() => {
+    const w = window as unknown as { _bounces: number }
+    w._bounces = 0
+    document.addEventListener('animationstart', (e) => { if ((e as AnimationEvent).animationName === 'rewardBounce') w._bounces++ }, true)
+  })
+  await open(page, { hatchedCreatures: [CREATURE], foodNodes: [foodTrip(60_000, 20_000)] })
+  await expect(page.getByText('Expedition Complete!')).toBeVisible({ timeout: 10_000 })
+  // After the guard of 0.6 s, before the reveal of about 1.4 s ends.
+  await page.waitForTimeout(800)
+  await page.mouse.click(195, 700)
+  await page.waitForTimeout(800)
+  expect(await page.evaluate(() => (window as unknown as { _bounces: number })._bounces)).toBe(1)
+  await expect(page.locator('.reward-collect-ready')).toBeVisible()
+  expect((await savedProfile(page)).foodInventory).toHaveLength(1)
+})
+
 test('the map draws at most 30 frames a second while nothing moves', async ({ page }) => {
   await open(page)
   const framesInTwoSeconds = () => page.evaluate(() => new Promise<number>((resolve) => {

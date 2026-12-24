@@ -310,6 +310,7 @@ Pikmin Bloom grows seedlings from pedometer steps. Lorewalk splits the progress 
   - The **reward screen** (`showReward`) shows a real payout: a check-in, an expedition, a Lost Lore search, a food node, a Step Token, or a chest.
   - The **toast** (`showToast`) shows a small update: held-landmark coins, a purchase message, a locked landmark, or a ready egg. A toast can carry a route, and a tap on it opens that route.
   - Do not add a local flash message or a one-off toast.
+  - A tap during the reveal skips to its end. The card then shows every reward in its final state, with no animation. Before 2026-12-24 the tap played the reveal again at a higher speed, so the big icon bounced in a second time, and the reward looked like it opened twice.
   - A reward screen never scrolls as a page. A long list of rewards sits in a window inside the card, and the window follows each reward as it shows.
 
 ---

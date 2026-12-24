@@ -435,7 +435,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 - `e2e/safety.spec.ts` covers the friend sheet: a block and an unblock, a report with and without a block, a removed friend, and no actions offline. It answers every Supabase request itself, so it does not cover the RPCs on a real server.
 - `e2e/weekly-walk-steps.spec.ts` covers the Weekly Walk: it adds up each day since the join, less the steps of the join day before the join, and an older save loses its placeholder party.
 - `e2e/step-badges.spec.ts` covers the step achievements: a day of 10,000 steps, 7 such days in a row, a gap in the run, a month of 100,000 steps, and an older save that gets the new achievements.
-- `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, and the frame limit of the map while nothing moves.
+- `e2e/trips.spec.ts` covers the dashed line of a trip on each leg, a trip that is home, a tap during the food reward that must not open it again, and the frame limit of the map while nothing moves.
 - `e2e/guide.spec.ts` covers the first steps guide: each step, the card that must close first, the 25 power rule for lore, and an older save that skips the guide.
 - `e2e/lore.spec.ts` covers Lost Lore: the categories that hold lore, an old shrine at a place of worship, a team without the power, and a search that brings home a lore card.
 - `e2e/music.spec.ts` covers the music stop in the background and the mute switch in Settings.

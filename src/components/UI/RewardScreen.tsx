@@ -142,13 +142,14 @@ function RisingMotes() {
 // Ignore taps for a moment after the screen opens, so the tap that triggered the
 // reward (or a quick double tap) does not skip it before the player sees it.
 const TAP_GUARD_MS = 600
-// The reveal, in seconds. A tap during the reveal plays the rest at FAST speed.
+// The reveal, in seconds. A tap during the reveal skips to its end: the card
+// then shows every reward in its final state. A replay at a higher speed made
+// the big icon bounce in again, and the reward looked like it opened twice.
 const LOOT_START_S = 0.45
 const LOOT_STEP_S = 0.14
 const COUNT_S = 0.8
 const LEVEL_STEP_S = 0.2
 const FLIP_AFTER_S = 0.35
-const FAST = 0.15
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -198,9 +199,9 @@ function MiniBurst({ delayS, colors = [forest, ochre, stamp] }: { delayS: number
 }
 
 // Light rays that turn slowly behind the big icon.
-function Sunburst({ size }: { size: number }) {
+function Sunburst({ size, skipped }: { size: number; skipped: boolean }) {
   return (
-    <div aria-hidden className="reward-rays" style={{
+    <div aria-hidden className={skipped ? 'reward-rays reward-rays-skipped' : 'reward-rays'} style={{
       position: 'absolute', left: '50%', top: '50%', width: size, height: size,
       marginLeft: -size / 2, marginTop: -size / 2, borderRadius: '50%', pointerEvents: 'none',
       background: `repeating-conic-gradient(from 0deg, ${ochre}66 0deg 9deg, transparent 9deg 24deg)`,
@@ -213,14 +214,15 @@ function Sunburst({ size }: { size: number }) {
 type T = (key: keyof Translations, vars?: Record<string, string | number>) => string
 
 // One payout that is not a level-up: XP, coins, an egg, a food, a badge.
-function LootTile({ item, landS, t }: { item: RewardItem; landS: number; t: T }) {
+function LootTile({ item, landS, t, skipped }: { item: RewardItem; landS: number; t: T; skipped: boolean }) {
   const counts = item.type === 'xp' || item.type === 'coins'
-  const shown = useCountUp(item.amount ?? 0, landS + 0.15, COUNT_S)
+  const counted = useCountUp(item.amount ?? 0, landS + 0.15, COUNT_S)
+  const shown = skipped ? (item.amount ?? 0) : counted
   const label = counts ? itemLabel({ ...item, amount: shown }, t) : itemLabel(item, t)
   return (
     <motion.div
       data-reveal={landS}
-      initial={{ opacity: 0, scale: 0.3, y: 24 }}
+      initial={skipped ? false : { opacity: 0, scale: 0.3, y: 24 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 420, damping: 16, delay: landS }}
       style={{
@@ -229,16 +231,16 @@ function LootTile({ item, landS, t }: { item: RewardItem; landS: number; t: T })
         boxShadow: '1px 2px 0 rgba(51,40,30,0.18)',
       }}
     >
-      <MiniBurst delayS={landS + 0.05} colors={[ochre, paperShade, stamp]} />
+      {!skipped && <MiniBurst delayS={landS + 0.05} colors={[ochre, paperShade, stamp]} />}
       <motion.div
-        initial={{ rotate: -14, scale: 0.6 }}
-        animate={{ rotate: [-14, 10, -4, 0], scale: [0.6, 1.2, 0.95, 1] }}
+        initial={skipped ? false : { rotate: -14, scale: 0.6 }}
+        animate={skipped ? { rotate: 0, scale: 1 } : { rotate: [-14, 10, -4, 0], scale: [0.6, 1.2, 0.95, 1] }}
         transition={{ duration: 0.55, delay: landS + 0.05 }}
       >
         <EmojiSprite id={item.spriteId ?? `item_${item.type}`} emoji={item.emoji ?? ITEM_ICON[item.type]} size={40} />
       </motion.div>
       <motion.div
-        animate={counts ? { scale: [1, 1, 1.18, 1] } : undefined}
+        animate={counts && !skipped ? { scale: [1, 1, 1.18, 1] } : undefined}
         transition={{ duration: 0.35, delay: landS + 0.15 + COUNT_S, times: [0, 0.01, 0.5, 1] }}
         style={{
           fontSize: counts ? 19 : 12, lineHeight: counts ? '24px' : '16px', fontWeight: counts ? 600 : 500,
@@ -256,7 +258,7 @@ const UP_ARROW = <path d="M12 19V6M6 11.5 12 5.5l6 6" />
 
 // A creature that levelled up: its 3D render, an arrow up, and the level that
 // flips from the old number to the new one.
-function LevelUpTile({ item, landS, previewSize, t, onFlip }: { item: RewardItem; landS: number; previewSize: number; t: T; onFlip: () => void }) {
+function LevelUpTile({ item, landS, previewSize, t, onFlip, skipped }: { item: RewardItem; landS: number; previewSize: number; t: T; onFlip: () => void; skipped: boolean }) {
   const { profile } = useProfile()
   const creature = profile.hatchedCreatures.find((c) => c.id === item.creatureId)
   const def = creatureDefBySpecies(item.label ?? '')
@@ -264,8 +266,8 @@ function LevelUpTile({ item, landS, previewSize, t, onFlip }: { item: RewardItem
   const name = creature?.nickname || species
   const newLevel = item.amount ?? 0
   const fromLevel = item.fromLevel ?? newLevel - 1
-  const flipS = landS + FLIP_AFTER_S
-  const [flipped, setFlipped] = useState(prefersReducedMotion)
+  const flipS = skipped ? 0 : landS + FLIP_AFTER_S
+  const [flipped, setFlipped] = useState(() => skipped || prefersReducedMotion())
   useEffect(() => {
     const id = setTimeout(() => { setFlipped(true); onFlip() }, flipS * 1000)
     return () => clearTimeout(id)
@@ -275,15 +277,15 @@ function LevelUpTile({ item, landS, previewSize, t, onFlip }: { item: RewardItem
   return (
     <motion.div
       data-reveal={landS}
-      initial={{ opacity: 0, scale: 0.2, y: 40, rotate: tilt * 4 }}
+      initial={skipped ? false : { opacity: 0, scale: 0.2, y: 40, rotate: tilt * 4 }}
       animate={{ opacity: 1, scale: 1, y: 0, rotate: tilt }}
       transition={{ type: 'spring', stiffness: 300, damping: 13, delay: landS }}
       style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}
     >
       <div style={{ position: 'relative' }}>
-        <MiniBurst delayS={flipS} />
+        {!skipped && <MiniBurst delayS={flipS} />}
         <motion.div
-          animate={{ y: [0, -7, 0] }}
+          animate={skipped ? undefined : { y: [0, -7, 0] }}
           transition={{ duration: 0.45, delay: flipS, ease: 'easeOut' }}
         >
           <CreaturePreview
@@ -294,7 +296,7 @@ function LevelUpTile({ item, landS, previewSize, t, onFlip }: { item: RewardItem
         </motion.div>
         {/* The arrow up: lands with the level flip, then keeps bobbing. */}
         <motion.div
-          initial={{ scale: 0, opacity: 0 }}
+          initial={skipped ? false : { scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 520, damping: 14, delay: flipS }}
           style={{ position: 'absolute', top: -7, right: -7 }}
@@ -346,7 +348,7 @@ function LevelUpTile({ item, landS, previewSize, t, onFlip }: { item: RewardItem
 
 const PREVIEW_SIZE: Record<number, number> = { 1: 104, 2: 92, 3: 78 }
 
-function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd: (s: number) => void; onFlip: (i: number) => void }) {
+function RewardBody({ skipped, onRevealEnd, onFlip }: { skipped: boolean; onRevealEnd: (s: number) => void; onFlip: (i: number) => void }) {
   const { pendingReward } = useReward()
   const { t } = useLocale()
   const listRef = useRef<HTMLDivElement>(null)
@@ -354,13 +356,13 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
   const loot = items.filter((i) => i.type !== 'level_up')
   const levelUps = items.filter((i) => i.type === 'level_up')
 
-  const lootAt = (i: number) => (LOOT_START_S + i * LOOT_STEP_S) * speed
-  const levelHeadS = (LOOT_START_S + loot.length * LOOT_STEP_S + 0.15) * speed
-  const levelAt = (i: number) => levelHeadS + (0.25 + i * LEVEL_STEP_S) * speed
-  const revealEndS = Math.max(
+  const lootAt = (i: number) => LOOT_START_S + i * LOOT_STEP_S
+  const levelHeadS = LOOT_START_S + loot.length * LOOT_STEP_S + 0.15
+  const levelAt = (i: number) => levelHeadS + 0.25 + i * LEVEL_STEP_S
+  const revealEndS = skipped ? 0 : Math.max(
     loot.length ? lootAt(loot.length - 1) + 0.15 + COUNT_S : 0,
     levelUps.length ? levelAt(levelUps.length - 1) + FLIP_AFTER_S + 0.3 : 0,
-    0.6 * speed,
+    0.6,
   )
   const cols = Math.min(levelUps.length, 4)
   const previewSize = PREVIEW_SIZE[cols] ?? 62
@@ -383,8 +385,8 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
     <>
       {/* Big icon over turning rays: the Step Token if there is one, otherwise the sprite */}
       <div style={{ position: 'relative', display: 'inline-block', marginBottom: 14 }}>
-        <Sunburst size={stepToken ? 240 : 200} />
-        <div style={{ position: 'relative', lineHeight: 1, animation: 'rewardBounce 0.6s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
+        <Sunburst size={stepToken ? 240 : 200} skipped={skipped} />
+        <div style={{ position: 'relative', lineHeight: 1, animation: skipped ? undefined : 'rewardBounce 0.6s cubic-bezier(0.16,1,0.3,1) 0.1s both' }}>
           <div className="reward-float">
             {stepToken
               ? <StepTokenSvg monthKey={stepToken} size={120} />
@@ -394,7 +396,7 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
         </div>
       </div>
 
-      <h2 className="reward-title" style={{ position: 'relative', margin: '0 0 6px', fontSize: 28, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+      <h2 className={skipped ? 'reward-title reward-title-skipped' : 'reward-title'} style={{ position: 'relative', margin: '0 0 6px', fontSize: 28, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
         {title}
       </h2>
       {subtitle && (
@@ -420,14 +422,14 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
         }}>
           {loot.length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(loot.length, 3)}, minmax(0, 1fr))`, gap: 8 }}>
-              {loot.map((item, i) => <LootTile key={i} item={item} landS={lootAt(i)} t={t} />)}
+              {loot.map((item, i) => <LootTile key={i} item={item} landS={lootAt(i)} t={t} skipped={skipped} />)}
             </div>
           )}
 
           {levelUps.length > 0 && (
             <div style={{ marginTop: loot.length ? 18 : 0 }}>
               <motion.div
-                initial={{ scale: 2.6, opacity: 0 }}
+                initial={skipped ? false : { scale: 2.6, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 0.22, ease: [0.5, 0, 1, 0.6], delay: levelHeadS }}
                 style={{ marginBottom: 14 }}
@@ -438,7 +440,7 @@ function RewardBody({ speed, onRevealEnd, onFlip }: { speed: number; onRevealEnd
               </motion.div>
               <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: '14px 8px', paddingTop: 6 }}>
                 {levelUps.map((item, i) => (
-                  <LevelUpTile key={i} item={item} landS={levelAt(i)} previewSize={previewSize} t={t} onFlip={() => onFlip(i)} />
+                  <LevelUpTile key={i} item={item} landS={levelAt(i)} previewSize={previewSize} t={t} onFlip={() => onFlip(i)} skipped={skipped} />
                 ))}
               </div>
             </div>
@@ -454,13 +456,13 @@ export function RewardScreen() {
   const { t } = useLocale()
   const openedAt = useRef(0)
   const revealEnd = useRef(0)
-  const [fast, setFast] = useState(false)
+  const [skipped, setSkipped] = useState(false)
   const [ready, setReady] = useState(false)
   // A new reward starts its reveal from the beginning.
   const [shownFor, setShownFor] = useState(pendingReward)
   if (shownFor !== pendingReward) {
     setShownFor(pendingReward)
-    setFast(false)
+    setSkipped(false)
     setReady(false)
   }
   // Each creature chimes once, a whole tone above the one before, with a short buzz.
@@ -484,14 +486,14 @@ export function RewardScreen() {
     if (!pendingReward) return
     const id = setTimeout(() => setReady(true), revealEnd.current * 1000 + 50)
     return () => clearTimeout(id)
-  }, [pendingReward, fast])
+  }, [pendingReward, skipped])
 
   function handleTap() {
     const elapsed = performance.now() - openedAt.current
     if (elapsed < TAP_GUARD_MS) return
     // A tap before the Collect button pulses plays the rest of the reveal at once, as in most games.
-    if (!fast && !ready) {
-      setFast(true)
+    if (!skipped && !ready) {
+      setSkipped(true)
       return
     }
     dismissReward()
@@ -530,7 +532,7 @@ export function RewardScreen() {
           textAlign: 'center',
         }}
       >
-        <RewardBody key={fast ? 'fast' : 'full'} speed={fast ? FAST : 1} onRevealEnd={handleRevealEnd} onFlip={handleFlip} />
+        <RewardBody key={skipped ? 'skipped' : 'full'} skipped={skipped} onRevealEnd={handleRevealEnd} onFlip={handleFlip} />
 
         <InkButton className={ready ? 'reward-collect reward-collect-ready' : 'reward-collect'} style={{ width: '100%', minHeight: 48, fontSize: 15 }}>
           {t('reward_collect')}
@@ -560,6 +562,7 @@ export function RewardScreen() {
           100% { transform: scale(1) rotate(0deg) }
         }
         .reward-rays { animation: rewardRaysIn 0.6s ease-out 0.15s both, rewardRaysSpin 14s linear infinite }
+        .reward-rays-skipped { animation: rewardRaysSpin 14s linear infinite }
         @keyframes rewardRaysIn { from { opacity: 0; scale: 0.3 } to { opacity: 1; scale: 1 } }
         @keyframes rewardRaysSpin { to { rotate: 360deg } }
         .reward-float { animation: rewardFloat 2.6s ease-in-out 0.8s infinite }
@@ -592,6 +595,9 @@ export function RewardScreen() {
             rewardTitleIn 0.65s cubic-bezier(0.34,1.56,0.64,1) 0.18s both,
             rewardTitleShimmer 3.2s ease-in-out 0.7s infinite,
             rewardTitleGlow 2.4s ease-in-out 0.7s infinite;
+        }
+        .reward-title-skipped {
+          animation: rewardTitleShimmer 3.2s ease-in-out infinite, rewardTitleGlow 2.4s ease-in-out infinite;
         }
         @keyframes rewardTitleIn {
           0%   { transform: scale(0.4); opacity: 0; letter-spacing: 0.2em }

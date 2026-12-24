@@ -75,14 +75,13 @@ test('an expedition shows each level-up as a creature tile, and a tap skips the 
   // The innermost box around the title is the reward card.
   const card = page.locator('div').filter({ has: heading }).last()
 
-  // A tap after the guard and before the reveal ends plays the rest at once.
+  // A tap after the guard and before the reveal ends skips to its end.
   // The tap goes to the scrim at once: a locator click waits for the card to settle.
   await stepClock(page, 650)
   await expect(page.locator('.reward-collect-ready')).toHaveCount(0)
   await page.mouse.click(8, 8)
-  // A creature flips 0.35 s after its tile lands, also at skip speed, so the last
-  // one flips about 0.65 s after the tap. Without the skip, the first one flips
-  // about 0.8 s after it.
+  // The skip shows every tile in its final state, each creature flipped.
+  // Without the skip, the first one flips about 0.8 s after the tap.
   await stepClock(page, 750)
   await expect(heading).toBeVisible()
   await expect(card.getByText('Level Up!')).toBeVisible()
