@@ -93,6 +93,14 @@ CORRECTIONS = {
         "desc": "Opened in 1929 as Maxwell Road Market. After World War II it sold 8-cent meals to the poor and the "
                 "displaced. In 1987 it became a food centre for the hawkers of China Square.",
     },
+    "stb-victoria-theatre": {
+        "desc": "Built from 1855 to 1862 as the Town Hall, with municipal offices and a hall for plays. "
+                "Remodelled to match the Victoria Memorial Hall, it reopened as the Victoria Theatre in 1909.",
+    },
+    "nhb-hs-victoria-memorial-hall": {
+        "desc": "Built from 1903 to 1905 next to the Town Hall, to honour Queen Victoria, who died in 1901. A "
+                "54 m clock tower with a copper dome and a crown stands between the two buildings.",
+    },
 }
 
 # Places that no source holds, checked on site. They skip the merge, so one
