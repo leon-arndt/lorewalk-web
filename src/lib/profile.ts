@@ -220,9 +220,10 @@ export function checkAchievements(
 export const MAX_EGG_SLOTS = 3
 
 // ── Creature storage cap (Pikmin-Bloom-style) ───────────────────────────────
-// Cap grows with level; the shop adds a stored bonus on top.
-export const CREATURE_SLOTS_BASE = 6
-export const CREATURE_SLOTS_PER_LEVEL = 2
+// Cap grows with level; the shop adds a stored bonus on top. Hatching is the fun
+// part and does not speed up the level, so a beginner gets room for many creatures.
+export const CREATURE_SLOTS_BASE = 20
+export const CREATURE_SLOTS_PER_LEVEL = 3
 export function creatureCap(level: number, bonus: number): number {
   return CREATURE_SLOTS_BASE + Math.max(0, level - 1) * CREATURE_SLOTS_PER_LEVEL + bonus
 }
@@ -237,7 +238,7 @@ export function eggSlotCost(currentMax: number): number {
   return 100 * (currentMax - MAX_EGG_SLOTS + 1) // 100, 200, 300, …
 }
 
-export const TIER_STEPS: Record<EggTier, number> = { common: 100, rare: 1000, epic: 5000 }
+export const TIER_STEPS: Record<EggTier, number> = { common: 100, rare: 500, epic: 2000 }
 export const SHINY_CHANCE = 0.01
 
 const TIER_RANK: Record<EggTier, number> = { common: 0, rare: 1, epic: 2 }
@@ -793,9 +794,10 @@ function normalizeFields(saved: any): PlayerProfile {
     return migrateRetiredSpecies({ ...rest, level: bondLevel ?? 1, xp: 0 } as HatchedCreature)
   })
   const eggs: Egg[] = (parsed.eggs ?? []).map((e: SavedEgg) => {
-    // Migrate pre-steps saves: rename visitsRequired/visitsProgress → steps fields
-    if (e.stepsRequired !== undefined) return e as Egg
     const tier: EggTier = e.tier ?? 'common'
+    // An egg from before 2026-12-26 needs the steps of its tier then. Give it the lower count of today.
+    if (e.stepsRequired !== undefined) return { ...e, stepsRequired: Math.min(e.stepsRequired, TIER_STEPS[tier] ?? e.stepsRequired) } as Egg
+    // Migrate pre-steps saves: rename visitsRequired/visitsProgress → steps fields
     return {
       ...e,
       stepsRequired: TIER_STEPS[tier] ?? TIER_STEPS.common,

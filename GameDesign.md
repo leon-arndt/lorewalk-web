@@ -180,8 +180,10 @@ A tap on "Tap to hatch!" does not show the creature at once. `HatchRewardScreen.
 | Tier | Steps to hatch |
 |---|---|
 | Common | 100 |
-| Rare | 1,000 |
-| Epic | 5,000 |
+| Rare | 500 |
+| Epic | 2,000 |
+
+Before 2026-12-26 a rare egg needed 1,000 steps and an epic egg 5,000. Hatching is fun and does not speed up the level, so the counts went down. An egg in an older save takes the lower count when it loads.
 
 Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` holds the odds. Nature gives the most epic eggs (12%).
 
@@ -260,7 +262,7 @@ A critter has its own procedural model in `src/lib/animalModels.ts`. The civet, 
 An older roster held species such as the Stonewarden (a statue) and the Luminary. `normalizeProfile()` turns each creature of a species that no longer exists into the critter of its POI category, and the creature keeps its level and XP. The four legendaries (Merlion, Stone Lion, White Tiger, Singa) are gone as well. None of them could hatch.
 
 ### Creature storage cap (from Pikmin Bloom)
-- A cap limits the collection: `creatureCap = 6 + (level − 1) × 2 + shopBonus`. The Creatures tab shows it as **"Collection X / Y"**.
+- A cap limits the collection: `creatureCap = 20 + (level − 1) × 3 + shopBonus`. A level 1 player holds 20 creatures, and a level 10 player holds 47. Before 2026-12-26 the formula was `6 + (level − 1) × 2`. Eggs hatch quickly, so 6 spaces filled in the first days. The Creatures tab shows it as **"Collection X / Y"**.
 - When an egg reaches its hatch threshold and storage is full, it **stays a ready egg** and holds its egg slot. It hatches once the player makes room.
 - To free a slot, **release** a creature through the ✕ on its card and confirm. To raise the cap instead, level up or buy storage in the shop. This creates curation decisions and a coin sink.
 

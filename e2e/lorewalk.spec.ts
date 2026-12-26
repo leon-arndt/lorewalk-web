@@ -124,15 +124,31 @@ test.describe('Creatures page', () => {
   })
 
   test('a ready egg in a full collection says why it does not hatch', async ({ page }) => {
-    // Level 1 holds 6 creatures.
-    const full = Array.from({ length: 6 }, (_, i) => ({ ...TEST_CREATURE, id: `full-${i}` }))
+    // Level 1 holds 20 creatures.
+    const full = Array.from({ length: 20 }, (_, i) => ({ ...TEST_CREATURE, id: `full-${i}` }))
     await seedProfile(page, { level: 1, eggs: [READY_EGG], hatchedCreatures: full })
     await page.goto('/creatures')
     await page.getByRole('button', { name: /tap to hatch/i }).click()
     await expect(page.getByText(/Storage full/).first()).toBeVisible()
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile')!))
     expect(saved.eggs).toHaveLength(1)
-    expect(saved.hatchedCreatures).toHaveLength(6)
+    expect(saved.hatchedCreatures).toHaveLength(20)
+  })
+
+  test('a level 1 player with 6 creatures still hatches an egg', async ({ page }) => {
+    const six = Array.from({ length: 6 }, (_, i) => ({ ...TEST_CREATURE, id: `six-${i}` }))
+    await seedProfile(page, { level: 1, eggs: [READY_EGG], hatchedCreatures: six })
+    await page.goto('/creatures')
+    await expect(page.getByText('6 / 20')).toBeVisible()
+    await page.getByRole('button', { name: /tap to hatch/i }).click()
+    await expect(page.getByText('Hatched!')).toBeVisible({ timeout: 5_000 })
+  })
+
+  test('a rare egg from an older save needs the lower step count of today', async ({ page }) => {
+    const oldRare = { ...READY_EGG, id: 'egg-old-rare', tier: 'rare', stepsRequired: 1000, stepsProgress: 100 }
+    await seedProfile(page, { eggs: [oldRare] })
+    await page.goto('/creatures')
+    await expect(page.getByText('400 steps left')).toBeVisible()
   })
 
   test('partial egg shows steps remaining', async ({ page }) => {

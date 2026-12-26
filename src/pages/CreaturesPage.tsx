@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { useProfile } from '@/contexts/ProfileContext'
 import { useLocale } from '@/contexts/LocaleContext'
 import { useReward } from '@/contexts/RewardContext'
-import { creatureCap, creatureName, hatchEgg, isEggReady, STARTER_EGG_ID } from '@/lib/profile'
+import { creatureCap, creatureName, hatchEgg, isEggReady, STARTER_EGG_ID, TIER_STEPS } from '@/lib/profile'
 import { getFoodDef } from '@/data/foods'
 import { EggPreview } from '@/components/UI/EggPreview'
 import { HatchRewardScreen } from '@/components/UI/HatchRewardScreen'
@@ -322,11 +322,7 @@ export function CreaturesPage() {
 
         {/* The steps that each egg tier needs. Every type can give every tier. */}
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {([
-            { tier: 'common', steps: 100 },
-            { tier: 'rare', steps: 1000 },
-            { tier: 'epic', steps: 5000 },
-          ] as const).map(({ tier, steps }) => (
+          {(['common', 'rare', 'epic'] as const).map((tier) => ({ tier, steps: TIER_STEPS[tier] })).map(({ tier, steps }) => (
             <Mono key={tier}>
               <span style={{ fontWeight: 500, textTransform: 'uppercase', color: TIER_INK[tier] }}>{t(TIER_KEY[tier])}</span>
               {' · '}{steps.toLocaleString()} {t('steps_unit')}
