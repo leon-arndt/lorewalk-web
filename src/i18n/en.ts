@@ -139,6 +139,7 @@ export const en: Translations = {
   creatures_ready: 'Ready',
   creatures_tap_to_hatch: 'Tap to hatch!',
   egg_tier_common: 'Common',
+  egg_tier_uncommon: 'Uncommon',
   egg_tier_rare: 'Rare',
   egg_tier_epic: 'Epic',
 
@@ -296,6 +297,7 @@ export const en: Translations = {
   hatch_stamp: 'Hatched!',
   hatch_shiny: 'Shiny!',
   hatch_continue: 'Continue',
+  hatch_rarity_uncommon: 'Uncommon find!',
   hatch_rarity_rare: 'Rare find!',
   hatch_rarity_epic: 'Epic find!',
   creature_found_at: 'Found at {place}',

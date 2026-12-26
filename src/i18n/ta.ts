@@ -139,6 +139,7 @@ export const ta: Translations = {
   creatures_ready: 'தயார்',
   creatures_tap_to_hatch: 'பொரிக்க தட்டவும்!',
   egg_tier_common: 'பொது',
+  egg_tier_uncommon: 'அசாதாரணம்',
   egg_tier_rare: 'அரிது',
   egg_tier_epic: 'காவியம்',
 
@@ -296,6 +297,7 @@ export const ta: Translations = {
   hatch_stamp: 'பொரிந்தது!',
   hatch_shiny: 'மின்னும்!',
   hatch_continue: 'தொடரவும்',
+  hatch_rarity_uncommon: 'அசாதாரண கண்டுபிடிப்பு!',
   hatch_rarity_rare: 'அரிய கண்டுபிடிப்பு!',
   hatch_rarity_epic: 'காவிய கண்டுபிடிப்பு!',
   creature_found_at: '{place} இல் கண்டெடுக்கப்பட்டது',

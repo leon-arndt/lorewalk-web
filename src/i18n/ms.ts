@@ -139,6 +139,7 @@ export const ms: Translations = {
   creatures_ready: 'Sedia',
   creatures_tap_to_hatch: 'Ketik untuk menetas!',
   egg_tier_common: 'Biasa',
+  egg_tier_uncommon: 'Kurang Biasa',
   egg_tier_rare: 'Jarang',
   egg_tier_epic: 'Epik',
 
@@ -296,6 +297,7 @@ export const ms: Translations = {
   hatch_stamp: 'Menetas!',
   hatch_shiny: 'Berkilau!',
   hatch_continue: 'Teruskan',
+  hatch_rarity_uncommon: 'Penemuan kurang biasa!',
   hatch_rarity_rare: 'Penemuan jarang!',
   hatch_rarity_epic: 'Penemuan epik!',
   creature_found_at: 'Ditemui di {place}',

@@ -109,6 +109,7 @@ export function getEggPreviewURL(tier: string): Promise<string> {
     await initRenderer()
     const THREE = await import('three')
 
+    const isUncommon = tier === 'uncommon'
     const isRare = tier === 'rare'
     const isEpic = tier === 'epic'
 
@@ -125,7 +126,7 @@ export function getEggPreviewURL(tier: string): Promise<string> {
 
     const geo = new THREE.LatheGeometry(pts, 40)
     const mat = new THREE.MeshStandardMaterial({
-      color: isEpic ? 0xa78bfa : isRare ? 0xfbbf24 : 0x6ee7b7,
+      color: isEpic ? 0xa78bfa : isRare ? 0xfbbf24 : isUncommon ? 0x7cc4f5 : 0x6ee7b7,
       roughness: isEpic ? 0.16 : isRare ? 0.18 : 0.24,
       metalness: isEpic ? 0.08 : isRare ? 0.10 : 0.02,
       emissive: isEpic ? 0x7c3aed : 0x000000,

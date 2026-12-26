@@ -144,13 +144,6 @@ test.describe('Creatures page', () => {
     await expect(page.getByText('Hatched!')).toBeVisible({ timeout: 5_000 })
   })
 
-  test('a rare egg from an older save needs the lower step count of today', async ({ page }) => {
-    const oldRare = { ...READY_EGG, id: 'egg-old-rare', tier: 'rare', stepsRequired: 1000, stepsProgress: 100 }
-    await seedProfile(page, { eggs: [oldRare] })
-    await page.goto('/creatures')
-    await expect(page.getByText('400 steps left')).toBeVisible()
-  })
-
   test('partial egg shows steps remaining', async ({ page }) => {
     const partialEgg = { ...READY_EGG, id: 'egg-partial', stepsProgress: 50 }
     await seedProfile(page, { eggs: [partialEgg] })

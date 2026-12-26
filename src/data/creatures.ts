@@ -1,9 +1,10 @@
 import type { AnimalBody } from '@/lib/animalModels'
 import type { Translations } from '@/i18n/types'
+import type { EggTier } from '@/types'
 
 // 'mythic' has no species left, but old saves can still hold one.
 export type CreatureType = 'stray' | 'community' | 'wild' | 'critter' | 'mythic'
-export type CreatureRarity = 'common' | 'rare' | 'epic' | 'legendary'
+export type CreatureRarity = EggTier | 'legendary'
 
 export interface CreatureDef {
   id: string
@@ -40,13 +41,13 @@ export const CREATURES: CreatureDef[] = [
   { id: 'white_cat',        species: 'White Cat',        emoji: '🐱',   color: 0xf5f2ea, type: 'stray',     rarity: 'common',    poiCategory: 'arts' },
   { id: 'striped_cat',      species: 'Striped Cat',      emoji: '🐈',   color: 0xb0895a, type: 'stray',     rarity: 'common',    poiCategory: 'nature' },
 
-  // Community Cat - Rare
-  { id: 'ear_tipped_cat',   species: 'Ear-tipped Cat',   emoji: '🐱',   color: 0x9aa0ab, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },
-  { id: 'bobtail_cat',      species: 'Bobtail Cat',      emoji: '🐈',   color: 0xc9a26a, type: 'community', rarity: 'rare',      poiCategory: 'heritage', hat: 'bobtail' },
+  // Community Cat - Uncommon and Rare. The ear-tipped cats live at the temples too.
+  { id: 'ear_tipped_cat',   species: 'Ear-tipped Cat',   emoji: '🐱',   color: 0x9aa0ab, type: 'community', rarity: 'uncommon',  poiCategory: 'landmark', alsoIn: ['religious'] },
+  { id: 'bobtail_cat',      species: 'Bobtail Cat',      emoji: '🐈',   color: 0xc9a26a, type: 'community', rarity: 'uncommon',  poiCategory: 'heritage', hat: 'bobtail' },
   { id: 'polydactyl_cat',   species: 'Polydactyl Cat',   emoji: '🐾',   color: 0x8a5a35, type: 'community', rarity: 'rare',      poiCategory: 'arts' },
   { id: 'one_eyed_cat',     species: 'One-eyed Cat',     emoji: '🐱',   color: 0x707070, type: 'community', rarity: 'rare',      poiCategory: 'heritage', hat: 'eyepatch' },
-  { id: 'longhaired_cat',   species: 'Long-haired Cat',  emoji: '🐱',   color: 0xede0c8, type: 'community', rarity: 'rare',      poiCategory: 'arts' },
-  { id: 'fat_cat',          species: 'Fat Cat',          emoji: '🐈',   color: 0xe0a95c, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },
+  { id: 'longhaired_cat',   species: 'Long-haired Cat',  emoji: '🐱',   color: 0xede0c8, type: 'community', rarity: 'uncommon',  poiCategory: 'arts' },
+  { id: 'fat_cat',          species: 'Fat Cat',          emoji: '🐈',   color: 0xe0a95c, type: 'community', rarity: 'uncommon',  poiCategory: 'landmark' },
   { id: 'singapura_cat',    species: 'Singapura Cat',    emoji: '🐱',   color: 0xb98456, type: 'community', rarity: 'rare',      poiCategory: 'landmark' },
   { id: 'party_cat',        species: 'Party Cat',        emoji: '🥳',   color: 0xf2984a, type: 'community', rarity: 'rare',      poiCategory: 'arts', hat: 'party' },
 
@@ -72,7 +73,7 @@ export const CREATURES: CreatureDef[] = [
   { id: 'tokay_gecko',      species: 'Tokay Gecko',      emoji: '🦎',   color: 0x7f93ad, color2: 0xf28c38, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'gecko' },
   // The Malayan water monitor, the big lizard that swims the canals and suns
   // itself on the banks of Sungei Buloh and the Botanic Gardens.
-  { id: 'water_monitor',    species: 'Water Monitor',    emoji: '🦎',   color: 0x3b3a2c, color2: 0xd8c25e, type: 'critter',   rarity: 'rare',      poiCategory: 'nature',    body: 'monitor' },
+  { id: 'water_monitor',    species: 'Water Monitor',    emoji: '🦎',   color: 0x3b3a2c, color2: 0xd8c25e, type: 'critter',   rarity: 'uncommon',  poiCategory: 'nature',    body: 'monitor' },
   // The small-clawed otter, the smallest otter in Asia, along the mangroves of
   // Pulau Ubin: darker, with a pale throat.
   { id: 'small_clawed_otter', species: 'Small-clawed Otter', emoji: '🦦', color: 0x4a3428, color2: 0xe0cfb2, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'otter' },
@@ -95,8 +96,8 @@ export const CREATURES: CreatureDef[] = [
   { id: 'palm_civet',       species: 'Common Palm Civet', emoji: '🦝',  color: 0x6b6158, color2: 0x2a2522, type: 'critter',   rarity: 'rare',      poiCategory: 'heritage',  body: 'civet' },
   { id: 'banded_bullfrog',  species: 'Banded Bullfrog',  emoji: '🐸',   color: 0x5a3b2a, color2: 0xc9925a, type: 'critter',   rarity: 'common',    poiCategory: 'nature',    body: 'frog' },
   { id: 'plantain_squirrel', species: 'Plantain Squirrel', emoji: '🐿️', color: 0x7a5230, color2: 0xc0562a, type: 'critter',   rarity: 'common',    poiCategory: 'landmark',  body: 'squirrel' },
-  { id: 'long_tailed_macaque', species: 'Long-tailed Macaque', emoji: '🐒', color: 0x8a7a62, color2: 0xd9b8a3, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'macaque' },
-  { id: 'collared_kingfisher', species: 'Collared Kingfisher', emoji: '🐦', color: 0x2a8fb8, color2: 0xf5f2ea, type: 'critter', rarity: 'rare',      poiCategory: 'nature',    body: 'kingfisher' },
+  { id: 'long_tailed_macaque', species: 'Long-tailed Macaque', emoji: '🐒', color: 0x8a7a62, color2: 0xd9b8a3, type: 'critter', rarity: 'uncommon',  poiCategory: 'nature',    body: 'macaque' },
+  { id: 'collared_kingfisher', species: 'Collared Kingfisher', emoji: '🐦', color: 0x2a8fb8, color2: 0xf5f2ea, type: 'critter', rarity: 'uncommon',  poiCategory: 'nature',    body: 'kingfisher' },
   { id: 'sunda_pangolin',   species: 'Sunda Pangolin',   emoji: '🦔',   color: 0x7a6248, color2: 0xc9a98a, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'pangolin' },
   { id: 'emperor_cicada',  species: 'Emperor Cicada',   emoji: '🦗',   color: 0x5b4636, color2: 0x1c1917, type: 'critter',   rarity: 'epic',      poiCategory: 'nature',    body: 'cicada' },
 
@@ -115,7 +116,7 @@ export const CREATURES: CreatureDef[] = [
   { id: 'javan_myna',       species: 'Javan Myna',       emoji: '🐦',   color: 0x2a2a2e, color2: 0xf5f5f4, type: 'critter',   rarity: 'common',    poiCategory: 'food',      body: 'myna' },
   { id: 'tree_sparrow',     species: 'Tree Sparrow',     emoji: '🐦',   color: 0x8a5a33, color2: 0xd8cdb8, type: 'critter',   rarity: 'common',    poiCategory: 'food',      body: 'sparrow' },
   { id: 'teh_tarik_cat',    species: 'Teh Tarik Cat',    emoji: '🐱',   color: 0xd6b08a, type: 'community', rarity: 'rare',      poiCategory: 'food', hat: 'teh_tarik' },
-  { id: 'common_myna',      species: 'Common Myna',      emoji: '🐦',   color: 0x6b4a2f, color2: 0xf5f5f4, type: 'critter',   rarity: 'rare',      poiCategory: 'food',      body: 'myna' },
+  { id: 'common_myna',      species: 'Common Myna',      emoji: '🐦',   color: 0x6b4a2f, color2: 0xf5f5f4, type: 'critter',   rarity: 'uncommon',  poiCategory: 'food',      body: 'myna' },
   { id: 'durian_cat',       species: 'Durian Cat',       emoji: '🐈',   color: 0xc9b04a, type: 'community', rarity: 'epic',      poiCategory: 'food', hat: 'durian' },
 ]
 
@@ -125,25 +126,26 @@ export function creatureDefBySpecies(species: string): CreatureDef | undefined {
   return BY_SPECIES.get(species)
 }
 
-// Tier probability weights [common, rare, epic] per POI category
-const TIER_WEIGHTS: Record<string, [number, number, number]> = {
-  heritage: [70, 25, 5],
-  landmark: [65, 28, 7],
-  arts:     [65, 30, 5],
-  religious:[70, 25, 5],
-  nature:   [55, 33, 12],
-  food:     [70, 25, 5],
+// Tier probability weights [common, uncommon, rare, epic] per POI category
+const TIER_WEIGHTS: Record<string, [number, number, number, number]> = {
+  heritage: [70, 17, 8, 5],
+  landmark: [65, 19, 9, 7],
+  arts:     [65, 20, 10, 5],
+  religious:[70, 17, 8, 5],
+  nature:   [55, 22, 11, 12],
+  food:     [70, 17, 8, 5],
 }
 
-function weightedTier(category: string): 'common' | 'rare' | 'epic' {
-  const [wC, wR] = TIER_WEIGHTS[category] ?? [70, 25, 5]
+function weightedTier(category: string): EggTier {
+  const [wC, wU, wR] = TIER_WEIGHTS[category] ?? TIER_WEIGHTS.heritage
   const roll = Math.random() * 100
   if (roll < wC) return 'common'
-  if (roll < wC + wR) return 'rare'
+  if (roll < wC + wU) return 'uncommon'
+  if (roll < wC + wU + wR) return 'rare'
   return 'epic'
 }
 
-export function rollEggTier(poiCategory: string): 'common' | 'rare' | 'epic' {
+export function rollEggTier(poiCategory: string): EggTier {
   return weightedTier(poiCategory)
 }
 

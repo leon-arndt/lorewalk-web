@@ -162,7 +162,8 @@ Each of these changes with the day, so a street that the player knows still hold
 A tap on "Tap to hatch!" does not show the creature at once. `HatchRewardScreen.tsx` first plays a short scene.
 
 - **Egg**: the egg pops in, wobbles three times, and each wobble is bigger than the last. Three cracks open in turn, each with a click and a short vibration. Then the egg squashes and breaks: a flash, a ring, and pieces of shell.
-- **Length**: the scene takes 1.5 seconds for a common creature, 2.3 seconds for a rare one, and 3 seconds for an epic one. A tap on the screen breaks the egg at once.
+- **Length**: the scene takes 1.5 seconds for a common creature, 1.9 seconds for an uncommon one, 2.3 seconds for a rare one, and 3 seconds for an epic one. A tap on the screen breaks the egg at once.
+- **Uncommon**: a blue "Uncommon find!" stamp lands on the card, a few stars burst out, and the card gets a blue frame. No rays and no confetti.
 - **Rare**: gold rays turn behind the egg and the card, stars twinkle, stars and confetti burst out, and a gold "Rare find!" stamp lands on the card. The card gets a gold frame.
 - **Epic**: red and gold rays turn in opposite directions, the screen shakes, the flash comes twice, and a second wave of confetti follows. The stamp says "Epic find!" in red.
 - **Shiny**: a shiny creature of any rarity also gets the stars.
@@ -180,12 +181,13 @@ A tap on "Tap to hatch!" does not show the creature at once. `HatchRewardScreen.
 | Tier | Steps to hatch |
 |---|---|
 | Common | 100 |
-| Rare | 500 |
-| Epic | 2,000 |
-
-Before 2026-12-26 a rare egg needed 1,000 steps and an epic egg 5,000. Hatching is fun and does not speed up the level, so the counts went down. An egg in an older save takes the lower count when it loads.
+| Uncommon | 1,000 |
+| Rare | 5,000 |
+| Epic | 10,000 |
 
 Each category can give each tier. `TIER_WEIGHTS` in `src/data/creatures.ts` holds the odds. Nature gives the most epic eggs (12%).
+
+**Uncommon**, added 2026-12-26: before, a rare egg needed 1,000 steps and an epic egg 5,000. The uncommon tier took the 1,000 steps, and it took about two thirds of the old odds of a rare egg. The odds of a common egg and an epic egg did not change. An egg from an older save keeps the step count that it came with, so no egg gets a longer walk.
 
 ### Starter egg, added 2026-12-07
 Every new profile starts with one free common egg. It hatches after 100 steps, so a player far from any place still gets a first creature on the first walk.
@@ -215,7 +217,7 @@ A new player meets the game one part at a time, so the map is not full of icons 
 - **Code**: `src/lib/guide.ts` holds the steps and the rules, `src/components/UI/GuideCard.tsx` holds the card, and `MapPage.tsx` hides what the guide has not opened. `e2e/guide.spec.ts` covers each step.
 
 ### Creatures by category
-`src/data/creatures.ts` holds the roster. The cats are strays (common), community cats (rare), and wild cats (epic), each tied to a POI category. Each category has one common cat: the Orange Cat (Landmark), the Grey Cat (Heritage), the Black Cat (Religious), the White Cat (Museums & Arts), the Striped Cat (Nature), and the Kopi Cat (Food). The common cats share one model and differ only in colour. On 2026-12-14 they went from 13 to 6, because a long list of cats in near colours crowded the collection. `normalizeProfile()` turns each cut cat into the kept cat closest to its colour, such as the Tuxedo Cat into the Black Cat, and the creature keeps its level and XP. The **Singapore critters** are the animals that every Singaporean hears in the neighbourhood:
+`src/data/creatures.ts` holds the roster. The cats are strays (common), community cats (uncommon and rare), and wild cats (epic), each tied to a POI category. Each category has one common cat: the Orange Cat (Landmark), the Grey Cat (Heritage), the Black Cat (Religious), the White Cat (Museums & Arts), the Striped Cat (Nature), and the Kopi Cat (Food). The common cats share one model and differ only in colour. On 2026-12-14 they went from 13 to 6, because a long list of cats in near colours crowded the collection. `normalizeProfile()` turns each cut cat into the kept cat closest to its colour, such as the Tuxedo Cat into the Black Cat, and the creature keeps its level and XP. The **Singapore critters** are the animals that every Singaporean hears in the neighbourhood:
 
 | Species | Model | Category | Tier |
 |---|---|---|---|
@@ -236,14 +238,14 @@ A new player meets the game one part at a time, so the map is not full of icons 
 | Common Palm Civet, the musang in the roofs of old shophouses (grey-brown, with a dark mask and three back stripes) | civet | Heritage | Rare |
 | Banded Bullfrog, which moos from the drains after rain (round and brown, with a tan band on each side) | frog | Nature | Common |
 | Plantain Squirrel (brown, with a rusty belly and a bushy tail) | squirrel | Landmark | Common |
-| Long-tailed Macaque, as at MacRitchie and Bukit Timah (grey-brown, with a pale pink face) | macaque | Nature | Rare |
-| Collared Kingfisher, by the canals and the mangroves (turquoise above, white below, with a long black bill) | kingfisher | Nature | Rare |
+| Long-tailed Macaque, as at MacRitchie and Bukit Timah (grey-brown, with a pale pink face) | macaque | Nature | Uncommon |
+| Collared Kingfisher, by the canals and the mangroves (turquoise above, white below, with a long black bill) | kingfisher | Nature | Uncommon |
 | Sunda Pangolin, in the nature reserves (brown scales, with a pale face) | pangolin | Nature | Epic |
 | Cicak, the house gecko on every HDB wall | gecko | Heritage | Common |
 | Tokay Gecko (blue-grey with orange spots) | gecko | Nature | Rare |
-| Water Monitor, the Malayan water monitor of Sungei Buloh and the canals (dark, with bands of pale yellow spots) | monitor | Nature | Rare |
+| Water Monitor, the Malayan water monitor of Sungei Buloh and the canals (dark, with bands of pale yellow spots) | monitor | Nature | Uncommon |
 | Javan Myna (black, with white wing patches) | myna | Food | Common |
-| Common Myna (brown, with white wing patches) | myna | Food | Rare |
+| Common Myna (brown, with white wing patches) | myna | Food | Uncommon |
 | Tree Sparrow (Eurasian tree sparrow, with a chestnut cap and a black cheek spot) | sparrow | Food | Common |
 | Smooth-coated Otter, as at Marina Bay | otter | Landmark, and Nature too | Epic |
 | Small-clawed Otter, along the mangroves of Pulau Ubin | otter | Nature | Rare |
@@ -251,9 +253,11 @@ A new player meets the game one part at a time, so the map is not full of icons 
 
 The Food cats wait for scraps under the hawker tables: the Kopi Cat (common), the Teh Tarik Cat (rare), and the Durian Cat (epic). The Durian Cat holds a durian by its stem in its mouth. In the same way, the Fishing Cat of Nature holds a fish across its mouth. `src/lib/catModel.ts` builds both. The mynas and the sparrows pick at the trays. A myna or a sparrow hops with both feet together.
 
-A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too. The Hornbill uses it the other way, so a landmark egg can hatch it too.
+A species can hatch in more than one category: `alsoIn` in `src/data/creatures.ts` lists the extra ones. The Smooth-coated Otter uses it, so a nature egg can hatch it too. The Hornbill uses it the other way, so a landmark egg can hatch it too. The Ear-tipped Cat of the landmarks also hatches from a religious egg, as the uncommon find of that type.
 
-**Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category.
+**Every category has a species of every tier**, added 2026-11-29. Before, only Nature and Food had an epic, and Religious had no rare. An epic egg from such a category hatched a random epic, which was mostly a Nature wild cat. The new species fill the gaps: the Temple Cat (Religious, rare), the Shophouse Cat (Heritage, epic), and the Museum Cat (Museums & Arts, epic), next to the otter and the tortoise above. Keep at least one species of each tier in each category. `e2e/hatch.spec.ts` checks it.
+
+**The uncommon species** were all rare before 2026-12-26: the Ear-tipped Cat and the Fat Cat (Landmark), the Bobtail Cat (Heritage), the Long-haired Cat (Museums & Arts), the Water Monitor, the Long-tailed Macaque, and the Collared Kingfisher (Nature), and the Common Myna (Food). A creature that a player already holds stays in the collection.
 
 A species can carry an `about` text, a short field-guide entry that the detail view shows. The text names the real species and its Latin name, so a short game name such as "Hornbill" or "Green Parrot" still tells the player which bird it is. The Hornbill and the Green Parrot have one. The text is an i18n key, so it needs a translation in each language.
 

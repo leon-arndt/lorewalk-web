@@ -137,6 +137,7 @@ export interface Translations {
   creatures_ready: string
   creatures_tap_to_hatch: string
   egg_tier_common: string
+  egg_tier_uncommon: string
   egg_tier_rare: string
   egg_tier_epic: string
 
@@ -294,6 +295,7 @@ export interface Translations {
   hatch_stamp: string
   hatch_shiny: string
   hatch_continue: string
+  hatch_rarity_uncommon: string
   hatch_rarity_rare: string
   hatch_rarity_epic: string
   creature_found_at: string

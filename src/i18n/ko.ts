@@ -139,6 +139,7 @@ export const ko: Translations = {
   creatures_ready: '준비 완료',
   creatures_tap_to_hatch: '탭해서 부화!',
   egg_tier_common: '일반',
+  egg_tier_uncommon: '고급',
   egg_tier_rare: '희귀',
   egg_tier_epic: '에픽',
 
@@ -296,6 +297,7 @@ export const ko: Translations = {
   hatch_stamp: '부화했다!',
   hatch_shiny: '반짝이!',
   hatch_continue: '계속',
+  hatch_rarity_uncommon: '고급 발견!',
   hatch_rarity_rare: '희귀한 발견!',
   hatch_rarity_epic: '에픽 발견!',
   creature_found_at: '{place}에서 발견',

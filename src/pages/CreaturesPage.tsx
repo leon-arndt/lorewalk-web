@@ -18,12 +18,12 @@ import { CreaturePreview } from '@/components/UI/CreaturePreview'
 import { CreatureField, FIELD_MAX } from '@/components/UI/CreatureField'
 import type { Egg, HatchedCreature } from '@/types'
 import type { Translations } from '@/i18n/types'
-import { categoryCss, edge, forest, ink, inkHint, inkSoft, line, ochreInk, paperCard, paperShade, pencil, stamp, paperLight } from '@/lib/theme'
+import { categoryCss, edge, forest, indigo, ink, inkHint, inkSoft, line, ochreInk, paperCard, paperShade, pencil, stamp, paperLight } from '@/lib/theme'
 import { paperPage, tape, TAPES } from '@/lib/paper'
 import { CategoryBadge } from '@/components/UI/Icons'
 
-const TIER_KEY = { common: 'egg_tier_common', rare: 'egg_tier_rare', epic: 'egg_tier_epic' } as const
-const TIER_INK = { common: inkHint, rare: ochreInk, epic: stamp } as const
+const TIER_KEY = { common: 'egg_tier_common', uncommon: 'egg_tier_uncommon', rare: 'egg_tier_rare', epic: 'egg_tier_epic' } as const
+const TIER_INK = { common: inkHint, uncommon: indigo, rare: ochreInk, epic: stamp } as const
 
 // One egg in the nest. The columns share one taped card, split by dashed lines.
 function EggSlotCard({ egg, last, onHatch }: { egg: Egg | null; last: boolean; onHatch: (eggId: string) => void }) {
@@ -322,10 +322,10 @@ export function CreaturesPage() {
 
         {/* The steps that each egg tier needs. Every type can give every tier. */}
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {(['common', 'rare', 'epic'] as const).map((tier) => ({ tier, steps: TIER_STEPS[tier] })).map(({ tier, steps }) => (
+          {(['common', 'uncommon', 'rare', 'epic'] as const).map((tier) => (
             <Mono key={tier}>
               <span style={{ fontWeight: 500, textTransform: 'uppercase', color: TIER_INK[tier] }}>{t(TIER_KEY[tier])}</span>
-              {' · '}{steps.toLocaleString()} {t('steps_unit')}
+              {' · '}{TIER_STEPS[tier].toLocaleString()} {t('steps_unit')}
             </Mono>
           ))}
         </div>

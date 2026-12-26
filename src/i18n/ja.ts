@@ -139,6 +139,7 @@ export const ja: Translations = {
   creatures_ready: '準備完了',
   creatures_tap_to_hatch: 'タップして孵化！',
   egg_tier_common: 'コモン',
+  egg_tier_uncommon: 'アンコモン',
   egg_tier_rare: 'レア',
   egg_tier_epic: 'エピック',
 
@@ -296,6 +297,7 @@ export const ja: Translations = {
   hatch_stamp: '孵化した！',
   hatch_shiny: 'シャイニー！',
   hatch_continue: '続ける',
+  hatch_rarity_uncommon: 'アンコモンな発見！',
   hatch_rarity_rare: 'レアな発見！',
   hatch_rarity_epic: 'エピックな発見！',
   creature_found_at: '{place}で発見',

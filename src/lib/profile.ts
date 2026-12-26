@@ -238,10 +238,10 @@ export function eggSlotCost(currentMax: number): number {
   return 100 * (currentMax - MAX_EGG_SLOTS + 1) // 100, 200, 300, …
 }
 
-export const TIER_STEPS: Record<EggTier, number> = { common: 100, rare: 500, epic: 2000 }
+export const TIER_STEPS: Record<EggTier, number> = { common: 100, uncommon: 1000, rare: 5000, epic: 10000 }
 export const SHINY_CHANCE = 0.01
 
-const TIER_RANK: Record<EggTier, number> = { common: 0, rare: 1, epic: 2 }
+const TIER_RANK: Record<EggTier, number> = { common: 0, uncommon: 1, rare: 2, epic: 3 }
 
 // `floor` is the least tier that the egg can have, such as for a passport goal.
 export function createEggFor(poiId: string, poiName: string, category: string, floor: EggTier = 'common'): Egg {
@@ -794,10 +794,10 @@ function normalizeFields(saved: any): PlayerProfile {
     return migrateRetiredSpecies({ ...rest, level: bondLevel ?? 1, xp: 0 } as HatchedCreature)
   })
   const eggs: Egg[] = (parsed.eggs ?? []).map((e: SavedEgg) => {
-    const tier: EggTier = e.tier ?? 'common'
-    // An egg from before 2026-12-26 needs the steps of its tier then. Give it the lower count of today.
-    if (e.stepsRequired !== undefined) return { ...e, stepsRequired: Math.min(e.stepsRequired, TIER_STEPS[tier] ?? e.stepsRequired) } as Egg
+    // An egg keeps the step count that it came with, also when TIER_STEPS changes later.
     // Migrate pre-steps saves: rename visitsRequired/visitsProgress → steps fields
+    if (e.stepsRequired !== undefined) return e as Egg
+    const tier: EggTier = e.tier ?? 'common'
     return {
       ...e,
       stepsRequired: TIER_STEPS[tier] ?? TIER_STEPS.common,

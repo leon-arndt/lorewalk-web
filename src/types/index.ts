@@ -76,7 +76,7 @@ export interface Expedition {
   status: 'active' | 'returned'
 }
 
-export type EggTier = 'common' | 'rare' | 'epic'
+export type EggTier = 'common' | 'uncommon' | 'rare' | 'epic'
 
 export interface Egg {
   id: string

@@ -139,6 +139,7 @@ export const zh: Translations = {
   creatures_ready: '可孵化',
   creatures_tap_to_hatch: '点击孵化！',
   egg_tier_common: '普通',
+  egg_tier_uncommon: '少见',
   egg_tier_rare: '稀有',
   egg_tier_epic: '史诗',
 
@@ -296,6 +297,7 @@ export const zh: Translations = {
   hatch_stamp: '孵化了！',
   hatch_shiny: '闪光！',
   hatch_continue: '继续',
+  hatch_rarity_uncommon: '少见发现！',
   hatch_rarity_rare: '稀有发现！',
   hatch_rarity_epic: '史诗发现！',
   creature_found_at: '发现于{place}',

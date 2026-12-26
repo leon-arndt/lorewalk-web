@@ -139,6 +139,7 @@ export const de: Translations = {
   creatures_ready: 'Bereit',
   creatures_tap_to_hatch: 'Zum Schlüpfen tippen!',
   egg_tier_common: 'Gewöhnlich',
+  egg_tier_uncommon: 'Ungewöhnlich',
   egg_tier_rare: 'Selten',
   egg_tier_epic: 'Episch',
 
@@ -296,6 +297,7 @@ export const de: Translations = {
   hatch_stamp: 'Geschlüpft!',
   hatch_shiny: 'Schillernd!',
   hatch_continue: 'Weiter',
+  hatch_rarity_uncommon: 'Ungewöhnlicher Fund!',
   hatch_rarity_rare: 'Seltener Fund!',
   hatch_rarity_epic: 'Epischer Fund!',
   creature_found_at: 'Gefunden bei {place}',

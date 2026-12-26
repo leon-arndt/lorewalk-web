@@ -14,11 +14,11 @@ import { MONO, SCRIM_DEEP, tape } from '@/lib/paper'
 import { playSfx } from '@/lib/sfx'
 import { getCreaturePreviewURL } from '@/lib/creaturePreview'
 import { vibrate } from '@/lib/haptics'
-import { categoryCss, ink, inkSoft, line, paperCard, paperLight, ochre, ochreInk, edge, stamp } from '@/lib/theme'
+import { categoryCss, indigo, ink, inkSoft, line, paperCard, paperLight, ochre, ochreInk, edge, stamp } from '@/lib/theme'
 import { useBackHandler } from '@/hooks/useBackHandler'
 
 // How long the egg wobbles and cracks before it breaks. A rarer creature makes the player wait longer.
-const BUILD_S: Record<HatchRarity, number> = { common: 1.5, rare: 2.3, epic: 3.0 }
+const BUILD_S: Record<HatchRarity, number> = { common: 1.5, uncommon: 1.9, rare: 2.3, epic: 3.0 }
 const CRACK_AT = [0.36, 0.58, 0.8]
 const EGG_SIZE = 150
 
@@ -28,7 +28,12 @@ const WOBBLE = {
   times: [0, 0.12, 0.17, 0.22, 0.27, 0.35, 0.4, 0.45, 0.5, 0.55, 0.62, 0.66, 0.7, 0.74, 0.78, 0.82, 0.86, 0.9, 1],
 }
 
-const RARITY_INK: Record<HatchRarity, string> = { common: line, rare: ochre, epic: stamp }
+const RARITY_INK: Record<HatchRarity, string> = { common: line, uncommon: indigo, rare: ochre, epic: stamp }
+const FIND_STAMP = {
+  uncommon: { color: indigo, key: 'hatch_rarity_uncommon' },
+  rare: { color: ochreInk, key: 'hatch_rarity_rare' },
+  epic: { color: stamp, key: 'hatch_rarity_epic' },
+} as const
 
 export function HatchRewardScreen({ creature, eggTier, onBreak, onRename, onDismiss }: {
   creature: HatchedCreature
@@ -45,7 +50,9 @@ export function HatchRewardScreen({ creature, eggTier, onBreak, onRename, onDism
   const defRarity = creatureDefBySpecies(creature.species)?.rarity ?? 'common'
   const rarity: HatchRarity = defRarity === 'legendary' ? 'epic' : defRarity
   const shiny = !!creature.isShiny
-  const bling = rarity !== 'common' || shiny
+  // An uncommon creature gets its stamp and a few stars. The rays and the confetti stay for the rarer ones.
+  const grand = rarity === 'rare' || rarity === 'epic'
+  const bling = grand || shiny
   const reduced = useReducedMotion()
   const [phase, setPhase] = useState<'egg' | 'reveal'>(reduced ? 'reveal' : 'egg')
   const [confetti, setConfetti] = useState(0)
@@ -137,7 +144,7 @@ export function HatchRewardScreen({ creature, eggTier, onBreak, onRename, onDism
       {phase === 'egg' ? (
         <>
           <div style={{ position: 'relative', width: EGG_SIZE, height: EGG_SIZE }}>
-            {rarity !== 'common' && (
+            {grand && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -177,7 +184,7 @@ export function HatchRewardScreen({ creature, eggTier, onBreak, onRename, onDism
           style={{ position: 'relative', width: '100%', maxWidth: 320, display: 'flex', justifyContent: 'center' }}
         >
           {!reduced && rarity === 'epic' && <Rays color={stamp} count={12} size={720} opacity={0.28} reverse />}
-          {!reduced && rarity !== 'common' && <Rays color={ochre} count={18} size={640} opacity={0.32} />}
+          {!reduced && grand && <Rays color={ochre} count={18} size={640} opacity={0.32} />}
 
           {/* The notebook page. The new specimen card lands on it, then the stamp. */}
           <NoteCard style={{
@@ -195,11 +202,11 @@ export function HatchRewardScreen({ creature, eggTier, onBreak, onRename, onDism
                 style={{ position: 'absolute', top: -16, left: -14, zIndex: 2 }}
               >
                 <Stamp
-                  color={rarity === 'epic' ? stamp : ochreInk}
+                  color={FIND_STAMP[rarity].color}
                   tilt={-10}
                   style={{ fontSize: 15, lineHeight: '18px', padding: '5px 10px', background: paperLight, borderWidth: 3 }}
                 >
-                  {t(rarity === 'epic' ? 'hatch_rarity_epic' : 'hatch_rarity_rare')}
+                  {t(FIND_STAMP[rarity].key)}
                 </Stamp>
               </motion.div>
             )}

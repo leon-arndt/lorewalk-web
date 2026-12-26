@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { edge, ink, ochre, paperLight, stamp } from '@/lib/theme'
 
-export type HatchRarity = 'common' | 'rare' | 'epic'
+export type HatchRarity = 'common' | 'uncommon' | 'rare' | 'epic'
 
 const STAR = 'M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z'
 
@@ -85,6 +85,7 @@ const SHARD_CLIPS = [
 ]
 const COUNTS: Record<HatchRarity, { shards: number; sparks: number; rings: number }> = {
   common: { shards: 8, sparks: 0, rings: 1 },
+  uncommon: { shards: 10, sparks: 6, rings: 1 },
   rare: { shards: 12, sparks: 14, rings: 2 },
   epic: { shards: 16, sparks: 24, rings: 3 },
 }
