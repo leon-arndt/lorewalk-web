@@ -156,7 +156,7 @@ export function WeeklyWalkPanel({ onClose, isClosing = false }: Props) {
       const items: RewardItem[] = [
         { type: 'xp', amount: WALK_XP },
         { type: 'coins', amount: result.coins },
-        { type: 'egg' },
+        { type: 'egg', label: t('weekly_rare_egg') },
       ]
       if (result.loneBadge) items.push({ type: 'badge', label: t(loneBadgeKey(result.loneBadge)) })
       showReward({

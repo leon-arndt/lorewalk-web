@@ -1199,7 +1199,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const coins = Math.round(80 + Math.random() * 40)
     const egg = true
     const { level, xp: newXp } = applyXp(profile.level, profile.xp, 75)
-    const eggs = [...profile.eggs, createEggFor('weekly_walk', 'Weekly Walk', 'landmark')]
+    const eggs = [...profile.eggs, { ...createEggFor('weekly_walk', 'Weekly Walk', 'landmark'), tier: 'rare' as const, stepsRequired: TIER_STEPS.rare }]
     const month = localDateKey(new Date()).slice(0, 7)
     const loneBadge = !walk.partyId && !profile.loneBadges.includes(month) ? month : null
     const built: PlayerProfile = {

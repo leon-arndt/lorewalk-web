@@ -31,7 +31,7 @@ function itemLabel(item: RewardItem, t: (key: keyof Translations, vars?: Record<
   switch (item.type) {
     case 'xp': return t('reward_item_xp', { n: item.amount ?? 0 })
     case 'coins': return t('reward_item_coins', { n: item.amount ?? 0 })
-    case 'egg': return t('reward_item_egg')
+    case 'egg': return item.label ?? t('reward_item_egg')
     case 'level_up': return t('reward_item_level_up', { name: item.label ?? '', level: item.amount ?? 0 })
     case 'badge': return item.label ?? t('reward_item_badge')
     case 'food': return t('reward_item_food', { name: item.label ?? '' })

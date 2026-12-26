@@ -120,7 +120,9 @@ test('a solo walk earns the Lone badge of the month, one time', async ({ page })
   await page.getByRole('button', { name: 'Claim reward' }).click()
   // December is the Lone Sea Turtle.
   await expect(page.getByText('Lone Sea Turtle')).toBeVisible()
+  await expect(page.getByText('Rare egg')).toBeVisible()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lorewalk_profile') ?? '{}'))
+  expect(saved.eggs.at(-1)).toMatchObject({ poiId: 'weekly_walk', tier: 'rare', stepsRequired: 5000 })
   expect(saved.loneBadges).toEqual(['2026-12'])
   expect(saved.weeklyWalk.rewardClaimed).toBe(true)
 
