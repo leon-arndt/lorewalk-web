@@ -113,6 +113,10 @@ HAND_PICKED = [
     ("lw-acm-cat-statue", "ACM Cat Statue", 1.29430, 103.84930, "marker", "arts", "artwork", "Museum",
      "In memory of the cat that adopted this building and became the mascot of the Asian Civilisations "
      "Museum, 1998-1999. The building is the Peranakan Museum now."),
+    ("lw-from-chettiars-to-financiers", "From Chettiars to Financiers", 1.28750, 103.85262, "marker", "arts", "artwork",
+     "Downtown Core",
+     "Bronze by Chern Lian Shan, 2002. A Chettiar moneylender from South India sits at his low desk, a "
+     "Chinese clerk holds an abacus, and a modern trader waves to the future."),
 ]
 
 MERGE_M = 40          # two places closer than this are one place
