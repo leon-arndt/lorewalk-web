@@ -145,6 +145,35 @@ test('a tap on a marker checks in, and the visit records its tier', async ({ pag
   expect(visit.tier).toBe('marker')
 })
 
+test('an arrival near several places shows one reward screen', async ({ page, context }) => {
+  // Three places stand within 50 m of this point at the Victoria Theatre.
+  const at = { latitude: 1.2884, longitude: 103.8516, accuracy: 5 }
+  await context.setGeolocation(at)
+  await page.route('https://tiles.openfreemap.org/**', (r) => r.fulfill({ json: style }))
+  await page.addInitScript((p) => {
+    localStorage.setItem('lorewalk_profile', JSON.stringify(p))
+    localStorage.setItem('lorewalk.connectionMode', 'online')
+  }, makeProfile())
+  await page.goto('/')
+
+  await expect(page.getByText('Checked in!')).toBeVisible({ timeout: 15_000 })
+  await expect.poll(async () => (await profile(page)).visitHistory.length).toBe(3)
+  const visits: { poiName: string; xpEarned: number }[] = (await profile(page)).visitHistory
+  for (const v of visits) await expect(page.getByText(v.poiName).last()).toBeVisible()
+  const xp = visits.reduce((n, v) => n + v.xpEarned, 0)
+  await expect(page.getByText(`+${xp} XP`)).toBeVisible()
+
+  // One tap puts it away, and the next fixes at the same point open nothing.
+  await page.waitForTimeout(700)
+  // The button pulses without end, so it never counts as stable.
+  await page.locator('.reward-collect-ready').click({ force: true })
+  await expect(page.getByText('Checked in!')).toHaveCount(0)
+  await context.setGeolocation({ ...at, latitude: at.latitude + 1e-5 })
+  await page.waitForTimeout(1500)
+  await expect(page.getByText('Checked in!')).toHaveCount(0)
+  expect((await profile(page)).visitHistory.length).toBe(3)
+})
+
 test('the trail of the week chip opens a trail stop without a check-in', async ({ page }) => {
   await open(page)
   const chip = page.getByTestId('trail-chip')

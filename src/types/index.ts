@@ -414,6 +414,7 @@ export interface RewardConfig {
   story?: string          // a short text under the subtitle, such as the story on a lore card
   items: RewardItem[]
   stepToken?: string      // a goal month: renders its token instead of the emoji header
+  checkIns?: string[]     // a check-in: one line for each place, shown in place of the subtitle
 }
 
 // A landmark the player holds (claimed by finishing an expedition there). Held

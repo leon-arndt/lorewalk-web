@@ -19,6 +19,18 @@ interface RewardContextValue {
   dismissToast: () => void
 }
 
+// Places stand close together, so one arrival can check in at several of them.
+// They share one reward screen: the later check-in joins the one that is open.
+function joinCheckIns(open: RewardConfig, next: RewardConfig): RewardConfig {
+  const items = open.items.map((i) => ({ ...i }))
+  for (const item of next.items) {
+    const same = item.type === 'xp' || item.type === 'coins' ? items.find((i) => i.type === item.type) : undefined
+    if (same) same.amount = (same.amount ?? 0) + (item.amount ?? 0)
+    else items.push(item)
+  }
+  return { ...open, items, checkIns: [...open.checkIns!, ...next.checkIns!] }
+}
+
 const RewardContext = createContext<RewardContextValue | null>(null)
 
 export function RewardProvider({ children }: { children: ReactNode }) {
@@ -27,7 +39,7 @@ export function RewardProvider({ children }: { children: ReactNode }) {
   const toastId = useRef(0)
 
   const showReward = useCallback((config: RewardConfig) => {
-    setPendingReward(config)
+    setPendingReward((open) => (open?.checkIns && config.checkIns ? joinCheckIns(open, config) : config))
   }, [])
 
   const dismissReward = useCallback(() => {

@@ -149,6 +149,8 @@ const LOOT_START_S = 0.45
 const LOOT_STEP_S = 0.14
 const COUNT_S = 0.8
 const LEVEL_STEP_S = 0.2
+// A walk with the phone in a pocket can check in at many places before the player looks.
+const CHECK_IN_LINES = 4
 const FLIP_AFTER_S = 0.35
 
 const prefersReducedMotion = () =>
@@ -352,7 +354,9 @@ function RewardBody({ skipped, onRevealEnd, onFlip }: { skipped: boolean; onReve
   const { pendingReward } = useReward()
   const { t } = useLocale()
   const listRef = useRef<HTMLDivElement>(null)
-  const { emoji, spriteId, title, subtitle, story, items, stepToken } = pendingReward!
+  const { emoji, spriteId, title, story, items, stepToken, checkIns = [] } = pendingReward!
+  const hidden = checkIns.length - CHECK_IN_LINES
+  const subtitle = pendingReward!.subtitle ?? [...checkIns.slice(0, CHECK_IN_LINES), ...(hidden > 0 ? [`+${hidden}`] : [])].join('\n')
   const loot = items.filter((i) => i.type !== 'level_up')
   const levelUps = items.filter((i) => i.type === 'level_up')
 
@@ -400,7 +404,7 @@ function RewardBody({ skipped, onRevealEnd, onFlip }: { skipped: boolean; onReve
         {title}
       </h2>
       {subtitle && (
-        <p style={{ position: 'relative', margin: '0 0 16px', fontSize: 13, lineHeight: '20px', color: ink }}>
+        <p style={{ position: 'relative', margin: '0 0 16px', fontSize: 13, lineHeight: '20px', color: ink, whiteSpace: 'pre-line' }}>
           {subtitle}
         </p>
       )}
@@ -458,12 +462,14 @@ export function RewardScreen() {
   const revealEnd = useRef(0)
   const [skipped, setSkipped] = useState(false)
   const [ready, setReady] = useState(false)
-  // A new reward starts its reveal from the beginning.
+  // A new reward starts its reveal from the beginning. A check-in that joins the open screen does not.
   const [shownFor, setShownFor] = useState(pendingReward)
   if (shownFor !== pendingReward) {
     setShownFor(pendingReward)
-    setSkipped(false)
-    setReady(false)
+    if (!shownFor?.checkIns || !pendingReward?.checkIns) {
+      setSkipped(false)
+      setReady(false)
+    }
   }
   // Each creature chimes once, a whole tone above the one before, with a short buzz.
   // A skip remounts the tiles, so the set keeps a creature from chiming twice.

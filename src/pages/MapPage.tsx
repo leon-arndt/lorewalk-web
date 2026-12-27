@@ -341,9 +341,9 @@ export function MapPage() {
     if (result.trailCoins) items.push({ type: 'coins', amount: result.trailCoins })
     items.push(...inviteItems(result.invites))
     const met = result.invites[0]
-    const subtitle = met ? t('invite_reward_subtitle', { name: met.fromName, place: poi.name })
+    const line = met ? t('invite_reward_subtitle', { name: met.fromName, place: poi.name })
       : result.trailCoins && poi.trail ? t('trail_complete', { area: poi.trail.area }) : poi.name
-    showReward({ emoji: '📍', title: t('checkin_reward_title'), subtitle, items })
+    showReward({ emoji: '📍', title: t('checkin_reward_title'), checkIns: [line], items })
   }, [addVisit, showReward, t])
 
   // A friend asked the player to a place that the player visited before.
@@ -359,7 +359,8 @@ export function MapPage() {
     return true
   }, [meetInvites, showReward, t])
 
-  // Online: auto check-in whenever position enters 50 m of an unvisited POI.
+  // Online: auto check-in whenever position enters 50 m of an unvisited POI. It runs again
+  // after each visit, so all the places in range share one reward screen.
   useEffect(() => {
     if (mode !== 'online' || !position) return
     for (const poi of pois) {
@@ -372,7 +373,7 @@ export function MapPage() {
           continue
         }
         // One per fix: a second addVisit from the same profile snapshot would
-        // overwrite the first. The next fix picks up any other POI in range.
+        // overwrite the first. The visit runs this effect again for any other POI in range.
         checkIn(poi)
         return
       }
@@ -387,7 +388,7 @@ export function MapPage() {
     const find = finds.find((f) =>
       haversineDistance(position.latitude, position.longitude, f.lat, f.lon) <= FIND_PICKUP_RADIUS_M)
     if (find) takeFind(find)
-  }, [position, pois, finds]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [position, pois, finds, visitedPois]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Offline has no GPS rule, so a tap picks the find up. Online, the player walks to it.
   const handleFindClick = useCallback((id: string) => {

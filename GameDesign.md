@@ -84,6 +84,7 @@ Geocaching inspires this mechanic. A player checks in at a POI to mark it as vis
 - The marker turns to a green ring with 😊 at once. The page does not reload.
 - The detail panel switches to the confirmation state: "😊 You visited this place!".
 - The reward screen shows the XP and, when an egg slot is free, the new egg.
+- Places can stand within 50 m of each other. One arrival then shows one reward screen, with each place by name and the sum of the XP. A check-in that comes while the screen is open joins it.
 - The player receives points. These points will feed the creature planter slots later.
 
 ---

@@ -247,7 +247,7 @@ The 148 curated landmarks live in `src/data/singapore-pois.ts`. Every other plac
 - **Tier**: `Poi.tier` is `landmark`, `marker`, or `spot`. A POI without a tier is a landmark. `poiTier()` reads it.
 - **Pins**: `MapPage.tsx` gives `MapView` only the pins from `poisInView()`. The check-in rule still uses the full list. During the first steps guide, the pins and the next stop bar use only the landmarks within 1 km until the places open (`src/lib/guide.ts`).
 - **Same for every player**: the daily finds, the food of the day, and the trail of the week come from `hash()` of the date, not from `Math.random()`. Keep it that way, so two players at one place see the same things.
-- **One save for each GPS fix**: `MapPage.tsx` checks in or picks up a find, never both in one fix, and the food sync waits one task. Each of them saves the full profile from its own snapshot, so two saves in one fix lose the first one.
+- **One save for each GPS fix**: `MapPage.tsx` checks in or picks up a find, never both from one snapshot, and the food sync waits one task. After each visit the effect runs again, so every place within 50 m checks in one after the other, and `showReward()` joins them on one reward screen (`checkIns`). Each of them saves the full profile from its own snapshot, so two saves in one fix lose the first one.
 - **Licenses**: the file carries data under the Singapore Open Data Licence, CC0 (Wikidata), and the ODbL (OpenStreetMap). The ODbL applies to the file as a whole. The panel shows the publisher of each place.
 
 ## Map
@@ -423,7 +423,7 @@ Playwright end-to-end is the only test runner. There is no unit runner. The spec
 
 - `e2e/profile-seed.ts` seeds a known profile into localStorage, so every test starts from a fixed state. Its `ACHIEVEMENT_IDS` list mirrors `profile.ts` by hand. Update it whenever you add an achievement.
 - The suite covers the map render and nav routing, egg hatching, the pantry and feeding, dev cheats, squad management, and expedition dispatch.
-- `e2e/places.spec.ts` covers the imported places: food nodes at food spots, a daily find, rain finds, a check-in at a marker, a check-in at a hawker centre, and the trail of the week. It sets the sky with `_ambience()`, so it does not depend on the real weather.
+- `e2e/places.spec.ts` covers the imported places: food nodes at food spots, a daily find, rain finds, a check-in at a marker, one reward screen for an arrival near several places, a check-in at a hawker centre, and the trail of the week. It sets the sky with `_ambience()`, so it does not depend on the real weather.
 - `e2e/categories.spec.ts` covers the move of an older save from the Museum category to Museums & Arts.
 - `e2e/ux.spec.ts` covers a press on a food marker, the step count of a walk that arrives as one fix each half second, the tabs of the character designer, and the back button. It also covers a walk on the day after the last stored count. `e2e/steps-speed.spec.ts` covers the vehicle limit.
 - `e2e/step-sensor.spec.ts` covers the day rule of the step sensor: the first read, a walk overnight, and a restart of the phone. It does not cover the plugin itself.
