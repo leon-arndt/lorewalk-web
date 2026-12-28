@@ -304,6 +304,7 @@ export const ms: Translations = {
   creature_drag_food: 'Seret makanan ke atas makhluk',
   creature_about_hornbill: 'Enggang Kelingking (Anthracoceros albirostris). Burung ini hilang dari Singapura pada tahun 1800-an dan kembali ke Pulau Ubin pada tahun 1994. Kotak sarang membantunya membiak, dan kini ia mengunjungi taman dan kawasan perumahan di seluruh pulau. Topi besar pada paruhnya berongga dan ringan. Ramai orang memanggilnya burung toucan, tetapi toucan hanya hidup di benua Amerika.',
   creature_about_green_parrot: 'Bayan Nuri (Psittacula longicauda), burung bayan asli Singapura. Pada waktu senja, kawanan yang bising terbang di atas bandar dan tidur bersama di pokok yang tinggi. Burung jantan mempunyai pipi merah jambu, jalur hitam di dagu, dan paruh atas yang merah. Ekornya boleh lebih panjang daripada badannya.',
+  creature_about_snail: 'Siput Gergasi Afrika (Lissachatina fulica), antara siput yang paling biasa di taman-taman Singapura. Ia bukan haiwan tempatan: ia berasal dari Afrika Timur dan kini menjadi perosak di banyak negara panas. Ia bersembunyi daripada cahaya matahari dan keluar pada waktu malam atau selepas hujan untuk makan tumbuhan. Setiap siput ialah jantan dan betina sekali gus. Lihat sahaja, jangan sentuh: ia boleh membawa cacing paru-paru tikus, parasit yang menyebabkan orang jatuh sakit.',
 
   weekly_walk_button: 'Walk Mingguan',
   weekly_walk_locked: 'Dibuka pada tahap {level}',

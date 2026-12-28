@@ -118,6 +118,11 @@ export const CREATURES: CreatureDef[] = [
   { id: 'teh_tarik_cat',    species: 'Teh Tarik Cat',    emoji: '🐱',   color: 0xd6b08a, type: 'community', rarity: 'rare',      poiCategory: 'food', hat: 'teh_tarik' },
   { id: 'common_myna',      species: 'Common Myna',      emoji: '🐦',   color: 0x6b4a2f, color2: 0xf5f5f4, type: 'critter',   rarity: 'uncommon',  poiCategory: 'food',      body: 'myna' },
   { id: 'durian_cat',       species: 'Durian Cat',       emoji: '🐈',   color: 0xc9b04a, type: 'community', rarity: 'epic',      poiCategory: 'food', hat: 'durian' },
+
+  // The giant African land snail, the big brown one on the footpath after rain.
+  // The field guide numbers each species by its place in this list, so a new
+  // species goes at the end.
+  { id: 'african_land_snail', species: 'African Land Snail', emoji: '🐌', color: 0x8a5a2e, color2: 0x8f7d68, type: 'critter', rarity: 'common',  poiCategory: 'nature',    body: 'snail', about: 'creature_about_snail' },
 ]
 
 const BY_SPECIES = new Map(CREATURES.map((c) => [c.species, c]))

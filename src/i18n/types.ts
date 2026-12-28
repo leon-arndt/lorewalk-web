@@ -302,6 +302,7 @@ export interface Translations {
   creature_drag_food: string
   creature_about_hornbill: string
   creature_about_green_parrot: string
+  creature_about_snail: string
 
   weekly_walk_button: string
   weekly_walk_locked: string

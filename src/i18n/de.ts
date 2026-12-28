@@ -304,6 +304,7 @@ export const de: Translations = {
   creature_drag_food: 'Ziehe ein Futter auf das Wesen',
   creature_about_hornbill: 'Der Orienthornvogel (Anthracoceros albirostris). Im 19. Jahrhundert verschwand er aus Singapur, 1994 kehrte er nach Pulau Ubin zurück. Nistkästen halfen ihm, sich auszubreiten, und heute besucht er Parks und Wohnviertel auf der ganzen Insel. Der große Aufsatz auf seinem Schnabel ist hohl und leicht. Viele nennen ihn Tukan, aber Tukane leben nur in Amerika.',
   creature_about_green_parrot: 'Der Langschwanzsittich (Psittacula longicauda), ein Papagei, der in Singapur heimisch ist. In der Dämmerung fliegen laute Schwärme über die Stadt und schlafen gemeinsam in hohen Bäumen. Das Männchen hat eine rosa Wange, einen schwarzen Kinnstreif und einen roten Oberschnabel. Sein Schwanz kann länger sein als sein Körper.',
+  creature_about_snail: 'Die Große Achatschnecke (Lissachatina fulica), eine der häufigsten Schnecken in den Gärten Singapurs. Sie ist nicht von hier: Sie stammt aus Ostafrika und ist heute in vielen warmen Ländern eine Plage. Sie versteckt sich vor der Sonne und kommt nachts oder nach dem Regen heraus, um Pflanzen zu fressen. Jede Schnecke ist zugleich Männchen und Weibchen. Nur schauen, nicht anfassen: Sie kann den Rattenlungenwurm tragen, einen Parasiten, der Menschen krank macht.',
 
   weekly_walk_button: 'Wochen-Walk',
   weekly_walk_locked: 'Ab Level {level} freigeschaltet',

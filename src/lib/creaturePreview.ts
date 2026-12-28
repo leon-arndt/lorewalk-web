@@ -244,7 +244,7 @@ async function renderCreatureFrames(def: CreatureDef, isShiny: boolean, angles: 
   return Promise.all(blobs)
 }
 
-const CRITTER_FRAMING: Partial<Record<string, number>> = { gecko: 0.95, monitor: 0.85, otter: 1.05, civet: 0.95, pangolin: 1.0 }
+const CRITTER_FRAMING: Partial<Record<string, number>> = { gecko: 0.95, monitor: 0.85, otter: 1.05, civet: 0.95, pangolin: 1.0, snail: 1.1 }
 
 async function renderCritterFrames(THREE: typeof import('three'), def: CreatureDef, isShiny: boolean, angles: number[], shut: boolean): Promise<Blob[]> {
   const { buildAnimal, animateAnimal } = await import('@/lib/animalModels')

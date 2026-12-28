@@ -304,6 +304,7 @@ export const ko: Translations = {
   creature_drag_food: '먹이를 생물에게 드래그하세요',
   creature_about_hornbill: '동양얼룩코뿔새(Anthracoceros albirostris)입니다. 1800년대에 싱가포르에서 사라졌다가 1994년에 풀라우 우빈으로 돌아왔습니다. 둥지 상자 덕분에 퍼져서 지금은 섬 곳곳의 공원과 주택가에도 나타납니다. 부리 위의 커다란 투구는 속이 비어 있어 가볍습니다. 많은 사람이 투칸이라고 부르지만, 투칸은 아메리카 대륙에만 삽니다.',
   creature_about_green_parrot: '긴꼬리앵무(Psittacula longicauda)는 싱가포르 토종 앵무새입니다. 해 질 녘이면 시끄러운 무리가 도시 위를 날아 높은 나무에서 함께 잠을 잡니다. 수컷은 장밋빛 뺨, 검은 턱줄, 빨간 윗부리를 가졌습니다. 꼬리가 몸보다 길 때도 있습니다.',
+  creature_about_snail: '아프리카왕달팽이(Lissachatina fulica)입니다. 싱가포르 정원에서 가장 흔한 달팽이 중 하나입니다. 토종은 아닙니다. 동아프리카에서 왔으며 지금은 여러 따뜻한 나라에서 해로운 외래종으로 꼽힙니다. 낮에는 햇빛을 피해 숨어 있다가 밤이나 비가 온 뒤에 나와 식물을 먹습니다. 한 마리가 암컷이면서 수컷입니다. 눈으로만 보고 만지지 마세요. 사람을 아프게 하는 기생충인 광동주혈선충을 옮길 수 있습니다.',
 
   weekly_walk_button: '주간 워크',
   weekly_walk_locked: '레벨 {level}에 해제',

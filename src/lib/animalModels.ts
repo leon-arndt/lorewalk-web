@@ -5,18 +5,18 @@ type Three = typeof T3
 // Singapore critters built from three.js shapes: the kampung chicken and the red
 // junglefowl, the Asian koel, the myna, the sparrow, the hornbill, the parakeet,
 // the kingfisher, the cicada, the otter, the civet, the squirrel, the macaque,
-// the pangolin, the tortoise, the bullfrog, the gecko, and the water monitor. A creature with a `body` in
+// the pangolin, the tortoise, the bullfrog, the gecko, the water monitor, and the snail. A creature with a `body` in
 // data/creatures.ts uses one of these instead of the rigged cat. Each model faces
 // +z, stands on y = 0, and has named parts that animateAnimal() moves:
 // Legs (LegL, LegR, Leg*), wings (WingL, WingR), Head, Tail, and Body.
 
 export type AnimalBody = 'chicken' | 'cicada' | 'koel' | 'myna' | 'sparrow' | 'otter' | 'tortoise' | 'gecko' | 'monitor' | 'hornbill' | 'parakeet'
-  | 'civet' | 'frog' | 'squirrel' | 'macaque' | 'kingfisher' | 'pangolin'
+  | 'civet' | 'frog' | 'squirrel' | 'macaque' | 'kingfisher' | 'pangolin' | 'snail'
 
 // Height of each animal next to the cat, which creaturePreview and the map fit
 // to MODEL_FIT_HEIGHT. A real cicada is tiny; this one is toy-sized to read.
 const FIT: Record<AnimalBody, number> = { chicken: 0.85, koel: 0.75, myna: 0.65, sparrow: 0.5, cicada: 0.55, otter: 0.55, tortoise: 0.45, gecko: 0.26, monitor: 0.34, hornbill: 0.95, parakeet: 0.7,
-  civet: 0.5, frog: 0.3, squirrel: 0.45, macaque: 0.8, kingfisher: 0.6, pangolin: 0.4 }
+  civet: 0.5, frog: 0.3, squirrel: 0.45, macaque: 0.8, kingfisher: 0.6, pangolin: 0.4, snail: 0.42 }
 
 interface Palette { main: number; second: number; shiny: boolean }
 
@@ -1094,6 +1094,95 @@ function buildPangolin(THREE: Three, p: Palette): T3.Group {
   return g
 }
 
+// The spiral of a land snail's shell as one mesh: a tube that winds around the y
+// axis from the mouth at the bottom to the tip at the top, and shrinks on the way.
+// The vertex colours hold the dark streaks, which run along the axis.
+function snailShell(THREE: Three, p: Palette): T3.Mesh {
+  const TURNS = 5
+  const STEPS = TURNS * 56
+  const SIDES = 12
+  const pale = new THREE.Color(p.main).lerp(new THREE.Color(0xf3dfb5), 0.5)
+  const dark = new THREE.Color(p.main).lerp(new THREE.Color(0x1c0f06), 0.45)
+  const positions: number[] = []
+  const colors: number[] = []
+  const index: number[] = []
+  const c = new THREE.Color()
+  for (let i = 0; i <= STEPS; i++) {
+    const turn = (i / STEPS) * TURNS
+    const a = turn * Math.PI * 2
+    const s = Math.pow(0.62, turn)
+    c.copy(pale).lerp(dark, Math.sin(a * 9 + Math.sin(a * 2)) > 0.1 ? 1 : 0.1)
+    for (let j = 0; j <= SIDES; j++) {
+      const b = Math.PI + (j / SIDES) * Math.PI * 2
+      const r = s * (0.1 + 0.14 * Math.cos(b))
+      positions.push(Math.cos(a) * r, 0.56 * (1 - s) + s * 0.24 * Math.sin(b), Math.sin(a) * r)
+      colors.push(c.r, c.g, c.b)
+      if (i < STEPS && j < SIDES) {
+        const k = i * (SIDES + 1) + j
+        index.push(k, k + 1, k + SIDES + 1, k + 1, k + SIDES + 2, k + SIDES + 1)
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  const mat = makeMat(THREE, 0xffffff, { rough: 0.4, emissive: p.shiny ? 0xfacc15 : undefined })
+  mat.vertexColors = true
+  mat.side = THREE.DoubleSide
+  return mesh(THREE, geo, mat, [0, 0, 0])
+}
+
+// The giant African land snail of every garden bed: a tall streaked shell that
+// points back, on a soft grey-brown foot. The eyes sit on the tips of the two long
+// stalks. A snail has no eyelids, so they carry no "Eye" name and do not blink.
+function buildSnail(THREE: Three, p: Palette): T3.Group {
+  const g = new THREE.Group()
+  const skin = makeMat(THREE, p.second, { rough: 0.5 })
+  const black = makeMat(THREE, 0x111827, { rough: 0.2 })
+
+  const body = new THREE.Group()
+  body.name = 'Body'
+  const foot = mesh(THREE, new THREE.SphereGeometry(0.14, 20, 12), skin, [0, 0.056, -0.04])
+  foot.scale.set(1, 0.4, 3.4)
+  body.add(foot)
+  const back = mesh(THREE, new THREE.SphereGeometry(0.13, 16, 12), skin, [0, 0.1, 0])
+  back.scale.set(0.95, 0.85, 2)
+  body.add(back)
+
+  const shell = snailShell(THREE, p)
+  shell.position.set(0, 0.245, 0.04)
+  shell.rotation.x = -Math.PI / 2 + 0.3
+  body.add(shell)
+
+  const head = new THREE.Group()
+  head.name = 'Head'
+  head.position.set(0, 0.12, 0.26)
+  const neck = mesh(THREE, new THREE.CapsuleGeometry(0.085, 0.14, 6, 14), skin, [0, 0.03, 0.07])
+  neck.rotation.x = 1.05
+  head.add(neck)
+  const face = mesh(THREE, new THREE.SphereGeometry(0.1, 16, 12), skin, [0, 0.08, 0.16])
+  face.scale.set(1, 0.9, 1)
+  head.add(face)
+  for (const side of [-1, 1]) {
+    const stalk = new THREE.Group()
+    stalk.name = side < 0 ? 'StalkL' : 'StalkR'
+    stalk.position.set(side * 0.05, 0.14, 0.18)
+    stalk.rotation.set(0.35, 0, -side * 0.3)
+    stalk.add(mesh(THREE, new THREE.CylinderGeometry(0.014, 0.024, 0.22, 8), skin, [0, 0.11, 0]))
+    stalk.add(mesh(THREE, new THREE.SphereGeometry(0.034, 12, 10), black, [0, 0.23, 0]))
+    head.add(stalk)
+    const feeler = mesh(THREE, new THREE.CapsuleGeometry(0.014, 0.06, 4, 8), skin, [side * 0.05, 0.05, 0.27])
+    feeler.rotation.set(1.8, 0, -side * 0.4)
+    head.add(feeler)
+  }
+  body.add(head)
+
+  g.add(body)
+  return g
+}
+
 const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   chicken: buildChicken,
   koel: buildKoel,
@@ -1112,6 +1201,7 @@ const BUILDERS: Record<AnimalBody, (THREE: Three, p: Palette) => T3.Group> = {
   macaque: buildMacaque,
   kingfisher: buildKingfisher,
   pangolin: buildPangolin,
+  snail: buildSnail,
 }
 
 // Returns a root whose child holds the model, scaled to its FIT height. The root
@@ -1196,6 +1286,24 @@ export function animateAnimal(root: T3.Object3D, walking: boolean, t: number) {
       if (b) b.rotation.x = walking ? Math.sin(t * rate) * 0.08 : 0
       if (head) head.rotation.y = walking ? 0 : Math.sin(t * 0.8) * 0.6
       if (tail) tail.rotation.y = Math.sin(t * (walking ? rate : 2)) * 0.25
+    }
+    return
+  }
+
+  if (body === 'snail') {
+    // The snail glides: the foot stretches and gathers in slow waves. The stalks
+    // wave, and at rest they pull in now and then.
+    const wave = walking ? Math.sin(t * 5) : 0
+    const b = part('Body')
+    if (b) b.scale.z = 1 + wave * 0.06
+    const head = part('Head')
+    if (head) head.rotation.y = walking ? 0 : Math.sin(t * 0.5) * 0.35
+    const pull = walking ? 0 : Math.max(0, Math.sin(t * 0.9) - 0.85) * 4
+    for (const [name, side] of [['StalkL', -1], ['StalkR', 1]] as const) {
+      const stalk = part(name)
+      if (!stalk) continue
+      stalk.rotation.x = 0.35 + Math.sin(t * 1.7 + side) * 0.15
+      stalk.scale.y = 1 - pull
     }
     return
   }

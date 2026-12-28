@@ -304,6 +304,7 @@ export const id: Translations = {
   creature_drag_food: 'Seret makanan ke makhluk',
   creature_about_hornbill: 'Kangkareng Perut-putih (Anthracoceros albirostris). Burung ini hilang dari Singapura pada abad ke-19 dan kembali ke Pulau Ubin pada 1994. Kotak sarang membantunya menyebar, dan kini ia mengunjungi taman dan permukiman di seluruh pulau. Tanduk besar di paruhnya berongga dan ringan. Banyak orang menyebutnya tukan, padahal tukan hanya hidup di benua Amerika.',
   creature_about_green_parrot: 'Betet Ekor-panjang (Psittacula longicauda), burung paruh bengkok asli Singapura. Saat senja, kawanan yang berisik terbang di atas kota dan tidur bersama di pohon-pohon tinggi. Burung jantan punya pipi merah muda, garis hitam di dagu, dan paruh atas merah. Ekornya bisa lebih panjang dari tubuhnya.',
+  creature_about_snail: 'Bekicot (Lissachatina fulica), salah satu siput yang paling umum di kebun-kebun Singapura. Ia bukan hewan asli: ia berasal dari Afrika Timur dan kini menjadi hama di banyak negara hangat. Ia bersembunyi dari sinar matahari dan keluar pada malam hari atau setelah hujan untuk makan tumbuhan. Setiap bekicot adalah jantan sekaligus betina. Lihat saja, jangan disentuh: ia bisa membawa cacing paru-paru tikus, parasit yang membuat orang sakit.',
 
   weekly_walk_button: 'Walk Mingguan',
   weekly_walk_locked: 'Terbuka di level {level}',

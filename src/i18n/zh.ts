@@ -304,6 +304,7 @@ export const zh: Translations = {
   creature_drag_food: '将食物拖到生物身上',
   creature_about_hornbill: '冠斑犀鸟（Anthracoceros albirostris）。它在19世纪从新加坡消失，1994年重返乌敏岛。人工巢箱帮助它们繁衍，如今在全岛的公园和组屋区都能见到。它喙上的大盔突是空心的，很轻。很多人叫它巨嘴鸟，但巨嘴鸟只生活在美洲。',
   creature_about_green_parrot: '长尾鹦鹉（Psittacula longicauda）是新加坡本土的鹦鹉。黄昏时，吵闹的鸟群飞过城市，在高大的树上一起过夜。雄鸟有玫瑰色的脸颊、黑色的颏纹和红色的上喙。它的尾巴可以比身体还长。',
+  creature_about_snail: '非洲大蜗牛（Lissachatina fulica），新加坡花园里最常见的蜗牛之一。它不是本地物种：它来自东非，如今在许多温暖的国家成了有害生物。它白天躲避阳光，在夜里或雨后出来吃植物。每只蜗牛都是雌雄同体。只看不摸：它可能携带广州管圆线虫，这种寄生虫会使人生病。',
 
   weekly_walk_button: '每周漫步',
   weekly_walk_locked: '{level} 级解锁',
