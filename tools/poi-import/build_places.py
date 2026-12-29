@@ -105,6 +105,11 @@ CORRECTIONS = {
         "desc": "Unveiled in 1882 at Fullerton Square and here since 1925, it honours Tan Kim Seng's 1857 gift "
                 "towards fresh water for Singapore. Find the cherubs, four Muses and faces of Poseidon.",
     },
+    "osm-n6461696712": {
+        "name": "Kallang River",
+        "desc": "The Orang Biduanda Kallang lived here on boats before 1819. Bugis traders came in 1823 and built "
+                "Kampong Bugis. Most Kallang kampongs made way for Kallang Airport in the 1930s.",
+    },
 }
 
 # Places that no source holds, checked on site. They skip the merge, so one

@@ -1155,7 +1155,7 @@
   {"id":"osm-n6459477146","name":"Temasek","lat":1.2734,"lon":103.81797,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Bukit Merah"},
   {"id":"osm-n6461052304","name":"Somdech Phra Paramidr Maha Chulalonkorn","lat":1.289,"lon":103.85132,"tier":"marker","category":"heritage","kind":"memorial","src":"osm","area":"Downtown Core"},
   {"id":"osm-n6461554413","name":"Red Memory-Smile","lat":1.29479,"lon":103.85322,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Downtown Core"},
-  {"id":"osm-n6461696712","name":"Kampong Glam","lat":1.30506,"lon":103.8661,"tier":"marker","category":"heritage","kind":"board","src":"osm","area":"Kallang"},
+  {"id":"osm-n6461696712","name":"Kallang River","lat":1.30506,"lon":103.8661,"tier":"marker","category":"heritage","kind":"board","src":"osm","area":"Kallang","desc":"The Orang Biduanda Kallang lived here on boats before 1819. Bugis traders came in 1823 and built Kampong Bugis. Most Kallang kampongs made way for Kallang Airport in the 1930s."},
   {"id":"osm-n6461869524","name":"Cycling Track Sentosa","lat":1.26301,"lon":103.82355,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Bukit Merah"},
   {"id":"osm-n6461869548","name":"Reverie - Musical Journey","lat":1.26,"lon":103.82322,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Bukit Merah"},
   {"id":"osm-n6463090313","name":"Sentosa","lat":1.25647,"lon":103.82287,"tier":"marker","category":"arts","kind":"artwork","src":"osm","area":"Southern Islands"},
