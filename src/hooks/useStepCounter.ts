@@ -74,7 +74,8 @@ function metres(a: PlayerPosition, b: PlayerPosition): number {
 }
 
 export function useStepCounter(position: PlayerPosition | null): StepState & { addSteps: (n: number) => void } {
-  const [state, setState] = useState<StepState>(() => load(localDateKey(new Date())))
+  // The count keeps its date: after midnight, yesterday's count must not show as today's.
+  const [state, setState] = useState<StoredState>(() => { const date = localDateKey(new Date()); return { ...load(date), date } })
   // Where the current leg starts, and the fixes of the last seconds.
   const anchorRef = useRef<PlayerPosition | null>(null)
   const recentRef = useRef<PlayerPosition[]>([])
@@ -84,7 +85,7 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
 
     // Roll the count over at midnight.
     const day = localDateKey(new Date(position.timestamp))
-    let base = state
+    let base: StepState = state.date === day ? state : { steps: 0, distanceM: 0 }
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
       const stored = raw ? (JSON.parse(raw) as StoredState) : null
@@ -98,7 +99,7 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
         base = { steps: 0, distanceM: 0 }
         // Each GPS fix is an event from outside React, and this effect handles it.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setState(base)
+        setState({ ...base, date: day })
         save(base, day)
         anchorRef.current = null
         recentRef.current = []
@@ -144,7 +145,7 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
 
     const distanceM = base.distanceM + d
     const next = { steps: Math.round(distanceM / STRIDE_M), distanceM }
-    setState(next)
+    setState({ ...next, date: day })
     save(next, day)
   }, [position]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -152,11 +153,14 @@ export function useStepCounter(position: PlayerPosition | null): StepState & { a
   // the journal, and the medal all pick them up the same way as real walking.
   const addSteps = useCallback((n: number) => {
     setState((prev) => {
-      const next = { steps: prev.steps + n, distanceM: prev.distanceM + n * STRIDE_M }
-      save(next, localDateKey(new Date()))
-      return next
+      const date = localDateKey(new Date())
+      const base = prev.date === date ? prev : { steps: 0, distanceM: 0 }
+      const next = { steps: base.steps + n, distanceM: base.distanceM + n * STRIDE_M }
+      save(next, date)
+      return { ...next, date }
     })
   }, [])
 
-  return { ...state, addSteps }
+  const isToday = state.date === localDateKey(new Date())
+  return { steps: isToday ? state.steps : 0, distanceM: isToday ? state.distanceM : 0, addSteps }
 }

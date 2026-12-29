@@ -19,6 +19,8 @@ import type { PlayerPosition } from '@/types'
 const HEALTH_READ_MS = 60_000
 // How often the app reads the step sensor while it is open. A read is cheap.
 const SENSOR_READ_MS = 10_000
+// How often the app looks for a new day while it is open.
+const DAY_CHECK_MS = 30_000
 // How long the speed of a fast GPS fix stops the motion sensor.
 const RIDING_HOLD_MS = 30_000
 
@@ -57,6 +59,15 @@ const PlayerLocationContext = createContext<PlayerLocationContextValue | null>(n
 // only while the map is mounted.
 export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   const { position, error, loading } = useGeolocation()
+  // Midnight changes no other state. Without this check, an app that stays in
+  // memory shows the steps of yesterday until the next GPS fix.
+  const [today, setToday] = useState(() => localDateKey(new Date()))
+  useEffect(() => {
+    const check = () => setToday(localDateKey(new Date()))
+    const timer = setInterval(check, DAY_CHECK_MS)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  }, [])
   const { steps: gpsSteps, distanceM: gpsDistanceM, addSteps } = useStepCounter(position)
   // The bumps of a bus or a train look like steps to the motion sensor. Indoors
   // the GPS can stop, so the speed of the last fix holds only for a short time:
@@ -86,7 +97,7 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   const [sensorRead, setSensorRead] = useState<{ result: SensorRead; at: number } | null>(null)
   // The count of the last good read. It starts from the stored count, so the
   // steps of today show before the first read.
-  const [sensorDay, setSensorDay] = useState<{ date: string; steps: number } | null>(loadSensorState)
+  const [sensorDay, setSensorDay] = useState<{ date: string; steps: number; pastDays?: DaySteps[] } | null>(loadSensorState)
   const sensorReadNowRef = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -103,10 +114,10 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     const read = () => {
       if (document.visibilityState !== 'visible') return
-      readSensorSteps(localDateKey(new Date())).then((result) => {
+      readSensorSteps().then((result) => {
         if (cancelled) return
         setSensorRead({ result, at: Date.now() })
-        if (result.status === 'ok') setSensorDay({ date: result.date, steps: result.steps })
+        if (result.status === 'ok') setSensorDay({ date: result.date, steps: result.steps, pastDays: result.pastDays })
       })
     }
     sensorReadNowRef.current = read
@@ -173,16 +184,18 @@ export function PlayerLocationProvider({ children }: { children: ReactNode }) {
   // The phone's count holds every step of the day. The GPS and motion sensor
   // estimates hold only the walks with the app open, and they measure the same
   // walks. The highest one wins, so no step counts twice.
-  const today = localDateKey(new Date())
   const healthToday = healthOn ? (healthDays.find((d) => d.date === today)?.steps ?? 0) : 0
   const sensorToday = sensorOn && sensorDay?.date === today ? sensorDay.steps : 0
   const steps = Math.max(gpsSteps, motionSteps, healthToday, sensorToday)
   const distanceM = Math.max(gpsDistanceM, steps * STRIDE_M)
 
   useEffect(() => {
-    const pastDays = healthOn ? healthDays.filter((d) => d.date !== today) : []
+    const pastDays = [
+      ...(healthOn ? healthDays.filter((d) => d.date !== today) : []),
+      ...(sensorOn && sensorDay?.date === today ? sensorDay.pastDays ?? [] : []),
+    ]
     if (steps > 0 || pastDays.length > 0) applyTodaySteps(today, steps, pastDays)
-  }, [steps, healthDays, healthOn]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [steps, today, healthDays, healthOn, sensorOn, sensorDay?.date]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <PlayerLocationContext.Provider value={{
